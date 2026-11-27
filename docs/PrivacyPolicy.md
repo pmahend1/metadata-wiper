@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last Updated:** November 16, 2026
+**Last Updated:** November 27, 2026
 
 Thank you for using Metadata Wiper (the "App"). This privacy policy outlines how data is handled within the application. Your privacy is our top priority.
 
@@ -53,7 +53,7 @@ None of these libraries are used to collect or transmit personal user data from 
 
 ## 5. In-App Links
 
-- **Rate and Review:** The app includes a link to its Google Play Store page to allow you to provide a rating and review. This action is entirely optional and is initiated by you.
+- **Rate and Review, or Source Code:** If you installed the App from Google Play, the App includes a link to its Google Play Store page so you can rate and review it. If you installed it another way, such as from F-Droid or GitHub, it links to the project's GitHub page instead, where you can see the source code and report issues. Either link opens only when you tap it.
 - **Privacy Policy:** The app includes a link to this privacy policy for your convenience.
 
 ### 6. Children's Privacy

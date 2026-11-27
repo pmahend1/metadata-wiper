@@ -31,7 +31,10 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            // Without a keystore (F-Droid, contributors) this builds an unsigned release APK.
+            if (System.getenv("KEYSTORE_PATH") != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -39,6 +42,12 @@ android {
                 debugSymbolLevel = "SYMBOL_TABLE"
             }
         }
+    }
+
+    // Google's encrypted dependency block is flagged by F-Droid; Play still gets it in the bundle.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = true
     }
 
     buildFeatures {

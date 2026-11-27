@@ -255,6 +255,7 @@
     <string name="randomize_file_names_description">Names like IMG_20260912_143000 reveal when a photo was taken.</string>
     <string name="about">About</string>
     <string name="rate_and_review">Rate and review</string>
+    <string name="source_code_and_issues">Source code and issues</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="app_version">Version</string>
 </resources>

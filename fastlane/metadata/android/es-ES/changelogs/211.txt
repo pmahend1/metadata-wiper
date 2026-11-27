@@ -1,0 +1,3 @@
+• Comprobar un vídeo limpio guardado en Google Drive u otra aplicación en la nube es mucho más rápido.
+• Al seleccionar varios archivos, los botones de guardar y compartir indican cuántos archivos van a limpiar, por ejemplo "Limpiar 15 y guardar".
+• Si la aplicación no se instaló desde Google Play, Ajustes enlaza con su código fuente y su gestor de incidencias en GitHub.

@@ -1,0 +1,1 @@
+Remove location, camera and date details from photos and videos, offline
