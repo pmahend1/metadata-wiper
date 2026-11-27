@@ -2,6 +2,7 @@ package com.prateekmahendrakar.metadatawiper.wipe
 
 import android.content.pm.ApplicationInfo
 import android.net.Uri
+import android.os.storage.StorageManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
@@ -23,6 +24,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.webp.WebPHandler
 import com.prateekmahendrakar.metadatawiper.model.PrivacySettings
 import com.prateekmahendrakar.metadatawiper.share.PendingShare
 import com.prateekmahendrakar.metadatawiper.share.ShareMimeType
+import com.prateekmahendrakar.metadatawiper.storage.CacheSpace
 import com.prateekmahendrakar.metadatawiper.storage.DocumentStore
 import com.prateekmahendrakar.metadatawiper.storage.SharedFileStore
 import com.prateekmahendrakar.metadatawiper.storage.TempFileStore
@@ -60,7 +62,8 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
         val Factory = viewModelFactory {
             initializer {
                 val application = checkNotNull(this[APPLICATION_KEY])
-                val tempFileStore = TempFileStore(application.cacheDir)
+                val cacheSpace = CacheSpace(checkNotNull(application.getSystemService(StorageManager::class.java)), application.cacheDir)
+                val tempFileStore = TempFileStore(application.cacheDir, cacheSpace::allocatable, cacheSpace::reserve)
                 val isDebuggable = (application.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
                 val useCase = WipeFilesUseCase(DocumentStore(application.contentResolver),
                                                tempFileStore,
@@ -112,7 +115,7 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
             } finally {
                 _uiState.update { it.copy(loading = null) }
             }
-            val freeSpace = tempFileStore.usableSpace()
+            val freeSpace = tempFileStore.freeSpace()
             _uiState.update { it.copy(files = it.files + added, freeSpace = freeSpace) }
         }
     }
@@ -190,7 +193,7 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
             } finally {
                 _uiState.update { it.copy(loading = null) }
             }
-            val freeSpace = tempFileStore.usableSpace()
+            val freeSpace = tempFileStore.freeSpace()
             _uiState.update { WipeUiState(files = files, canOverwrite = canOverwrite, isBusy = it.isBusy, freeSpace = freeSpace) }
         }
     }
