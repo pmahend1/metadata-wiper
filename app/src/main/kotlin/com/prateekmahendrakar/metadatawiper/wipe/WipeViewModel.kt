@@ -1,5 +1,6 @@
 package com.prateekmahendrakar.metadatawiper.wipe
 
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -60,10 +61,11 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
             initializer {
                 val application = checkNotNull(this[APPLICATION_KEY])
                 val tempFileStore = TempFileStore(application.cacheDir)
+                val isDebuggable = (application.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
                 val useCase = WipeFilesUseCase(DocumentStore(application.contentResolver),
                                                tempFileStore,
                                                DecodeVerifier(),
-                                               VideoDecodeVerifier(),
+                                               VideoDecodeVerifier(logsTimings = isDebuggable),
                                                FormatHandlerRegistry(listOf(JpegHandler(),
                                                                             PngHandler(),
                                                                             WebPHandler(),

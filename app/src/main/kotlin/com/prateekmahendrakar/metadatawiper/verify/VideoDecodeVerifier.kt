@@ -3,6 +3,8 @@ package com.prateekmahendrakar.metadatawiper.verify
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
+import android.os.SystemClock
+import android.util.Log
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -15,11 +17,12 @@ import kotlin.math.abs
  * are timed metadata, which the platform hides or exposes with an application MIME type, so
  * only video and audio tracks are compared.
  */
-class VideoDecodeVerifier {
+class VideoDecodeVerifier(private val logsTimings: Boolean = false) {
 
     // region State
 
     private companion object {
+        const val TAG = "VideoDecodeVerifier"
         const val DURATION_TOLERANCE_US = 1_000L
 
         // Only for a track that doesn't state its largest sample; big enough for a 4K keyframe.
@@ -32,15 +35,15 @@ class VideoDecodeVerifier {
 
     fun verify(original: SeekableByteChannel,
                cleaned: File): DecodeCheck {
-        val originalTracks = originalTracks(original)
+        val originalTracks = timed("Original tracks") { originalTracks(original) }
         if (originalTracks.isNullOrEmpty()) {
             return DecodeCheck.Skipped
         }
 
         val isCleanedReadable = try {
-            withExtractor({ it.setDataSource(cleaned.path) }) { extractor ->
+            withExtractor({ extractor -> timed("Cleaned tracks") { extractor.setDataSource(cleaned.path) } }) { extractor ->
                 val cleanedTracks = tracksOf(extractor)
-                matches(originalTracks, cleanedTracks) && readsFirstSamples(extractor, cleanedTracks)
+                matches(originalTracks, cleanedTracks) && timed("First samples") { readsFirstSamples(extractor, cleanedTracks) }
             }
         } catch (_: IOException) {
             false
@@ -54,12 +57,13 @@ class VideoDecodeVerifier {
         if (originalTracks.none { it.isVideo }) {
             return DecodeCheck.Passed
         }
-        if (hasFrame { it.setDataSource(cleaned.path) }) {
+        if (timed("Cleaned frame") { hasFrame { it.setDataSource(cleaned.path) } }) {
             return DecodeCheck.Passed
         }
 
         // A codec this device can't decode gives no frame from either file, which proves nothing.
-        return if (hasFrame { it.setDataSource(ChannelMediaDataSource(original)) }) DecodeCheck.Failed else DecodeCheck.Skipped
+        val hasOriginalFrame = timed("Original frame") { hasFrame { it.setDataSource(ChannelMediaDataSource(original)) } }
+        return if (hasOriginalFrame) DecodeCheck.Failed else DecodeCheck.Skipped
     }
 
     // Null when the platform can't demux the original, so the cleaned copy can't be held to it.
@@ -81,6 +85,20 @@ class VideoDecodeVerifier {
             return block(extractor)
         } finally {
             extractor.release()
+        }
+    }
+
+    // Durations only, never names or values, and only in debuggable builds.
+    private inline fun <T> timed(step: String,
+                                 block: () -> T): T {
+        if (logsTimings == false) {
+            return block()
+        }
+        val start = SystemClock.elapsedRealtime()
+        try {
+            return block()
+        } finally {
+            Log.d(TAG, "$step: ${SystemClock.elapsedRealtime() - start} ms")
         }
     }
 

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.1] - 26-Nov-2026
+
+### Improvements
+
+- **Faster Cloud Files**: Checking a cleaned video stored in Google Drive or another cloud app is much faster.
+- **File Count**: When several files are selected, the save and share buttons say how many files they will clean, such as "Clean 15 & save".
+
 ## [2.1.0] - 20-Nov-2026
 
 ### New

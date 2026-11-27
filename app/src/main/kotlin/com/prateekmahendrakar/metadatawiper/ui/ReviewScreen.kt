@@ -2,6 +2,8 @@ package com.prateekmahendrakar.metadatawiper.ui
 
 import android.net.Uri
 import android.text.format.Formatter
+import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -31,6 +33,7 @@ import com.prateekmahendrakar.metadatawiper.model.PrivacySettings
 import com.prateekmahendrakar.metadatawiper.wipe.CleanedFileName
 import com.prateekmahendrakar.metadatawiper.wipe.OutputMimeType
 import com.prateekmahendrakar.metadatawiper.wipe.SelectedFile
+import com.prateekmahendrakar.metadatawiper.wipe.WipeAction
 import com.prateekmahendrakar.metadatawiper.wipe.WipeUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -86,6 +89,14 @@ fun ReviewScreen(state: WipeUiState,
     }
     val note = listOfNotNull(skippedNote, actionNote).joinToString(separator = "\n").ifEmpty { null }
 
+    val isBatch = files.size > 1
+    val shareText = actionText(isBatch, state.fileCount(WipeAction.Shared, options), R.string.clean_and_share, R.plurals.clean_and_share_count)
+    val saveText = if (replacesOriginals) {
+        actionText(isBatch, state.fileCount(WipeAction.Replaced, options), R.string.clean_and_replace, R.plurals.clean_and_replace_count)
+    } else {
+        actionText(isBatch, state.fileCount(WipeAction.Saved, options), R.string.clean_and_save, R.plurals.clean_and_save_count)
+    }
+
     Scaffold(topBar = {
         Column {
             TopAppBar(title = { Text(pluralStringResource(id = R.plurals.file_count, count = files.size, files.size)) },
@@ -113,11 +124,11 @@ fun ReviewScreen(state: WipeUiState,
         }
     },
              bottomBar = {
-                 BottomActionBar(secondaryText = stringResource(id = R.string.clean_and_share),
+                 BottomActionBar(secondaryText = shareText,
                                  secondaryIcon = R.drawable.share_24px,
                                  secondaryEnabled = state.isBusy == false && files.any { it.canBeCleaned } && canShare,
                                  onSecondary = onShare,
-                                 primaryText = stringResource(id = if (replacesOriginals) R.string.clean_and_replace else R.string.clean_and_save),
+                                 primaryText = saveText,
                                  primaryIcon = R.drawable.download_24px,
                                  primaryEnabled = state.isBusy == false && hasRemovableMetadata && canSave,
                                  onPrimary = {
@@ -139,6 +150,15 @@ fun ReviewScreen(state: WipeUiState,
                         modifier = Modifier.padding(padding))
         }
     }
+}
+
+// A batch says how many files the action will write; at zero the button is disabled, so the count adds nothing.
+@Composable
+private fun actionText(isBatch: Boolean,
+                       count: Int,
+                       @StringRes singleFileText: Int,
+                       @PluralsRes batchText: Int): String {
+    return if (isBatch && count > 0) pluralStringResource(id = batchText, count = count, count) else stringResource(id = singleFileText)
 }
 
 @Composable

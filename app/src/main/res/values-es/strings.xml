@@ -22,6 +22,21 @@
     <string name="clean_and_share">Limpiar y compartir</string>
     <string name="clean_and_save">Limpiar y guardar</string>
     <string name="clean_and_replace">Limpiar y reemplazar</string>
+    <plurals name="clean_and_share_count">
+        <item quantity="one">Limpiar %d y compartir</item>
+        <item quantity="many">Limpiar %d y compartir</item>
+        <item quantity="other">Limpiar %d y compartir</item>
+    </plurals>
+    <plurals name="clean_and_save_count">
+        <item quantity="one">Limpiar %d y guardar</item>
+        <item quantity="many">Limpiar %d y guardar</item>
+        <item quantity="other">Limpiar %d y guardar</item>
+    </plurals>
+    <plurals name="clean_and_replace_count">
+        <item quantity="one">Limpiar %d y reemplazar</item>
+        <item quantity="many">Limpiar %d y reemplazar</item>
+        <item quantity="other">Limpiar %d y reemplazar</item>
+    </plurals>
     <string name="no_removable_metadata">No se encontraron metadatos eliminables.</string>
     <string name="no_metadata_found">No se encontraron metadatos.</string>
     <string name="metadata_unreadable">No se pueden leer los metadatos de este archivo: su formato aún no es compatible o está dañado.</string>
