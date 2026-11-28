@@ -268,7 +268,7 @@
     <string name="randomize_file_names_description">Nombres como IMG_20260912_143000 revelan cuándo se tomó una foto.</string>
     <string name="about">Acerca de</string>
     <string name="rate_and_review">Calificar y opinar</string>
-    <string name="source_code_and_issues">Código fuente e incidencias</string>
+    <string name="source_code_and_issues">Código fuente y problemas</string>
     <string name="privacy_policy">Política de privacidad</string>
     <string name="app_version">Versión</string>
 </resources>

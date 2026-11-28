@@ -38,6 +38,7 @@ import androidx.core.net.toUri
 import com.prateekmahendrakar.metadatawiper.R
 import com.prateekmahendrakar.metadatawiper.model.PrivacySettings
 import com.prateekmahendrakar.metadatawiper.model.Theme
+import com.prateekmahendrakar.metadatawiper.utils.Constants
 import com.prateekmahendrakar.metadatawiper.utils.InstallSource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -105,21 +106,23 @@ fun SettingsScreen(theme: Theme,
             if (isGooglePlay) {
                 LinkRow(icon = R.drawable.star_24px, title = R.string.rate_and_review) {
                     val packageName = context.packageName
+                    // F-Droid also handles market:// links, so pin Play to skip the app chooser.
                     try {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, "market://details?id=$packageName".toUri())
+                        context.startActivity(Intent(Intent.ACTION_VIEW, "${Constants.PLAY_STORE_APP_URL}$packageName".toUri())
+                                                  .setPackage(Constants.GOOGLE_PLAY_PACKAGE)
                                                   .addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY or Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK))
                     } catch (_: ActivityNotFoundException) {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=$packageName".toUri()))
+                        context.startActivity(Intent(Intent.ACTION_VIEW, "${Constants.PLAY_STORE_WEB_URL}$packageName".toUri()))
                     }
                 }
             } else {
                 // F-Droid has no ratings, so other installs get the issue tracker instead.
                 LinkRow(icon = R.drawable.code_24px, title = R.string.source_code_and_issues) {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/pmahend1/metadata-wiper".toUri()))
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Constants.SOURCE_CODE_URL.toUri()))
                 }
             }
             LinkRow(icon = R.drawable.policy_24px, title = R.string.privacy_policy) {
-                context.startActivity(Intent(Intent.ACTION_VIEW, "https://pmahend1.github.io/metadata-wiper/privacy-policy.html".toUri()))
+                context.startActivity(Intent(Intent.ACTION_VIEW, Constants.PRIVACY_POLICY_URL.toUri()))
             }
             Row(modifier = Modifier
                 .fillMaxWidth()

@@ -7,15 +7,9 @@ import android.os.Build
 // The same APK ships on Play, F-Droid and GitHub, so the store is read at run time, not built in.
 object InstallSource {
 
-    // region State
-
-    private const val GOOGLE_PLAY = "com.android.vending"
-
-    // endregion State
-
     // region Methods
 
-    fun isGooglePlay(context: Context): Boolean = installerOf(context) == GOOGLE_PLAY
+    fun isGooglePlay(context: Context): Boolean = installerOf(context) == Constants.GOOGLE_PLAY_PACKAGE
 
     private fun installerOf(context: Context): String? {
         val packageManager = context.packageManager
