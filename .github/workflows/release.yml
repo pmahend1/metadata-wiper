@@ -1,15 +1,29 @@
-name: Build Release Bundle
+name: Build Release
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build and publish as a GitHub Release, such as v2.1.1. Leave empty to only build."
+        required: false
+        default: ""
+  push:
+    tags:
+      - "v*"
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Set up JDK 25
         uses: actions/setup-java@v5
@@ -21,26 +35,11 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Decode keystore
+      - name: Read version
+        id: version
         shell: pwsh
         run: |
-          $bytes = [Convert]::FromBase64String("${{ secrets.KEYSTORE_BASE64 }}")
-          $path  = Join-Path $env:RUNNER_TEMP "${{ vars.KEYSTORE_FILENAME }}"
-          [IO.File]::WriteAllBytes($path, $bytes)
-          Write-Host "Keystore written to $path"
-
-      - name: Build Release App Bundle
-        run: ./gradlew bundleRelease
-        env:
-          KEYSTORE_PATH: ${{ runner.temp }}/${{ vars.KEYSTORE_FILENAME }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ vars.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-
-      - name: Rename and Prepare Artifacts
-        shell: pwsh
-        run: |
-          Set-StrictMode -Version Latest 
+          Set-StrictMode -Version Latest
           $ErrorActionPreference = "Stop"
 
           $buildFile = "app/build.gradle.kts"
@@ -52,30 +51,76 @@ jobs:
           $content = Get-Content $buildFile -Raw
           $versionName = ([regex]'versionName\s*=\s*"([^"]+)"').Match($content).Groups[1].Value
 
-          if (-not $versionName) { 
-            throw "versionName not found in $buildFile" 
+          if (-not $versionName) {
+            throw "versionName not found in $buildFile"
+          }
+
+          # F-Droid finds each release by its tag, so the tag must match the version inside the app.
+          if ($env:RELEASE_TAG -and $env:RELEASE_TAG -ne "v$versionName") {
+            throw "Tag $($env:RELEASE_TAG) doesn't match versionName $versionName (expected v$versionName)"
           }
 
           Write-Host "Detected version: $versionName"
+          "name=$versionName" >> $env:GITHUB_OUTPUT
 
+      - name: Decode keystore
+        shell: pwsh
+        run: |
+          $bytes = [Convert]::FromBase64String("${{ secrets.KEYSTORE_BASE64 }}")
+          $path  = Join-Path $env:RUNNER_TEMP "${{ vars.KEYSTORE_FILENAME }}"
+          [IO.File]::WriteAllBytes($path, $bytes)
+          Write-Host "Keystore written to $path"
+
+      - name: Build Release App Bundle and APK
+        run: ./gradlew bundleRelease assembleRelease
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/${{ vars.KEYSTORE_FILENAME }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ vars.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+      - name: Rename and Prepare Artifacts
+        shell: pwsh
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = "Stop"
+
+          $versionName = $env:VERSION_NAME
           $outDir = "app/build/outputs"
           $releaseDir = "release-output"
 
           # Clean previous folder if any
-          if (Test-Path $releaseDir) { 
-            Remove-Item $releaseDir -Recurse -Force 
+          if (Test-Path $releaseDir) {
+            Remove-Item $releaseDir -Recurse -Force
           }
           New-Item -ItemType Directory -Path $releaseDir | Out-Null
 
-          # AAB 
+          # AAB
           $bundleSrc = Join-Path $outDir "bundle/release/app-release.aab"
-          if (-not (Test-Path $bundleSrc)) { 
+          if (-not (Test-Path $bundleSrc)) {
             throw "AAB not found at: $bundleSrc"
           }
 
           $bundleDest = Join-Path $releaseDir "MetaDataWiper_${versionName}.aab"
           Copy-Item $bundleSrc $bundleDest
           Write-Host "AAB  -> $bundleDest"
+
+          # APK. The F-Droid recipe builds its download URL from this name, so don't rename it.
+          $apkSrc = Join-Path $outDir "apk/release/app-release.apk"
+          if (-not (Test-Path $apkSrc)) {
+            throw "Signed APK not found at: $apkSrc"
+          }
+
+          $apkName = "MetaDataWiper_${versionName}.apk"
+          Copy-Item $apkSrc (Join-Path $releaseDir $apkName)
+          Write-Host "APK  -> $apkName"
+
+          # Same format as sha256sum, so users can check the APK with `sha256sum -c SHA256SUMS`.
+          $hash = (Get-FileHash (Join-Path $releaseDir $apkName) -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $apkName" | Set-Content (Join-Path $releaseDir "SHA256SUMS")
+          Write-Host "SHA256SUMS written"
 
           # mapping file
           $mappingSrc = Join-Path $outDir "mapping/release/mapping.txt"
@@ -91,8 +136,69 @@ jobs:
           Write-Host "`nRelease artifacts in '$releaseDir':"
           Get-ChildItem $releaseDir | ForEach-Object { Write-Host "  $_" }
 
+      # F-Droid rejects APKs carrying Google's encrypted dependency block (0x504b4453).
+      - name: Check APK signing blocks
+        run: |
+          python3 -I - "release-output/MetaDataWiper_${{ steps.version.outputs.name }}.apk" <<'EOF'
+          import struct
+          import sys
+
+          data = open(sys.argv[1], "rb").read()
+          eocd = data.rfind(b"PK\x05\x06")
+          central_directory = struct.unpack("<I", data[eocd + 16:eocd + 20])[0]
+          if data[central_directory - 16:central_directory] != b"APK Sig Block 42":
+              sys.exit("No APK signing block: the APK isn't v2-signed")
+
+          size = struct.unpack("<Q", data[central_directory - 24:central_directory - 16])[0]
+          position = central_directory - size
+          block_ids = []
+          while position < central_directory - 24:
+              length, block_id = struct.unpack("<QI", data[position:position + 12])
+              block_ids.append(block_id)
+              position += 8 + length
+
+          print("Signing blocks:", ", ".join(hex(block_id) for block_id in block_ids))
+          if 0x504B4453 in block_ids:
+              sys.exit("APK contains Google's dependency block (0x504b4453); check dependenciesInfo in app/build.gradle.kts")
+          if 0x7109871A not in block_ids:
+              sys.exit("APK has no v2 signature block (0x7109871a)")
+          EOF
+
       - name: Upload Release Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: release-artifacts
           path: release-output/
+
+      # Tags are pushed after the Play release, so the GitHub Release is published straight away.
+      - name: Create GitHub Release
+        if: env.RELEASE_TAG != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          Set-StrictMode -Version Latest
+          $ErrorActionPreference = "Stop"
+
+          $versionName = $env:VERSION_NAME
+          $lines = Get-Content "docs/CHANGELOG.md"
+          $start = [Array]::FindIndex($lines, [Predicate[string]] { param($line) $line.StartsWith("## [$versionName]") })
+          if ($start -lt 0) {
+            throw "No '## [$versionName]' section in docs/CHANGELOG.md"
+          }
+
+          $end = [Array]::FindIndex($lines, $start + 1, [Predicate[string]] { param($line) $line.StartsWith("## [") })
+          if ($end -lt 0) {
+            $end = $lines.Length
+          }
+
+          $notes = ($lines[($start + 1)..($end - 1)] -join "`n").Trim()
+          Set-Content -Path "release-notes.md" -Value $notes
+
+          gh release create $env:RELEASE_TAG `
+            --verify-tag `
+            "release-output/MetaDataWiper_${versionName}.apk" `
+            "release-output/SHA256SUMS" `
+            --title "v$versionName" `
+            --notes-file "release-notes.md"
