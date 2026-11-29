@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 
-// The same APK ships on Play, F-Droid and GitHub, so the store is read at run time, not built in.
+// The same code ships on Play, F-Droid and GitHub, so the store is read at run time, not built in.
 object InstallSource {
 
     // region Methods
