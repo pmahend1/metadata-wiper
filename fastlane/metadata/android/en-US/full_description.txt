@@ -1,19 +1,42 @@
-Metadata Wiper shows and removes the hidden details in your photos and videos before you share them: where and when they were taken, and which phone or camera took them.
+Photos and videos can record more than you see. A picture or clip you share might reveal where it was taken, when, which phone or camera took it, and sometimes a name or a thumbnail of what you cropped out. Videos from action cameras and drones can even carry a GPS track of the whole recording. Metadata Wiper shows you those details and removes them, so you share only the picture.
 
-Everything happens on your device. The app has no internet permission and requests no permissions at all. It uses the Android file picker and share sheet, which give it access to only the files you choose.
+SEE WHAT'S INSIDE
+• Details are grouped by risk: Location, People, Device, Date and time, Thumbnail and Embedded media
+• Readable values instead of raw tags, such as dates in your own format and orientation in plain words
+• Check one file, or select several and see a summary of what they contain
 
-Features
-• Photos and videos: JPEG, PNG, WebP, HEIC/HEIF, AVIF, GIF and BMP images, and MP4, MOV, 3GP, M4V, MKV, WebM, AVI and MPEG-TS (.ts, .mts, .m2ts) videos.
-• No quality loss: metadata is removed without re-compressing images or re-encoding videos.
-• More than EXIF: removes EXIF, XMP, IPTC, comments, embedded thumbnails, Motion Photo videos and data hidden after the end of the image.
-• Video metadata too: location, camera make and model, recording dates, titles, tags, cover art, telemetry tracks that can hold GPS (from action cameras and drones), timecode, and the camcorder date and location stored inside the video stream.
-• See what's inside: metadata is grouped by risk (location, people, device, date and time, thumbnail and embedded media) with readable values.
-• Clean and save, share or replace: save a cleaned copy and leave the original untouched, share cleaned copies straight to another app, or replace the original if you turn that on.
-• Share to the app: share photos and videos from your gallery or any other app to clean them.
-• Know what changed: see what was removed and what was kept for each file. If part of a file isn't recognised, the app says so instead of calling it clean.
-• Built for large videos: progress with a Cancel button, and a free space check before it starts.
-• Privacy settings: choose whether to keep the color profile and orientation, and whether to give cleaned files random names.
-• Light, dark or system theme, with Material You colors.
-• English and Spanish.
+REMOVE IT IN ONE STEP
+• Clean & save: keep the original and save a clean copy, or save a batch to a folder
+• Clean & share: share straight to any app, cleaned first
+• Clean & replace: overwrite the original, if you turn this on in Settings
+• Add more files, or remove one, before you clean
+• Share photos and videos into the app from your gallery or any other app
 
-Metadata Wiper is free and open source under the MIT license.
+VIDEOS TOO
+• Removes location, camera make and model, recording dates, titles, tags, cover art, telemetry tracks that can hold GPS, timecode, and the date and location some camcorders store inside the video stream
+• Built for large videos: progress with a Cancel button, and a free-space check before it starts
+• Videos always keep their rotation, so they play the right way up
+
+KNOW WHAT CHANGED
+• After cleaning you see what was removed and what was kept for each file
+• If part of a file isn't recognised, the app tells you rather than calling it clean
+• If a video can't be cleaned, such as an MPEG program stream (.mpg) or an encrypted video, it's skipped and the app says why
+
+SUPPORTED FORMATS
+Images: JPEG, PNG, WebP, HEIC/HEIF, AVIF, GIF and BMP.
+Videos: MP4, MOV, 3GP, M4V, MKV, WebM, AVI and MPEG-TS (.ts, .mts, .m2ts).
+Images aren't re-compressed and videos aren't re-encoded, so picture and sound quality don't change.
+
+YOUR CHOICE OF WHAT STAYS
+• Keep color profile (on by default), so colors look right
+• Keep orientation (on by default), so photos aren't shown sideways
+• Random file names (off by default), so the name doesn't give anything away either
+
+PRIVATE BY DESIGN
+• Works entirely offline. The app has no internet permission, so your photos and videos never leave your phone
+• Asks for no permissions at all. You choose each file through Android's own picker
+• No ads, no analytics, no tracking, no account
+• Temporary copies are deleted as soon as cleaning finishes
+• Open source under the MIT license
+
+Light and dark themes, Material You colors, and available in English and Spanish.

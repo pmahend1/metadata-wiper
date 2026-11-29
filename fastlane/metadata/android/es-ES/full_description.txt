@@ -1,19 +1,42 @@
-Metadata Wiper muestra y elimina los datos ocultos de tus fotos y vídeos antes de compartirlos: dónde y cuándo se tomaron, y qué teléfono o cámara los tomó.
+Las fotos y los vídeos pueden registrar más de lo que ves. Una foto o un clip que compartes puede revelar dónde y cuándo se tomó, con qué teléfono o cámara, y a veces un nombre o una miniatura de lo que recortaste. Los vídeos de cámaras de acción y drones pueden incluso llevar la ruta GPS de toda la grabación. Metadata Wiper te muestra esos datos y los elimina, para que compartas solo la imagen.
 
-Todo ocurre en tu dispositivo. La aplicación no tiene permiso de internet y no pide ningún permiso. Usa el selector de archivos y el menú de compartir de Android, que solo le dan acceso a los archivos que eliges.
+MIRA QUÉ CONTIENE
+• Los datos se agrupan por riesgo: Ubicación, Personas, Dispositivo, Fecha y hora, Miniatura y Contenido incrustado
+• Valores legibles en lugar de etiquetas técnicas, como fechas en tu propio formato y la orientación en palabras sencillas
+• Revisa un archivo, o selecciona varios y mira un resumen de lo que contienen
 
-Funciones
-• Fotos y vídeos: imágenes JPEG, PNG, WebP, HEIC/HEIF, AVIF, GIF y BMP, y vídeos MP4, MOV, 3GP, M4V, MKV, WebM, AVI y MPEG-TS (.ts, .mts, .m2ts).
-• Sin pérdida de calidad: los metadatos se eliminan sin volver a comprimir las imágenes ni recodificar los vídeos.
-• Más que EXIF: elimina EXIF, XMP, IPTC, comentarios, miniaturas incrustadas, vídeos de Motion Photo y datos ocultos tras el final de la imagen.
-• También metadatos de vídeo: ubicación, marca y modelo de la cámara, fechas de grabación, títulos, etiquetas, portadas, pistas de telemetría que pueden contener GPS (de cámaras de acción y drones), código de tiempo, y la fecha y ubicación de videocámara guardadas dentro del flujo de vídeo.
-• Mira qué contiene: los metadatos se agrupan por riesgo (ubicación, personas, dispositivo, fecha y hora, miniatura y contenido incrustado) con valores legibles.
-• Limpiar y guardar, compartir o reemplazar: guarda una copia limpia sin tocar el original, comparte copias limpias directamente con otra aplicación, o reemplaza el original si activas esa opción.
-• Comparte con la aplicación: comparte fotos y vídeos desde tu galería o cualquier otra aplicación para limpiarlos.
-• Sabe qué cambió: mira qué se eliminó y qué se conservó en cada archivo. Si no reconoce alguna parte de un archivo, la aplicación lo indica en lugar de darlo por limpio.
-• Pensada para vídeos grandes: progreso con un botón Cancelar, y comprobación del espacio libre antes de empezar.
-• Ajustes de privacidad: elige si conservar el perfil de color y la orientación, y si dar nombres aleatorios a los archivos limpios.
-• Tema claro, oscuro o del sistema, con colores de Material You.
-• En inglés y español.
+ELIMÍNALO EN UN PASO
+• Limpiar y guardar: conserva el original y guarda una copia limpia, o guarda varios archivos en una carpeta
+• Limpiar y compartir: comparte directamente con cualquier aplicación, ya limpio
+• Limpiar y reemplazar: sobrescribe el original, si activas esta opción en Ajustes
+• Añade más archivos, o quita uno, antes de limpiar
+• Comparte fotos y vídeos con la aplicación desde tu galería o cualquier otra aplicación
 
-Metadata Wiper es libre y de código abierto, con licencia MIT.
+TAMBIÉN VÍDEOS
+• Elimina la ubicación, la marca y el modelo de la cámara, las fechas de grabación, títulos, etiquetas, portadas, pistas de telemetría que pueden contener GPS, el código de tiempo, y la fecha y la ubicación que algunas videocámaras guardan dentro de la secuencia de vídeo
+• Pensada para vídeos grandes: progreso con un botón Cancelar, y comprobación del espacio libre antes de empezar
+• Los vídeos siempre conservan su rotación, así que se reproducen con la orientación correcta
+
+SABE QUÉ CAMBIÓ
+• Después de limpiar, ves qué se eliminó y qué se conservó en cada archivo
+• Si no reconoce alguna parte de un archivo, la aplicación te lo dice en lugar de darlo por limpio
+• Si un vídeo no se puede limpiar, como un MPEG program stream (.mpg) o un vídeo cifrado, se omite y la aplicación explica por qué
+
+FORMATOS COMPATIBLES
+Imágenes: JPEG, PNG, WebP, HEIC/HEIF, AVIF, GIF y BMP.
+Vídeos: MP4, MOV, 3GP, M4V, MKV, WebM, AVI y MPEG-TS (.ts, .mts, .m2ts).
+Las imágenes no se vuelven a comprimir y los vídeos no se recodifican, así que la calidad de imagen y sonido no cambia.
+
+TÚ ELIGES QUÉ SE QUEDA
+• Conservar perfil de color (activado por defecto), para que los colores se vean bien
+• Conservar orientación (activado por defecto), para que las fotos no se vean de lado
+• Nombres de archivo aleatorios (desactivado por defecto), para que el nombre tampoco revele nada
+
+PRIVADA POR DISEÑO
+• Funciona totalmente sin conexión. La aplicación no tiene permiso de internet, así que tus fotos y vídeos nunca salen de tu teléfono
+• No pide ningún permiso. Tú eliges cada archivo con el selector de Android
+• Sin anuncios, sin analíticas, sin rastreo, sin cuenta
+• Las copias temporales se eliminan en cuanto termina la limpieza
+• De código abierto, con licencia MIT
+
+Temas claro y oscuro, colores de Material You, y disponible en inglés y español.
