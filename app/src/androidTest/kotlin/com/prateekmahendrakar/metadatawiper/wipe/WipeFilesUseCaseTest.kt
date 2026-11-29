@@ -172,7 +172,7 @@ class WipeFilesUseCaseTest {
 
     private fun useCase(freeSpace: Long = Long.MAX_VALUE): WipeFilesUseCase {
         return WipeFilesUseCase(DocumentStore(context.contentResolver),
-                                TempFileStore(tempDirectory) { freeSpace },
+                                TempFileStore(tempDirectory, measureFreeSpace = { freeSpace }),
                                 DecodeVerifier(),
                                 VideoDecodeVerifier(),
                                 FormatHandlerRegistry(listOf(IsoMediaHandler(FileFormat.Mp4))))

@@ -205,7 +205,7 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
     // A non-seekable source is already copied to a temp file by now, so this covers both copies.
     private fun requireFreeSpace(byteSize: Long) {
         val needed = WipeSpace.neededFor(byteSize)
-        if (tempFileStore.usableSpace() < needed) {
+        if (tempFileStore.freeSpace() < needed || tempFileStore.reserve(needed) == false) {
             throw InsufficientSpaceException(needed)
         }
     }

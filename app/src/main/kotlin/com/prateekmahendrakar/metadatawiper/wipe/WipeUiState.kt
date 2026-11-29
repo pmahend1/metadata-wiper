@@ -36,6 +36,9 @@ data class WipeUiState(val files: List<SelectedFile> = emptyList(),
 
     fun hasRemovableMetadata(options: StripOptions): Boolean = files.any { it.hasRemovableMetadata(options) }
 
+    fun fileCount(action: WipeAction,
+                  options: StripOptions): Int = files.count { action.writes(it.canBeCleaned, it.hasRemovableMetadata(options)) }
+
     fun spaceToSave(options: StripOptions): Long {
         return WipeSpace.neededToSave(files.filter { it.hasRemovableMetadata(options) }.map { it.byteSize })
     }

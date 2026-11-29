@@ -1,0 +1,19 @@
+Metadata Wiper muestra y elimina los datos ocultos de tus fotos y vídeos antes de compartirlos: dónde y cuándo se tomaron, y qué teléfono o cámara los tomó.
+
+Todo ocurre en tu dispositivo. La aplicación no tiene permiso de internet y no pide ningún permiso. Usa el selector de archivos y el menú de compartir de Android, que solo le dan acceso a los archivos que eliges.
+
+Funciones
+• Fotos y vídeos: imágenes JPEG, PNG, WebP, HEIC/HEIF, AVIF, GIF y BMP, y vídeos MP4, MOV, 3GP, M4V, MKV, WebM, AVI y MPEG-TS (.ts, .mts, .m2ts).
+• Sin pérdida de calidad: los metadatos se eliminan sin volver a comprimir las imágenes ni recodificar los vídeos.
+• Más que EXIF: elimina EXIF, XMP, IPTC, comentarios, miniaturas incrustadas, vídeos de Motion Photo y datos ocultos tras el final de la imagen.
+• También metadatos de vídeo: ubicación, marca y modelo de la cámara, fechas de grabación, títulos, etiquetas, portadas, pistas de telemetría que pueden contener GPS (de cámaras de acción y drones), código de tiempo, y la fecha y ubicación de videocámara guardadas dentro del flujo de vídeo.
+• Mira qué contiene: los metadatos se agrupan por riesgo (ubicación, personas, dispositivo, fecha y hora, miniatura y contenido incrustado) con valores legibles.
+• Limpiar y guardar, compartir o reemplazar: guarda una copia limpia sin tocar el original, comparte copias limpias directamente con otra aplicación, o reemplaza el original si activas esa opción.
+• Comparte con la aplicación: comparte fotos y vídeos desde tu galería o cualquier otra aplicación para limpiarlos.
+• Sabe qué cambió: mira qué se eliminó y qué se conservó en cada archivo. Si no reconoce alguna parte de un archivo, la aplicación lo indica en lugar de darlo por limpio.
+• Pensada para vídeos grandes: progreso con un botón Cancelar, y comprobación del espacio libre antes de empezar.
+• Ajustes de privacidad: elige si conservar el perfil de color y la orientación, y si dar nombres aleatorios a los archivos limpios.
+• Tema claro, oscuro o del sistema, con colores de Material You.
+• En inglés y español.
+
+Metadata Wiper es libre y de código abierto, con licencia MIT.

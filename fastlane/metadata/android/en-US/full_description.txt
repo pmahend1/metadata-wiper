@@ -1,0 +1,19 @@
+Metadata Wiper shows and removes the hidden details in your photos and videos before you share them: where and when they were taken, and which phone or camera took them.
+
+Everything happens on your device. The app has no internet permission and requests no permissions at all. It uses the Android file picker and share sheet, which give it access to only the files you choose.
+
+Features
+• Photos and videos: JPEG, PNG, WebP, HEIC/HEIF, AVIF, GIF and BMP images, and MP4, MOV, 3GP, M4V, MKV, WebM, AVI and MPEG-TS (.ts, .mts, .m2ts) videos.
+• No quality loss: metadata is removed without re-compressing images or re-encoding videos.
+• More than EXIF: removes EXIF, XMP, IPTC, comments, embedded thumbnails, Motion Photo videos and data hidden after the end of the image.
+• Video metadata too: location, camera make and model, recording dates, titles, tags, cover art, telemetry tracks that can hold GPS (from action cameras and drones), timecode, and the camcorder date and location stored inside the video stream.
+• See what's inside: metadata is grouped by risk (location, people, device, date and time, thumbnail and embedded media) with readable values.
+• Clean and save, share or replace: save a cleaned copy and leave the original untouched, share cleaned copies straight to another app, or replace the original if you turn that on.
+• Share to the app: share photos and videos from your gallery or any other app to clean them.
+• Know what changed: see what was removed and what was kept for each file. If part of a file isn't recognised, the app says so instead of calling it clean.
+• Built for large videos: progress with a Cancel button, and a free space check before it starts.
+• Privacy settings: choose whether to keep the color profile and orientation, and whether to give cleaned files random names.
+• Light, dark or system theme, with Material You colors.
+• English and Spanish.
+
+Metadata Wiper is free and open source under the MIT license.

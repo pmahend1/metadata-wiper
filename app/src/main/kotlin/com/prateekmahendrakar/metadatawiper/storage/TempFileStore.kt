@@ -8,7 +8,8 @@ import java.io.File
  * directory on start catches anything a crash or process kill left behind.
  */
 class TempFileStore(cacheDir: File,
-                    private val measureUsableSpace: () -> Long = { cacheDir.usableSpace }) {
+                    private val measureFreeSpace: () -> Long,
+                    private val reserveSpace: (Long) -> Boolean = { true }) {
 
     // region State
 
@@ -18,7 +19,9 @@ class TempFileStore(cacheDir: File,
 
     // region Methods
 
-    fun usableSpace(): Long = measureUsableSpace()
+    fun freeSpace(): Long = measureFreeSpace()
+
+    fun reserve(bytes: Long): Boolean = reserveSpace(bytes)
 
     fun clear() {
         directory.listFiles()?.forEach { it.deleteRecursively() }

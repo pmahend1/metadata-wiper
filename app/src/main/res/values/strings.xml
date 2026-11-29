@@ -22,6 +22,18 @@
     <string name="clean_and_share">Clean &amp; share</string>
     <string name="clean_and_save">Clean &amp; save</string>
     <string name="clean_and_replace">Clean &amp; replace</string>
+    <plurals name="clean_and_share_count">
+        <item quantity="one">Clean %d &amp; share</item>
+        <item quantity="other">Clean %d &amp; share</item>
+    </plurals>
+    <plurals name="clean_and_save_count">
+        <item quantity="one">Clean %d &amp; save</item>
+        <item quantity="other">Clean %d &amp; save</item>
+    </plurals>
+    <plurals name="clean_and_replace_count">
+        <item quantity="one">Clean %d &amp; replace</item>
+        <item quantity="other">Clean %d &amp; replace</item>
+    </plurals>
     <string name="no_removable_metadata">No removable metadata found.</string>
     <string name="no_metadata_found">No metadata found.</string>
     <string name="metadata_unreadable">This file\'s metadata can\'t be read: its format isn\'t supported yet, or it is damaged.</string>
@@ -243,6 +255,7 @@
     <string name="randomize_file_names_description">Names like IMG_20260912_143000 reveal when a photo was taken.</string>
     <string name="about">About</string>
     <string name="rate_and_review">Rate and review</string>
+    <string name="source_code_and_issues">Source code and issues</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="app_version">Version</string>
 </resources>

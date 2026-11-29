@@ -26,6 +26,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -37,6 +38,8 @@ import androidx.core.net.toUri
 import com.prateekmahendrakar.metadatawiper.R
 import com.prateekmahendrakar.metadatawiper.model.PrivacySettings
 import com.prateekmahendrakar.metadatawiper.model.Theme
+import com.prateekmahendrakar.metadatawiper.utils.Constants
+import com.prateekmahendrakar.metadatawiper.utils.InstallSource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,6 +54,7 @@ fun SettingsScreen(theme: Theme,
                    appVersion: String,
                    onBack: () -> Unit) {
     val context = LocalContext.current
+    val isGooglePlay = remember { InstallSource.isGooglePlay(context) }
 
     Scaffold(topBar = {
         TopAppBar(title = { Text(stringResource(id = R.string.settings)) },
@@ -99,17 +103,26 @@ fun SettingsScreen(theme: Theme,
                       onCheckedChange = onRandomizeFileNamesChange)
 
             SectionTitle(R.string.about)
-            LinkRow(icon = R.drawable.star_24px, title = R.string.rate_and_review) {
-                val packageName = context.packageName
-                try {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, "market://details?id=$packageName".toUri())
-                                              .addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY or Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK))
-                } catch (_: ActivityNotFoundException) {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=$packageName".toUri()))
+            if (isGooglePlay) {
+                LinkRow(icon = R.drawable.star_24px, title = R.string.rate_and_review) {
+                    val packageName = context.packageName
+                    // F-Droid also handles market:// links, so pin Play to skip the app chooser.
+                    try {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, "${Constants.PLAY_STORE_APP_URL}$packageName".toUri())
+                                                  .setPackage(Constants.GOOGLE_PLAY_PACKAGE)
+                                                  .addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY or Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK))
+                    } catch (_: ActivityNotFoundException) {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, "${Constants.PLAY_STORE_WEB_URL}$packageName".toUri()))
+                    }
+                }
+            } else {
+                // F-Droid has no ratings, so other installs get the issue tracker instead.
+                LinkRow(icon = R.drawable.code_24px, title = R.string.source_code_and_issues) {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Constants.SOURCE_CODE_URL.toUri()))
                 }
             }
             LinkRow(icon = R.drawable.policy_24px, title = R.string.privacy_policy) {
-                context.startActivity(Intent(Intent.ACTION_VIEW, "https://pmahend1.github.io/metadata-wiper/privacy-policy.html".toUri()))
+                context.startActivity(Intent(Intent.ACTION_VIEW, Constants.PRIVACY_POLICY_URL.toUri()))
             }
             Row(modifier = Modifier
                 .fillMaxWidth()
