@@ -1,10 +1,10 @@
-package com.prateekmahendrakar.metadatawiper.metadata
+package com.prateekmahendrakar.metadatawiper.metadata.io
 
 import java.nio.ByteBuffer
 import java.nio.channels.NonWritableChannelException
 import java.nio.channels.SeekableByteChannel
 
-// Read-only in-memory channel, so tests don't need temp files.
+// Read-only channel over bytes already in memory: a detection header, an unsynchronised ID3 tag, test input.
 class ByteArrayChannel(private val bytes: ByteArray) : SeekableByteChannel {
 
     // region State
@@ -31,6 +31,7 @@ class ByteArrayChannel(private val bytes: ByteArray) : SeekableByteChannel {
     override fun position(): Long = position
 
     override fun position(newPosition: Long): SeekableByteChannel {
+        require(newPosition >= 0) { "Position $newPosition is negative" }
         position = newPosition
         return this
     }

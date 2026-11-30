@@ -1,7 +1,12 @@
 package com.prateekmahendrakar.metadatawiper.metadata
 
+import com.prateekmahendrakar.metadatawiper.metadata.audiotag.Id3v2Reader
+import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
+import com.prateekmahendrakar.metadatawiper.metadata.mpegaudio.AdtsFrameHeader
+import com.prateekmahendrakar.metadatawiper.metadata.mpegaudio.MpegAudioFrameHeader
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.channels.SeekableByteChannel
 
 object FormatDetector {
 
@@ -21,6 +26,19 @@ object FormatDetector {
     private val riffSignature = ascii("RIFF")
     private val webPSignature = ascii("WEBP")
     private val aviSignature = ascii("AVI ")
+    private val waveSignature = ascii("WAVE")
+    private val rf64Signature = ascii("RF64")
+    private val bw64Signature = ascii("BW64")
+    private val rf64SizePlaceholder = byteArrayOf(-1, -1, -1, -1)
+    private val flacSignature = ascii("fLaC")
+    private val oggSignature = ascii("OggS")
+    private val opusIdentification = ascii("OpusHead")
+
+    // The multichannel variants map to the same formats; their handler refuses them with the reason.
+    private val amrSignatures = listOf(ascii("#!AMR\n") to FileFormat.Amr,
+                                       ascii("#!AMR_MC1.0\n") to FileFormat.Amr,
+                                       ascii("#!AMR-WB\n") to FileFormat.AmrWb,
+                                       ascii("#!AMR-WB_MC1.0\n") to FileFormat.AmrWb)
     private val ftypSignature = ascii("ftyp")
     private val bmpSignature = ascii("BM")
     private val tiffLittleEndianSignature = byteArrayOf(0x49, 0x49, 0x2A, 0x00)
@@ -36,8 +54,11 @@ object FormatDetector {
     private const val QUICKTIME_BRAND = "qt  "
     private val threeGppBrandPrefixes = listOf("3gp", "3g2")
 
-    // Audio is Phase 3, and Canon's CR3 raw format shares the container; neither may pass as video.
-    private val excludedMajorBrands = setOf("M4A ", "M4B ", "M4P ", "F4A ", "F4B ", "crx ")
+    // Only the major brand counts: an M4V lists `M4A ` among its compatible brands.
+    private val m4aMajorBrands = setOf("M4A ", "M4B ", "M4P ", "F4A ", "F4B ")
+
+    // Canon's CR3 raw format shares the container; it mustn't pass as video.
+    private val excludedMajorBrands = setOf("crx ")
 
     // QuickTime files that predate `ftyp` start straight with one of these.
     private val quickTimeLeadingBoxes = setOf("moov", "mdat", "wide", "free", "skip", "pnot")
@@ -64,11 +85,63 @@ object FormatDetector {
     private const val M2TS_SYNC_OFFSET = 4
     private const val TS_SYNC_COUNT = 3
 
+    private const val OGG_VERSION_OFFSET = 4
+    private const val OGG_HEADER_TYPE_OFFSET = 5
+    private const val OGG_SEGMENT_COUNT_OFFSET = 26
+    private const val OGG_PAGE_HEADER_SIZE = 27
+    private const val OGG_BEGINNING_OF_STREAM = 0x02
+    private const val RF64_SIZE_OFFSET = 4
+
     // endregion State
 
     // region Methods
 
-    fun detect(header: ByteArray): FileFormat {
+    // The signature table over bytes already read; a leading ID3v2 tag or a second frame header only counts if it fits.
+    fun detect(header: ByteArray): FileFormat = detect(ByteArrayChannel(header))
+
+    /*
+     * Reads what it needs from [input], which a 512-byte header can't always cover: an ID3v2
+     * tag with cover art runs to megabytes before the audio, and an MPEG audio frame header
+     * only counts when another one follows at the frame length. The channel's position is
+     * left wherever detection stopped.
+     */
+    fun detect(input: SeekableByteChannel): FileFormat {
+        val signatureFormat = detectSignature(readAt(input, 0, HEADER_SIZE))
+        if (signatureFormat != FileFormat.Unknown) {
+            return signatureFormat
+        }
+        return detectFrameSync(input, 0) ?: detectAfterId3(input)
+    }
+
+    // ID3v2 is only written in front of MP3 and ADTS, and taggers add it to FLAC; anything else behind one is unknown.
+    private fun detectAfterId3(input: SeekableByteChannel): FileFormat {
+        val tags = try {
+            Id3v2Reader(input).leadingTagSpans()
+        } catch (_: MalformedFileException) {
+            return FileFormat.Unknown
+        }
+        val audioStart = tags.lastOrNull()?.end ?: return FileFormat.Unknown
+        if (readAt(input, audioStart, flacSignature.size).hasSignature(flacSignature)) {
+            return FileFormat.Flac
+        }
+        return detectFrameSync(input, audioStart) ?: FileFormat.Unknown
+    }
+
+    // MP3 and ADTS have no magic number, so a frame header only counts when the next frame starts with one too.
+    private fun detectFrameSync(input: SeekableByteChannel,
+                                position: Long): FileFormat? {
+        val first = readAt(input, position, AdtsFrameHeader.SIZE)
+        val mpegHeader = MpegAudioFrameHeader.parse(first)
+        if (mpegHeader != null) {
+            val next = MpegAudioFrameHeader.parse(readAt(input, position + mpegHeader.frameLength, MpegAudioFrameHeader.SIZE))
+            return if (next != null && mpegHeader.belongsToSameStream(next)) FileFormat.Mp3 else null
+        }
+        val adtsHeader = AdtsFrameHeader.parse(first) ?: return null
+        val next = AdtsFrameHeader.parse(readAt(input, position + adtsHeader.frameLength, AdtsFrameHeader.SIZE))
+        return if (next != null && adtsHeader.belongsToSameStream(next)) FileFormat.Aac else null
+    }
+
+    private fun detectSignature(header: ByteArray): FileFormat {
         if (header.hasSignature(jpegSignature)) {
             return FileFormat.Jpeg
         }
@@ -84,6 +157,16 @@ object FormatDetector {
         if (header.hasSignature(riffSignature) && header.hasSignature(aviSignature, RIFF_FORM_OFFSET)) {
             return FileFormat.Avi
         }
+        if (isWave(header)) {
+            return FileFormat.Wav
+        }
+        if (header.hasSignature(flacSignature)) {
+            return FileFormat.Flac
+        }
+        if (header.hasSignature(oggSignature)) {
+            return detectOgg(header)
+        }
+        amrSignatures.firstOrNull { header.hasSignature(it.first) }?.let { return it.second }
         if (header.hasSignature(ftypSignature, FTYP_OFFSET)) {
             return detectIsoBmff(header)
         }
@@ -122,6 +205,9 @@ object FormatDetector {
         if (majorBrand in excludedMajorBrands) {
             return FileFormat.Unknown
         }
+        if (majorBrand in m4aMajorBrands) {
+            return FileFormat.M4a
+        }
         if (majorBrand == QUICKTIME_BRAND) {
             return FileFormat.QuickTime
         }
@@ -144,6 +230,37 @@ object FormatDetector {
         val brandOffsets = listOf(FIRST_BRAND_OFFSET) + (COMPATIBLE_BRANDS_OFFSET until brandsEnd step BRAND_SIZE)
         return brandOffsets.filter { it + BRAND_SIZE <= brandsEnd }
                            .map { String(header, it, BRAND_SIZE, Charsets.ISO_8859_1) }
+    }
+
+    // RF64 and BW64 put 0xFFFFFFFF in the RIFF size and the real sizes in a `ds64` chunk.
+    private fun isWave(header: ByteArray): Boolean {
+        if (header.hasSignature(waveSignature, RIFF_FORM_OFFSET) == false) {
+            return false
+        }
+        if (header.hasSignature(riffSignature)) {
+            return true
+        }
+        val isRf64 = header.hasSignature(rf64Signature) || header.hasSignature(bw64Signature)
+        return isRf64 && header.hasSignature(rf64SizePlaceholder, RF64_SIZE_OFFSET)
+    }
+
+    /*
+     * The first page of a stream has the beginning-of-stream flag and holds only the codec's
+     * identification packet. Anything but Vorbis or Opus (FLAC, Speex, Theora, Skeleton) still
+     * detects as Ogg, so the handler can say why it's refused.
+     */
+    private fun detectOgg(header: ByteArray): FileFormat {
+        if (header.size < OGG_PAGE_HEADER_SIZE || header[OGG_VERSION_OFFSET] != 0.toByte()) {
+            return FileFormat.Unknown
+        }
+        if (header[OGG_HEADER_TYPE_OFFSET].toInt() and OGG_BEGINNING_OF_STREAM == 0) {
+            return FileFormat.Unknown
+        }
+        val packetStart = OGG_PAGE_HEADER_SIZE + (header[OGG_SEGMENT_COUNT_OFFSET].toInt() and 0xFF)
+        if (header.hasSignature(opusIdentification, packetStart)) {
+            return FileFormat.Opus
+        }
+        return FileFormat.Ogg
     }
 
     private fun hasLeadingQuickTimeBox(header: ByteArray): Boolean {
@@ -243,6 +360,23 @@ object FormatDetector {
                            offset: Int,
                            order: ByteOrder): Long {
         return ByteBuffer.wrap(bytes, offset, 4).order(order).int.toLong() and 0xFFFFFFFFL
+    }
+
+    // Up to [count] bytes at [position]; fewer near the end of the file, none past it.
+    private fun readAt(input: SeekableByteChannel,
+                       position: Long,
+                       count: Int): ByteArray {
+        if (position < 0 || position >= input.size()) {
+            return ByteArray(0)
+        }
+        val buffer = ByteBuffer.allocate(count)
+        input.position(position)
+        while (buffer.hasRemaining()) {
+            if (input.read(buffer) <= 0) {
+                break
+            }
+        }
+        return buffer.array().copyOf(buffer.position())
     }
 
     private fun ByteArray.hasSignature(signature: ByteArray,

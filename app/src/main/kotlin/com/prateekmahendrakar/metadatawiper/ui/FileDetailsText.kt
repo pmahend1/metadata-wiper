@@ -37,6 +37,9 @@ fun formatName(format: FileFormat): String {
         FileFormat.WebM -> "WebM"
         FileFormat.MpegTs -> "MPEG-TS"
         FileFormat.MpegPs -> "MPEG-PS"
+        FileFormat.Ogg -> "Ogg"
+        FileFormat.Opus -> "Opus"
+        FileFormat.AmrWb -> "AMR-WB"
         FileFormat.Unknown -> "?"
         else -> format.name.uppercase()
     }
