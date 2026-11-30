@@ -19,6 +19,9 @@ object FormatDetector {
      */
     const val HEADER_SIZE = 512
 
+    // Readers accept junk before `%PDF-`, so detection looks that far for it.
+    const val PDF_SEARCH_SIZE = 1024
+
     private val jpegSignature = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte())
     private val pngSignature = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
     private val gif87Signature = ascii("GIF87a")
@@ -45,6 +48,7 @@ object FormatDetector {
     private val tiffBigEndianSignature = byteArrayOf(0x4D, 0x4D, 0x00, 0x2A)
     private val ebmlSignature = byteArrayOf(0x1A, 0x45, 0xDF.toByte(), 0xA3.toByte())
     private val mpegPsSignature = byteArrayOf(0x00, 0x00, 0x01, 0xBA.toByte())
+    private val pdfSignature = ascii("%PDF-")
 
     private val avifBrands = setOf("avif", "avis")
     private val heifBrands = setOf("heic", "heix", "hevc", "hevx", "heim", "heis", "mif1", "msf1")
@@ -110,7 +114,21 @@ object FormatDetector {
         if (signatureFormat != FileFormat.Unknown) {
             return signatureFormat
         }
+        if (findPdfHeader(input) >= 0) {
+            return FileFormat.Pdf
+        }
         return detectFrameSync(input, 0) ?: detectAfterId3(input)
+    }
+
+    // The offset of `%PDF-` in the first PDF_SEARCH_SIZE bytes, or -1. PDF offsets count from there.
+    fun findPdfHeader(input: SeekableByteChannel): Long {
+        val start = readAt(input, 0, PDF_SEARCH_SIZE)
+        for (offset in 0..start.size - pdfSignature.size) {
+            if (start.hasSignature(pdfSignature, offset)) {
+                return offset.toLong()
+            }
+        }
+        return -1
     }
 
     // ID3v2 is only written in front of MP3 and ADTS, and taggers add it to FLAC; anything else behind one is unknown.

@@ -1,0 +1,205 @@
+package com.prateekmahendrakar.metadatawiper.metadata.pdf
+
+import com.prateekmahendrakar.metadatawiper.metadata.HandlerHarness
+import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
+import com.prateekmahendrakar.metadatawiper.metadata.MetadataItem
+import com.prateekmahendrakar.metadatawiper.metadata.MetadataLabel
+import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
+import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedFileException
+import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedReason
+import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
+import com.prateekmahendrakar.metadatawiper.metadata.pdf.PdfTestBytes.deflate
+import com.prateekmahendrakar.metadatawiper.metadata.pdf.PdfTestBytes.latin1
+import org.apache.pdfbox.Loader
+import org.apache.pdfbox.cos.COSName
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.ByteArrayOutputStream
+
+class PdfMetadataReaderTest {
+
+    // region State
+
+    private val handler = PdfHandler()
+    private val harness = HandlerHarness(handler)
+    private val root = "/Root ${PdfSamples.CATALOG} 0 R"
+
+    private val xmp = """
+        <?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>
+        <x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+        <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmp="http://ns.adobe.com/xap/1.0/"
+            xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/" xmp:CreatorTool="Fixture Office" xmpMM:DocumentID="uuid:1234">
+          <dc:creator><rdf:Seq><rdf:li>Bob Example</rdf:li></rdf:Seq></dc:creator>
+          <xmpMM:History><rdf:Seq><rdf:li xmpMM:action="saved"/><rdf:li xmpMM:action="saved"/></rdf:Seq></xmpMM:History>
+        </rdf:Description></rdf:RDF></x:xmpmeta>
+        <?xpacket end="w"?>
+    """.trimIndent()
+
+    // endregion State
+
+    // region Methods
+
+    @Test
+    fun listsTheInfoDictionary() {
+        val builder = PdfSamples.document()
+        builder.set(20, "<< /Author <FEFF005A006F00EB> /Creator (Fixture Office) /Producer (Fixture PDF Library) " +
+                        "/Title (Quarterly) /CreationDate (D:20260912100000+02'00') /Company (Example Ltd) /Empty () >>")
+        val items = inspect(builder.build("$root /Info 20 0 R"))
+        assertEquals(listOf(MetadataItem(MetadataCategory.People, MetadataLabel.AUTHOR, "Zoë", 8),
+                            MetadataItem(MetadataCategory.Software, MetadataLabel.CREATOR_TOOL, "Fixture Office", 14),
+                            MetadataItem(MetadataCategory.Software, MetadataLabel.PRODUCER, "Fixture PDF Library", 19),
+                            MetadataItem(MetadataCategory.Other, MetadataLabel.TITLE, "Quarterly", 9),
+                            MetadataItem(MetadataCategory.DateTime, MetadataLabel.CREATION_TIME, "2026-09-12T10:00:00+02:00", 23),
+                            MetadataItem(MetadataCategory.Other, "Company", "Example Ltd", 11)),
+                     items)
+    }
+
+    @Test
+    fun listsTheDocumentId() {
+        val items = inspect(PdfSamples.document().build("$root /ID [<0A1B2C> <0A1B2C>]"))
+        assertEquals(listOf(MetadataItem(MetadataCategory.Other, MetadataLabel.DOCUMENT_ID, "0a1b2c")), items)
+    }
+
+    @Test
+    fun summarisesCatalogXmp() {
+        val builder = PdfSamples.document(catalogEntries = "/Metadata 20 0 R")
+        builder.addStream("/Type /Metadata /Subtype /XML", latin1(xmp), number = 20)
+        val items = inspect(builder.build(root))
+        harness.assertHas(items, MetadataCategory.Other, MetadataLabel.XMP, "1")
+        harness.assertHas(items, MetadataCategory.People, MetadataLabel.AUTHOR, "Bob Example")
+        harness.assertHas(items, MetadataCategory.Software, MetadataLabel.CREATOR_TOOL, "Fixture Office")
+        harness.assertHas(items, MetadataCategory.Other, MetadataLabel.DOCUMENT_ID, "uuid:1234")
+        harness.assertHas(items, MetadataCategory.Other, MetadataLabel.EDIT_HISTORY, "2")
+    }
+
+    @Test
+    fun readsFlateCompressedXmpOnAnyObject() {
+        val builder = PdfSamples.document(pageEntries = "/Metadata 20 0 R")
+        builder.addStream("/Type /Metadata /Subtype /XML /Filter /FlateDecode", deflate(latin1(xmp)), number = 20)
+        val items = inspect(builder.build(root))
+        harness.assertHas(items, MetadataCategory.Other, MetadataLabel.XMP, "1")
+        harness.assertHas(items, MetadataCategory.People, MetadataLabel.AUTHOR, "Bob Example")
+    }
+
+    // A widget's /T is its form field's name, which the form needs; only markup annotations have authors.
+    @Test
+    fun listsCommentAuthorsButNotFieldNames() {
+        val builder = PdfSamples.document(pageEntries = "/Annots [20 0 R 21 0 R 22 0 R]")
+        builder.set(20, "<< /Type /Annot /Subtype /Text /Rect [0 0 10 10] /T (Alice Reviewer) /M (D:20260912) /Contents (Fix this) >>")
+        builder.set(21, "<< /Type /Annot /Subtype /Highlight /Rect [0 0 10 10] /T (Alice Reviewer) /CreationDate (D:20260913) >>")
+        builder.set(22, "<< /Type /Annot /Subtype /Widget /FT /Tx /Rect [0 0 10 10] /T (customer_name) >>")
+        val items = inspect(builder.build(root))
+        assertEquals(listOf(MetadataItem(MetadataCategory.People, MetadataLabel.COMMENT_AUTHOR, "Alice Reviewer"),
+                            MetadataItem(MetadataCategory.DateTime, MetadataLabel.COMMENT_DATES, "2")),
+                     items)
+    }
+
+    @Test
+    fun listsAttachmentsFromAnnotationsAndTheNameTree() {
+        val builder = PdfSamples.document(catalogEntries = "/Names << /EmbeddedFiles << /Names [(notes.txt) 21 0 R] >> >>",
+                                          pageEntries = "/Annots [23 0 R]")
+        builder.addStream("/Type /EmbeddedFile /Params << /Size 11 >>", latin1("secret note"), number = 20)
+        builder.set(21, "<< /Type /Filespec /F (notes.txt) /UF <FEFF006E006F007400650073002E007400780074> /EF << /F 20 0 R >> >>")
+        builder.addStream("/Type /EmbeddedFile", latin1("a,b\n1,2\n"), number = 22)
+        builder.set(23, "<< /Type /Annot /Subtype /FileAttachment /Rect [0 0 10 10] /FS << /Type /Filespec /F (data.csv) /EF << /F 22 0 R >> >> >>")
+        val items = inspect(builder.build(root))
+        harness.assertHas(items, MetadataCategory.EmbeddedMedia, MetadataLabel.ATTACHED_FILE, "notes.txt")
+        harness.assertHas(items, MetadataCategory.EmbeddedMedia, MetadataLabel.ATTACHED_FILE, "data.csv")
+        assertEquals(listOf(11L, 8L), items.filter { it.label == MetadataLabel.ATTACHED_FILE }.map { it.byteSize })
+    }
+
+    @Test
+    fun listsThumbnailsPrivateDataAndModificationDates() {
+        val builder = PdfSamples.document(pageEntries = "/Thumb 20 0 R /PieceInfo << /Illustrator << /Private 21 0 R >> >> /LastModified (D:20260914120000Z)")
+        builder.addStream("/Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8", byteArrayOf(0), number = 20)
+        builder.set(21, "<< /AIPrivateData1 (copy of the artwork) >>")
+        val items = inspect(builder.build(root))
+        assertEquals(listOf(MetadataItem(MetadataCategory.DateTime, MetadataLabel.MODIFICATION_TIME, "2026-09-14T12:00:00Z"),
+                            MetadataItem(MetadataCategory.Other, MetadataLabel.PRIVATE_APPLICATION_DATA, "2"),
+                            MetadataItem(MetadataCategory.Thumbnail, MetadataLabel.PAGE_THUMBNAILS, "2", 2)),
+                     items)
+    }
+
+    // The camera fixture has GPS in its EXIF; a PDF made from the photo carries it along.
+    @Test
+    fun findsExifInJpegImages() {
+        val jpeg = harness.fixture("jpeg-camera.jpg")
+        val builder = PdfSamples.document(pageCount = 1, pageEntries = "/Resources << /XObject << /Im1 20 0 R /Im2 21 0 R >> >>")
+        builder.addStream("/Type /XObject /Subtype /Image /Width 8 /Height 8 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode",
+                          jpeg,
+                          number = 20)
+        builder.addStream("/Type /XObject /Subtype /Image /Width 8 /Height 8 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/DCTDecode]",
+                          latin1("not a JPEG"),
+                          number = 21)
+        val inspection = handler.inspectDocument(ByteArrayChannel(builder.build(root)))
+        harness.assertHas(inspection.items, MetadataCategory.Location, MetadataLabel.GPS, "48.858217, 2.294500")
+        assertEquals("1", inspection.items.single { it.label == MetadataLabel.PHOTO_METADATA }.detail)
+        assertEquals(1, inspection.uncheckedImageCount)
+    }
+
+    @Test
+    fun listsEarlierVersionsFirst() {
+        val builder = PdfSamples.document()
+        builder.set(20, "<< /Author (Alice) >>")
+        val original = builder.build("$root /Info 20 0 R")
+        val update = PdfBuilder(base = original)
+        update.set(20, "<< /Author (Bob) >>")
+        val items = inspect(update.build("$root /Info 20 0 R"))
+        assertEquals(listOf(MetadataItem(MetadataCategory.Other, MetadataLabel.EARLIER_VERSIONS, "1"),
+                            MetadataItem(MetadataCategory.People, MetadataLabel.AUTHOR, "Bob", 3)),
+                     items)
+    }
+
+    @Test
+    fun listsDataAfterTheEnd() {
+        val items = inspect(PdfSamples.document().build(root) + latin1("appended"))
+        assertEquals(listOf(MetadataItem(MetadataCategory.EmbeddedMedia, MetadataLabel.END_OF_FILE_DATA, byteSize = 9)), items)
+    }
+
+    @Test
+    fun findsNothingInACleanDocument() {
+        val bytes = PdfSamples.document().build(root)
+        val inspection = handler.inspectDocument(ByteArrayChannel(bytes))
+        assertEquals(emptyList<MetadataItem>(), inspection.items)
+        assertEquals(2, inspection.pageCount)
+        assertFalse(inspection.reconstructed)
+    }
+
+    // Leaves are counted, so a page tree that lies in /Count or loops back on itself still gives the real number.
+    @Test
+    fun countsPageLeavesEvenInALoopingTree() {
+        val builder = PdfSamples.document(pageCount = 3)
+        val pages = (1..3).joinToString(" ") { "${PdfSamples.pageNumber(it)} 0 R" }
+        builder.set(PdfSamples.PAGES, "<< /Type /Pages /Kids [$pages 20 0 R] /Count 99 >>")
+        builder.set(20, "<< /Type /Pages /Kids [${PdfSamples.PAGES} 0 R] /Count 1 >>")
+        assertEquals(3, handler.inspectDocument(ByteArrayChannel(builder.build(root))).pageCount)
+    }
+
+    @Test
+    fun stripIsNotAvailableYet() {
+        val exception = assertThrows(UnsupportedFileException::class.java) {
+            handler.strip(ByteArrayChannel(PdfSamples.document().build(root)), ByteArrayOutputStream(), StripOptions())
+        }
+        assertEquals(UnsupportedReason.NotYetSupported, exception.reason)
+    }
+
+    // Every document these tests build must also open in an independent parser with the same pages.
+    @Test
+    fun builtDocumentsOpenInPdfBox() {
+        val builder = PdfSamples.document(pageCount = 3, pageEntries = "/Annots [20 0 R]")
+        builder.set(20, "<< /Type /Annot /Subtype /Text /Rect [0 0 10 10] /T (Alice) >>")
+        val bytes = builder.build(root, PdfTestLayout.ObjectStreams)
+        Loader.loadPDF(bytes).use {
+            assertEquals(3, it.numberOfPages)
+            assertEquals("Alice", it.getPage(0).annotations.single().cosObject.getString(COSName.T))
+        }
+        assertTrue(inspect(bytes).isNotEmpty())
+    }
+
+    private fun inspect(bytes: ByteArray): List<MetadataItem> = harness.inspect(bytes).items
+
+    // endregion Methods
+}

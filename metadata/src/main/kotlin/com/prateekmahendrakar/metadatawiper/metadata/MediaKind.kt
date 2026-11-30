@@ -5,5 +5,6 @@ enum class MediaKind {
     Image,
     Video,
     Audio,
+    Document,
     Unknown
 }

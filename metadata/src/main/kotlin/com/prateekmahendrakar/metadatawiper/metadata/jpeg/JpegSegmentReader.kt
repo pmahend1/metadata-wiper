@@ -42,14 +42,22 @@ class JpegSegmentReader(private val reader: BinaryReader) {
 
     // region Methods
 
-    fun read(): List<JpegSegment> {
+    fun read(): List<JpegSegment> = read(untilFirstScan = false)
+
+    // The segments up to the first scan header, whose image data isn't read: every place metadata can be, read cheaply.
+    fun readHeaders(): List<JpegSegment> = read(untilFirstScan = true)
+
+    private fun read(untilFirstScan: Boolean): List<JpegSegment> {
         reader.seek(0)
         if (reader.remaining < 2 || reader.readU8() != JpegMarker.PREFIX || reader.readU8() != JpegMarker.SOI) {
             throw MalformedFileException("JPEG doesn't start with an SOI marker")
         }
         val segments = mutableListOf(JpegSegment(JpegMarker.SOI, JpegSegmentKind.StartOfImage, 0, 2, 0, 2))
         while (segments.last().kind != JpegSegmentKind.EndOfImage) {
-            segments += readSegment()
+            if (untilFirstScan && segments.last().kind == JpegSegmentKind.Scan) {
+                break
+            }
+            segments += readSegment(untilFirstScan)
         }
         if (segments.none { it.kind == JpegSegmentKind.Frame } || segments.none { it.kind == JpegSegmentKind.Scan }) {
             throw MalformedFileException("JPEG has no frame header or no image data")
@@ -57,7 +65,7 @@ class JpegSegmentReader(private val reader: BinaryReader) {
         return segments
     }
 
-    private fun readSegment(): JpegSegment {
+    private fun readSegment(untilFirstScan: Boolean): JpegSegment {
         val start = reader.position
         if (reader.remaining == 0L) {
             throw MalformedFileException("JPEG ends without an EOI marker")
@@ -90,7 +98,7 @@ class JpegSegmentReader(private val reader: BinaryReader) {
         val identifiedKind =
             if (kind == JpegSegmentKind.OtherApplication) identifyApplication(marker, payloadLength) else kind
         val payloadEnd = payloadStart + payloadLength
-        val end = if (kind == JpegSegmentKind.Scan) findScanEnd(payloadEnd) else payloadEnd
+        val end = if (kind == JpegSegmentKind.Scan && untilFirstScan == false) findScanEnd(payloadEnd) else payloadEnd
         reader.seek(end)
         return JpegSegment(marker, identifiedKind, start, payloadStart, payloadLength, end)
     }

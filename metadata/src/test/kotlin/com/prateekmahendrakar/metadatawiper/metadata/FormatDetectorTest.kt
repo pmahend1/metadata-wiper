@@ -87,7 +87,7 @@ class FormatDetectorTest {
                            ascii("RIFX") + bytes(0x24, 0, 0, 0) + ascii("WAVEfmt "),
                            // RF64 always puts 0xFFFFFFFF in the RIFF size.
                            ascii("RF64") + bytes(0x24, 0, 0, 0) + ascii("WAVEds64"),
-                           ascii("%PDF-1.7"),
+                           ascii("%PDF"),
                            bmp(infoHeaderSize = 7),
                            ascii("BM"),
                            // CR3 raw photos share the container.
@@ -172,6 +172,16 @@ class FormatDetectorTest {
     }
 
     @Test
+    fun detectsPdfAfterUpToAKilobyteOfJunk() {
+        val header = ascii("%PDF-1.7\n")
+        assertEquals(FileFormat.Pdf, FormatDetector.detect(header))
+        assertEquals(FileFormat.Pdf, FormatDetector.detect(ascii(" ".repeat(700)) + header))
+        assertEquals(FileFormat.Pdf, FormatDetector.detect(ByteArrayChannel(ascii(" ".repeat(1015)) + header)))
+        assertEquals(FileFormat.Unknown, FormatDetector.detect(ByteArrayChannel(ascii(" ".repeat(1100)) + header)))
+        assertEquals(FileFormat.Unknown, FormatDetector.detect(ascii("%PDF")))
+    }
+
+    @Test
     fun detectsEveryFixture() {
         val formatsByPrefix = mapOf("jpeg-" to FileFormat.Jpeg,
                                     "png-" to FileFormat.Png,
@@ -197,7 +207,8 @@ class FormatDetectorTest {
                                     "flac-" to FileFormat.Flac,
                                     "ogg-" to FileFormat.Ogg,
                                     "opus-" to FileFormat.Opus,
-                                    "wav-" to FileFormat.Wav)
+                                    "wav-" to FileFormat.Wav,
+                                    "pdf-" to FileFormat.Pdf)
         val fixtures = File(javaClass.getResource("/fixtures")!!.toURI()).listFiles()!!.sortedBy { it.name }
         assertTrue(fixtures.isNotEmpty())
 

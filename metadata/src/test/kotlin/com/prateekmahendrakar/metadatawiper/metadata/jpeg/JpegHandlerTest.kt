@@ -4,6 +4,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.InspectionResult
 import com.prateekmahendrakar.metadatawiper.metadata.MalformedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataItem
+import com.prateekmahendrakar.metadatawiper.metadata.MetadataLabel
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.StripReport
 import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
@@ -268,4 +269,16 @@ class JpegHandlerTest {
         assertTrue("Missing $label=$detail in $items",
                    items.any { it.category == category && it.label == label && it.detail == detail })
     }
+
+    // Inside a PDF only the headers are read, so the scan data and anything after EOI are never touched.
+    @Test
+    fun inspectHeadersMatchesInspectWithoutTheTrailer() {
+        val camera = fixture("jpeg-camera.jpg")
+        assertEquals(handler.inspect(ByteArrayChannel(camera)).items, handler.inspectHeaders(ByteArrayChannel(camera)).items)
+
+        val motionPhoto = fixture("jpeg-motion-photo.jpg")
+        val withoutTrailer = handler.inspect(ByteArrayChannel(motionPhoto)).items.filter { it.label != MetadataLabel.TRAILING_DATA }
+        assertEquals(withoutTrailer, handler.inspectHeaders(ByteArrayChannel(motionPhoto)).items)
+    }
+
 }
