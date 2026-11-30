@@ -1,10 +1,10 @@
 package com.prateekmahendrakar.metadatawiper.metadata.mpeg
 
-import com.prateekmahendrakar.metadatawiper.metadata.ByteArrayChannel
 import com.prateekmahendrakar.metadatawiper.metadata.FileFormat
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedReason
+import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test

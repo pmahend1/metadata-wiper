@@ -1,6 +1,5 @@
 package com.prateekmahendrakar.metadatawiper.metadata.webp
 
-import com.prateekmahendrakar.metadatawiper.metadata.ByteArrayChannel
 import com.prateekmahendrakar.metadatawiper.metadata.HandlerHarness
 import com.prateekmahendrakar.metadatawiper.metadata.MalformedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
@@ -8,6 +7,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.MetadataItem
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.StripReport
 import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
+import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
 import com.prateekmahendrakar.metadatawiper.metadata.riff.RiffChunk
 import com.prateekmahendrakar.metadatawiper.metadata.riff.RiffChunkReader
 import com.prateekmahendrakar.metadatawiper.metadata.tiff.MinimalExifWriter

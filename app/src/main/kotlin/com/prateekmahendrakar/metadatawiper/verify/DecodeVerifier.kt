@@ -54,9 +54,11 @@ class DecodeVerifier {
             FileFormat.Avif -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             FileFormat.Tiff, FileFormat.Unknown -> false
 
-            // Videos go to VideoDecodeVerifier; BitmapFactory can't read them.
+            // BitmapFactory reads neither videos nor audio; videos go to VideoDecodeVerifier.
             FileFormat.Mp4, FileFormat.QuickTime, FileFormat.ThreeGpp, FileFormat.Matroska, FileFormat.WebM,
             FileFormat.Avi, FileFormat.MpegTs, FileFormat.MpegPs -> false
+            FileFormat.Mp3, FileFormat.Aac, FileFormat.M4a, FileFormat.Flac, FileFormat.Ogg, FileFormat.Opus,
+            FileFormat.Wav, FileFormat.Amr, FileFormat.AmrWb -> false
         }
     }
 

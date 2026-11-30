@@ -1,7 +1,7 @@
 package com.prateekmahendrakar.metadatawiper.metadata.ebml
 
-import com.prateekmahendrakar.metadatawiper.metadata.ByteArrayChannel
 import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
+import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
 import com.prateekmahendrakar.metadatawiper.metadata.io.FileSpan
 import org.junit.Assert.assertEquals
 import org.junit.Test

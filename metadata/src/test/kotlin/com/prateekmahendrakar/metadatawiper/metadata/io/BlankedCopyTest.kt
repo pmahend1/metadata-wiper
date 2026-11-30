@@ -1,6 +1,6 @@
 package com.prateekmahendrakar.metadatawiper.metadata.io
 
-import com.prateekmahendrakar.metadatawiper.metadata.ByteArrayChannel
+import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test

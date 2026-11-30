@@ -1,7 +1,7 @@
 package com.prateekmahendrakar.metadatawiper.metadata.jpeg
 
-import com.prateekmahendrakar.metadatawiper.metadata.ByteArrayChannel
 import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
+import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
 
 object JpegTestData {
 

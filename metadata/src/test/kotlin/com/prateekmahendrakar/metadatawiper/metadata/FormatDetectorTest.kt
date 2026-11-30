@@ -1,9 +1,13 @@
 package com.prateekmahendrakar.metadatawiper.metadata
 
+import com.prateekmahendrakar.metadatawiper.metadata.audiotag.Id3Builder
+import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
+import com.prateekmahendrakar.metadatawiper.metadata.mpegaudio.AudioFrames
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.nio.channels.FileChannel
 import kotlin.random.Random
 
 class FormatDetectorTest {
@@ -42,7 +46,26 @@ class FormatDetectorTest {
                           ascii("RIFF") + bytes(0x24, 0, 0, 0) + ascii("AVI LIST") to FileFormat.Avi,
                           bytes(0x00, 0x00, 0x01, 0xBA, 0x44) to FileFormat.MpegPs,
                           transportStream(packetSize = 188, syncOffset = 0) to FileFormat.MpegTs,
-                          transportStream(packetSize = 192, syncOffset = 4) to FileFormat.MpegTs)
+                          transportStream(packetSize = 192, syncOffset = 4) to FileFormat.MpegTs,
+                          ftyp("M4A ", "M4A ", "mp42", "isom") to FileFormat.M4a,
+                          ftyp("M4B ", "M4B ", "mp42") to FileFormat.M4a,
+                          ftyp("M4P ", "M4P ", "mp42") to FileFormat.M4a,
+                          ftyp("F4A ", "F4A ") to FileFormat.M4a,
+                          ftyp("F4B ", "F4B ") to FileFormat.M4a,
+                          ascii("RIFF") + bytes(0x24, 0, 0, 0) + ascii("WAVEfmt ") to FileFormat.Wav,
+                          ascii("RF64") + bytes(0xFF, 0xFF, 0xFF, 0xFF) + ascii("WAVEds64") to FileFormat.Wav,
+                          ascii("BW64") + bytes(0xFF, 0xFF, 0xFF, 0xFF) + ascii("WAVEds64") to FileFormat.Wav,
+                          ascii("fLaC") + bytes(0x00, 0x00, 0x00, 0x22) to FileFormat.Flac,
+                          oggPage(bytes(0x01) + ascii("vorbis")) to FileFormat.Ogg,
+                          oggPage(ascii("OpusHead")) to FileFormat.Opus,
+                          oggPage(bytes(0x7F) + ascii("FLAC")) to FileFormat.Ogg,
+                          oggPage(bytes(0x80) + ascii("theora")) to FileFormat.Ogg,
+                          ascii("#!AMR\n") + bytes(0x3C) to FileFormat.Amr,
+                          ascii("#!AMR_MC1.0\n") to FileFormat.Amr,
+                          ascii("#!AMR-WB\n") + bytes(0x2C) to FileFormat.AmrWb,
+                          ascii("#!AMR-WB_MC1.0\n") to FileFormat.AmrWb,
+                          AudioFrames.mp3Stream(2) to FileFormat.Mp3,
+                          AudioFrames.adtsStream(2) to FileFormat.Aac)
 
         for ((header, expected) in cases) {
             assertEquals(expected, FormatDetector.detect(header))
@@ -61,12 +84,13 @@ class FormatDetectorTest {
         val cases = listOf(ByteArray(0),
                            bytes(0xFF, 0xD8),
                            ascii("GIF8"),
-                           ascii("RIFF") + bytes(0x24, 0, 0, 0) + ascii("WAVEfmt "),
+                           ascii("RIFX") + bytes(0x24, 0, 0, 0) + ascii("WAVEfmt "),
+                           // RF64 always puts 0xFFFFFFFF in the RIFF size.
+                           ascii("RF64") + bytes(0x24, 0, 0, 0) + ascii("WAVEds64"),
                            ascii("%PDF-1.7"),
                            bmp(infoHeaderSize = 7),
                            ascii("BM"),
-                           // Audio waits for Phase 3; CR3 raw photos share the container.
-                           ftyp("M4A ", "M4A ", "mp42", "isom"),
+                           // CR3 raw photos share the container.
                            ftyp("crx ", "crx ", "isom"),
                            ftyp("abcd", "efgh"),
                            box(0x04, "moov"),
@@ -76,10 +100,59 @@ class FormatDetectorTest {
                            bytes(0x1A, 0x45, 0xDF, 0xA3),
                            // A lone 0x47 is just a 'G', not a transport stream.
                            ascii("Gx") + ByteArray(400),
-                           transportStream(packetSize = 188, syncOffset = 0).copyOf(300))
+                           transportStream(packetSize = 188, syncOffset = 0).copyOf(300),
+                           // Only the first page of an Ogg stream has the beginning-of-stream flag.
+                           oggPage(ascii("OpusHead")).also { it[5] = 0 },
+                           ascii("#!AMR"),
+                           ascii("ID3 is a tagging format for MP3 files.\n"),
+                           // One plausible MPEG audio header, with no matching one where the frame ends.
+                           AudioFrames.mp3() + Random(3).nextBytes(400),
+                           AudioFrames.mp3() + byteArrayOf(0xFF.toByte(), 0xFB.toByte(), 0x94.toByte(), 0x64),
+                           AudioFrames.adts() + ByteArray(64))
 
         for (header in cases) {
             assertEquals(FileFormat.Unknown, FormatDetector.detect(header))
+        }
+    }
+
+    @Test
+    fun detectsAudioBehindLeadingId3Tags() {
+        val id3 = Id3Builder.tag(listOf(Id3Builder.textFrame("TIT2", "Title")))
+        val withFooter = Id3Builder.tag(listOf(Id3Builder.textFrame("TIT2", "Title")), flags = Id3Builder.FLAG_FOOTER)
+        val cases = mapOf(id3 + AudioFrames.mp3Stream(2) to FileFormat.Mp3,
+                          id3 + id3 + Id3Builder.tag(emptyList(), majorVersion = 3, padding = 20) + AudioFrames.mp3Stream(2) to FileFormat.Mp3,
+                          withFooter + AudioFrames.mp3Stream(2) to FileFormat.Mp3,
+                          id3 + AudioFrames.adtsStream(2) to FileFormat.Aac,
+                          id3 + ascii("fLaC") + bytes(0x00, 0x00, 0x00, 0x22) to FileFormat.Flac)
+
+        for ((bytes, expected) in cases) {
+            assertEquals(expected, FormatDetector.detect(ByteArrayChannel(bytes)))
+        }
+    }
+
+    // A cover-art tag pushes the audio far past the 512-byte header, so only the channel overload finds it.
+    @Test
+    fun readsPastTheHeaderForALargeId3Tag() {
+        val cover = Id3Builder.frame("APIC", bytes(0x00) + Id3Builder.latin1("image/jpeg") + bytes(0x03, 0x00) + ByteArray(2_000_000))
+        val bytes = Id3Builder.tag(listOf(cover)) + AudioFrames.mp3Stream(2)
+
+        assertEquals(FileFormat.Mp3, FormatDetector.detect(ByteArrayChannel(bytes)))
+        assertEquals(FileFormat.Unknown, FormatDetector.detect(bytes.copyOf(FormatDetector.HEADER_SIZE)))
+    }
+
+    @Test
+    fun reportsUnknownForAnythingElseBehindId3() {
+        val id3 = Id3Builder.tag(listOf(Id3Builder.textFrame("TIT2", "Title")))
+        val nineTags = (0 until 9).fold(ByteArray(0)) { all, _ -> all + id3 }
+        val cases = mapOf("nothing" to id3,
+                          "a JPEG" to id3 + bytes(0xFF, 0xD8, 0xFF, 0xE0) + ByteArray(100),
+                          "a WAV" to id3 + ascii("RIFF") + bytes(0x24, 0, 0, 0) + ascii("WAVEfmt "),
+                          "a single MPEG frame" to id3 + AudioFrames.mp3(),
+                          "a tag past the end" to id3.copyOf(id3.size - 1),
+                          "nine stacked tags" to nineTags + AudioFrames.mp3Stream(2))
+
+        for ((name, bytes) in cases) {
+            assertEquals(name, FileFormat.Unknown, FormatDetector.detect(ByteArrayChannel(bytes)))
         }
     }
 
@@ -115,14 +188,25 @@ class FormatDetectorTest {
                                     "webm-" to FileFormat.WebM,
                                     "avi-" to FileFormat.Avi,
                                     "ts-" to FileFormat.MpegTs,
-                                    "m2ts-" to FileFormat.MpegTs)
+                                    "m2ts-" to FileFormat.MpegTs,
+                                    "mp3-" to FileFormat.Mp3,
+                                    "aac-" to FileFormat.Aac,
+                                    "m4a-" to FileFormat.M4a,
+                                    // Phone recorders write `.m4a` files with an `isom` brand.
+                                    "m4a-isom" to FileFormat.Mp4,
+                                    "flac-" to FileFormat.Flac,
+                                    "ogg-" to FileFormat.Ogg,
+                                    "opus-" to FileFormat.Opus,
+                                    "wav-" to FileFormat.Wav)
         val fixtures = File(javaClass.getResource("/fixtures")!!.toURI()).listFiles()!!.sortedBy { it.name }
         assertTrue(fixtures.isNotEmpty())
 
         for (fixture in fixtures) {
-            val expected = formatsByPrefix.entries.single { fixture.name.startsWith(it.key) }.value
-            val header = fixture.inputStream().use { it.readNBytes(FormatDetector.HEADER_SIZE) }
-            assertEquals(fixture.name, expected, FormatDetector.detect(header))
+            val expected = formatsByPrefix.entries.filter { fixture.name.startsWith(it.key) }
+                                                  .maxBy { it.key.length }
+                                                  .value
+            val detected = FileChannel.open(fixture.toPath()).use { FormatDetector.detect(it) }
+            assertEquals(fixture.name, expected, detected)
         }
     }
 
@@ -156,6 +240,11 @@ class FormatDetectorTest {
             bytes[syncOffset + packet * packetSize] = 0x47
         }
         return bytes
+    }
+
+    // The first page of a stream: version 0, the beginning-of-stream flag, and one segment holding [packet].
+    private fun oggPage(packet: ByteArray): ByteArray {
+        return ascii("OggS") + bytes(0x00, 0x02) + ByteArray(20) + bytes(0x01, packet.size) + packet
     }
 
     private fun bmp(infoHeaderSize: Int): ByteArray = ascii("BM") + ByteArray(12) + bytes(infoHeaderSize, 0, 0, 0)

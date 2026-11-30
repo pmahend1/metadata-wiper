@@ -1,6 +1,5 @@
 package com.prateekmahendrakar.metadatawiper.metadata.matroska
 
-import com.prateekmahendrakar.metadatawiper.metadata.ByteArrayChannel
 import com.prateekmahendrakar.metadatawiper.metadata.FileFormat
 import com.prateekmahendrakar.metadatawiper.metadata.HandlerHarness
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
@@ -10,6 +9,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.ebml.EbmlElement
 import com.prateekmahendrakar.metadatawiper.metadata.ebml.EbmlId
 import com.prateekmahendrakar.metadatawiper.metadata.ebml.EbmlReader
 import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
+import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

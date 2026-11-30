@@ -16,6 +16,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
 import com.prateekmahendrakar.metadatawiper.R
+import com.prateekmahendrakar.metadatawiper.metadata.MediaKind
 import com.prateekmahendrakar.metadatawiper.wipe.SelectedFile
 
 // Video frames are decoded on the device by Coil's VideoFrameDecoder, registered in MainActivity.
@@ -28,7 +29,7 @@ fun FileThumbnail(file: SelectedFile,
               contentDescription = contentDescription,
               contentScale = ContentScale.Crop,
               modifier = Modifier.fillMaxSize())
-        if (file.format.isVideo) {
+        if (file.format.kind == MediaKind.Video) {
             Box(modifier = Modifier
                 .size(24.dp)
                 .background(Color.Black.copy(alpha = 0.55f), CircleShape),

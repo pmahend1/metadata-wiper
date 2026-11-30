@@ -9,6 +9,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.FormatHandler
 import com.prateekmahendrakar.metadatawiper.metadata.FormatHandlerRegistry
 import com.prateekmahendrakar.metadatawiper.metadata.InspectionResult
 import com.prateekmahendrakar.metadatawiper.metadata.MalformedFileException
+import com.prateekmahendrakar.metadatawiper.metadata.MediaKind
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.StripReport
@@ -23,7 +24,6 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
 import java.io.OutputStream
-import java.nio.ByteBuffer
 import java.nio.channels.Channels
 import java.nio.channels.FileChannel
 import java.nio.channels.SeekableByteChannel
@@ -72,7 +72,7 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
         }
         return try {
             withSeekableSource(uri, expectedSize ?: 0L, monitor) { input ->
-                val format = detect(input)
+                val format = FormatDetector.detect(input)
                 val handler = handlers.handlerFor(format)
                 var unsupportedReason = if (handler == null) reasonWithoutHandler(format) else null
                 val inspection = try {
@@ -164,7 +164,7 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
                      options: StripOptions,
                      monitor: WipeMonitor): WipeResult {
         throwIfCancelled(monitor)
-        val format = detect(input)
+        val format = FormatDetector.detect(input)
         val handler = handlers.handlerFor(format) ?: return UnsupportedResult(format, reasonWithoutHandler(format))
         return try {
             clean(source, input, format, handler, destination, options, monitor)
@@ -250,7 +250,7 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
             return FailedResult(WipeFailure.MetadataRemained)
         }
 
-        val decodeCheck = if (format.isVideo) videoDecodeVerifier.verify(input, cleaned) else decodeVerifier.verify(format, input, cleaned)
+        val decodeCheck = if (format.kind == MediaKind.Video) videoDecodeVerifier.verify(input, cleaned) else decodeVerifier.verify(format, input, cleaned)
         return when (decodeCheck) {
             DecodeCheck.Passed -> CleanedResult(report)
             DecodeCheck.Skipped -> CleanedResult(report, decodeCheckSkipped = true)
@@ -322,17 +322,6 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
         } catch (_: IOException) {
             emptyMap()
         }
-    }
-
-    private fun detect(input: SeekableByteChannel): FileFormat {
-        val header = ByteBuffer.allocate(FormatDetector.HEADER_SIZE)
-        input.position(0)
-        while (header.hasRemaining()) {
-            if (input.read(header) <= 0) {
-                break
-            }
-        }
-        return FormatDetector.detect(header.array().copyOf(header.position()))
     }
 
     /*

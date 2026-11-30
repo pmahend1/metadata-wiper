@@ -29,6 +29,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.prateekmahendrakar.metadatawiper.R
+import com.prateekmahendrakar.metadatawiper.metadata.MediaKind
 import com.prateekmahendrakar.metadatawiper.model.PrivacySettings
 import com.prateekmahendrakar.metadatawiper.wipe.CleanedFileName
 import com.prateekmahendrakar.metadatawiper.wipe.OutputMimeType
@@ -78,7 +79,7 @@ fun ReviewScreen(state: WipeUiState,
         canShare == false -> spaceNote(spaceToShare, state.freeSpace)
         overwriteOriginal && state.canOverwrite == false -> stringResource(id = R.string.shared_files_saved_elsewhere)
         hasRemovableMetadata == false && state.uncleanableCount == 0 -> stringResource(id = R.string.no_removable_metadata)
-        spaceToSave > 0 && files.any { it.format.isVideo } -> stringResource(id = R.string.space_needed, Formatter.formatShortFileSize(context, spaceToSave))
+        spaceToSave > 0 && files.any { it.format.kind == MediaKind.Video } -> stringResource(id = R.string.space_needed, Formatter.formatShortFileSize(context, spaceToSave))
         else -> null
     }
     // The summary card that says the same scrolls away with the grid, so the action bar repeats it.

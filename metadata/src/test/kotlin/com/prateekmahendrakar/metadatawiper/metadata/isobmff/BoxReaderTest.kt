@@ -1,8 +1,8 @@
 package com.prateekmahendrakar.metadatawiper.metadata.isobmff
 
-import com.prateekmahendrakar.metadatawiper.metadata.ByteArrayChannel
 import com.prateekmahendrakar.metadatawiper.metadata.MalformedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
+import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
 import com.prateekmahendrakar.metadatawiper.metadata.io.FileSpan
 import com.prateekmahendrakar.metadatawiper.metadata.isobmff.TestBoxes.ascii
 import com.prateekmahendrakar.metadatawiper.metadata.isobmff.TestBoxes.box
