@@ -3,6 +3,7 @@ package com.prateekmahendrakar.metadatawiper.metadata.avi
 import com.prateekmahendrakar.metadatawiper.metadata.HandlerHarness
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataLabel
+import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
 import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
 import com.prateekmahendrakar.metadatawiper.metadata.riff.RiffChunk
@@ -20,6 +21,8 @@ class AviHandlerTest {
 
     private val fixture = "avi-info.avi"
 
+    private val removeAll = StripOptions(keepMediaInfo = false)
+
     private val identifyingText = listOf("Jane", "Fixture clip", "Fixture comment", "Lavf", "2026-09-12")
 
     // endregion State
@@ -30,8 +33,8 @@ class AviHandlerTest {
     fun readsInfoMetadata() {
         val result = harness.inspect(harness.fixture(fixture))
         val items = result.items
-        harness.assertHas(items, MetadataCategory.Other, MetadataLabel.TITLE, "Fixture clip")
-        harness.assertHas(items, MetadataCategory.People, MetadataLabel.ARTIST, "Jane Fixture")
+        harness.assertHas(items, MetadataCategory.MediaInfo, MetadataLabel.TITLE, "Fixture clip")
+        harness.assertHas(items, MetadataCategory.MediaInfo, MetadataLabel.ARTIST, "Jane Fixture")
         harness.assertHas(items, MetadataCategory.People, MetadataLabel.COPYRIGHT, "Jane Fixture")
         harness.assertHas(items, MetadataCategory.Other, MetadataLabel.COMMENT, "Fixture comment")
         harness.assertHas(items, MetadataCategory.DateTime, MetadataLabel.CREATION_TIME, "2026-09-12")
@@ -43,12 +46,12 @@ class AviHandlerTest {
     @Test
     fun removesEverythingAndKeepsTheSize() {
         val input = harness.fixture(fixture)
-        val (output, report) = harness.strip(input)
+        val (output, report) = harness.strip(input, removeAll)
 
         assertEquals(6, report.removed.size)
         assertEquals(input.size, output.size)
-        harness.assertOnlyKeptCategoriesRemain(fixture, output)
-        assertArrayEquals(output, harness.strip(output).first)
+        assertTrue(harness.inspect(output).items.isEmpty())
+        assertArrayEquals(output, harness.strip(output, removeAll).first)
         val headers = withoutMovie(output)
         for (text in identifyingText) {
             assertEquals("Still holds $text", -1, indexOf(headers, text.toByteArray()))
@@ -56,9 +59,31 @@ class AviHandlerTest {
     }
 
     @Test
+    fun keepsTheTitleAndArtistByDefault() {
+        val input = harness.fixture(fixture)
+        val (output, report) = harness.strip(input)
+
+        assertEquals(input.size, output.size)
+        assertEquals(listOf(MetadataLabel.ARTIST, MetadataLabel.TITLE), report.kept.map { it.label })
+        assertEquals(4, report.removed.size)
+        harness.assertOnlyKeptCategoriesRemain(fixture, output)
+        assertEquals(report.kept, harness.inspect(output).items)
+        assertArrayEquals(output, harness.strip(output).first)
+
+        val headers = withoutMovie(output)
+        for (text in listOf("Fixture comment", "Lavf", "2026-09-12")) {
+            assertEquals("Still holds $text", -1, indexOf(headers, text.toByteArray()))
+        }
+        assertEquals(topLevel(input).map { it.start to it.end }, topLevel(output).map { it.start to it.end })
+        val info = topLevel(output).first { it.fourCc == "LIST" && fourCc(output, it.dataStart) == "INFO" }
+        val reader = RiffChunkReader(BinaryReader(ByteArrayChannel(output)))
+        assertEquals(listOf("IART", "INAM", "JUNK"), reader.children(info).map { it.fourCc })
+    }
+
+    @Test
     fun renamesTheInfoListToJunk() {
         val input = harness.fixture(fixture)
-        val output = harness.strip(input).first
+        val output = harness.strip(input, removeAll).first
         val info = topLevel(input).first { it.fourCc == "LIST" && fourCc(input, it.dataStart) == "INFO" }
         val blanked = topLevel(output).first { it.start == info.start }
         assertEquals("JUNK", blanked.fourCc)

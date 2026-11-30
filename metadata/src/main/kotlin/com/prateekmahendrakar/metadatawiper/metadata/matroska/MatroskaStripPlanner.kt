@@ -6,6 +6,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.MetadataItem
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataLabel
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarning
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarningKind
+import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedReason
 import com.prateekmahendrakar.metadatawiper.metadata.ebml.EbmlElement
@@ -26,16 +27,24 @@ import java.util.zip.CheckedOutputStream
  * of the same size, and mandatory strings (MuxingApp, WritingApp) are zeroed in place. The one
  * exception is data after the Segment, which is cut off.
  *
- * Info and Attachments have allowlists, and everything else in them is voided. Tags are voided
- * whole. Inside Tracks and Cluster, unknown elements are kept and reported, because those are
+ * Info and Attachments have allowlists, and everything else in them is voided, as are Tags.
+ * Inside Tracks and Cluster, unknown elements are kept and reported, because those are
  * where the media lives. A changed element's CRC-32 is recomputed over its new bytes.
+ *
+ * Song and movie info is the one kind of metadata [options] can keep: the Segment title, the
+ * first Tags rebuilt with only its whole-file song info (see MediaInfoTags), and cover
+ * attachments with their pictures cleaned (see CoverAttachment). Whether it can be kept decides
+ * how it's reported, so that's worked out whatever the options say; they only decide whether it is.
  */
-class MatroskaStripPlanner(private val reader: BinaryReader) {
+class MatroskaStripPlanner(private val reader: BinaryReader,
+                           private val options: StripOptions = StripOptions()) {
 
     // region State
 
     private val ebml = EbmlReader(reader)
     private val tagReader = MatroskaTagReader(ebml)
+    private val mediaInfoTags = MediaInfoTags(ebml, tagReader)
+    private val coverAttachment = CoverAttachment(ebml)
 
     private val items = mutableListOf<MetadataItem>()
     private val warnings = linkedSetOf<MetadataWarning>()
@@ -44,6 +53,7 @@ class MatroskaStripPlanner(private val reader: BinaryReader) {
     private val voidedSegmentChildren = mutableSetOf<Long>()
     private val unknownElements = linkedSetOf<String>()
     private var outputLength = reader.size
+    private var hasPlannedTags = false
 
     private val keptInfoIds = setOf(EbmlId.TIMESTAMP_SCALE, EbmlId.DURATION, EbmlId.CHAPTER_TRANSLATE, EbmlId.CRC32)
 
@@ -76,6 +86,9 @@ class MatroskaStripPlanner(private val reader: BinaryReader) {
         const val FONT_MEDIA_TYPE_PREFIX = "font/"
         const val IMAGE_MEDIA_TYPE_PREFIX = "image/"
         const val EBML_MAGIC_SIZE = 4
+
+        // A title is a line; a longer one is more likely hiding something, and it's past what readText reads.
+        const val MAX_KEPT_TITLE_SIZE = 4096L
     }
 
     // endregion State
@@ -124,7 +137,7 @@ class MatroskaStripPlanner(private val reader: BinaryReader) {
                 EbmlId.CLUSTER -> planCluster(child)
                 EbmlId.CHAPTERS -> planChapters(child)
                 EbmlId.ATTACHMENTS -> planAttachments(child)
-                EbmlId.TAGS -> voidSegmentChild(child, tagReader.read(child))
+                EbmlId.TAGS -> planTags(child)
                 EbmlId.VOID -> planVoid(child)
                 else -> voidSegmentChild(child, listOf(unknown(child)))
             }
@@ -146,12 +159,29 @@ class MatroskaStripPlanner(private val reader: BinaryReader) {
                 in keptInfoIds -> Unit
                 EbmlId.VOID -> planVoid(child)
                 EbmlId.MUXING_APP, EbmlId.WRITING_APP -> zeroText(child, MetadataCategory.Software, MetadataLabel.SOFTWARE)
-                EbmlId.TITLE -> remove(child, MetadataCategory.Other, MetadataLabel.TITLE, ebml.readText(child))
+                EbmlId.TITLE -> planTitle(child)
                 EbmlId.DATE_UTC -> remove(child, MetadataCategory.DateTime, MetadataLabel.CREATION_TIME, dateText(child))
                 in segmentIdIds -> remove(child, MetadataCategory.Other, MetadataLabel.SEGMENT_ID)
                 in fileNameIds -> remove(child, MetadataCategory.Other, MetadataLabel.FILE_NAME, ebml.readText(child))
                 else -> voidElement(child, unknown(child))
             }
+        }
+    }
+
+    // A kept title loses only what follows its first zero, which an editor may have left behind.
+    private fun planTitle(title: EbmlElement) {
+        if (title.dataLength > MAX_KEPT_TITLE_SIZE) {
+            remove(title, MetadataCategory.Other, MetadataLabel.TITLE, ebml.readText(title))
+            return
+        }
+        val bytes = ebml.readBytes(title)
+        val textLength = bytes.indexOf(0).let { if (it == -1) bytes.size else it }
+        val text = String(bytes, 0, textLength, Charsets.UTF_8)
+        if (options.keepMediaInfo) {
+            items += MetadataItem(MetadataCategory.MediaInfo, MetadataLabel.TITLE, text, title.span.length)
+            blanked += BlankedRange(FileSpan(title.dataStart + textLength, title.end))
+        } else {
+            remove(title, MetadataCategory.MediaInfo, MetadataLabel.TITLE, text)
         }
     }
 
@@ -223,7 +253,20 @@ class MatroskaStripPlanner(private val reader: BinaryReader) {
 
     // endregion Tracks and clusters
 
-    // region Chapters and attachments
+    // region Tags, chapters and attachments
+
+    // Only the first Tags keeps its song info; a muxer writes one, and a second is more likely left over.
+    private fun planTags(tags: EbmlElement) {
+        val rebuilt = if (hasPlannedTags) null else mediaInfoTags.rebuild(tags)
+        hasPlannedTags = true
+        val found = tagReader.read(tags, keepsMediaInfo = rebuilt != null)
+        if (rebuilt != null && options.keepMediaInfo) {
+            items += found
+            blanked += rebuilt
+        } else {
+            voidSegmentChild(tags, found)
+        }
+    }
 
     private fun planChapters(chapters: EbmlElement) {
         if (hasChapterTitle(chapters)) {
@@ -241,27 +284,42 @@ class MatroskaStripPlanner(private val reader: BinaryReader) {
         }
     }
 
-    // Fonts stay so styled subtitles still render. With none to keep, the whole element goes.
+    // Fonts stay so styled subtitles still render, and covers when song info is kept. With neither, the whole element goes.
     private fun planAttachments(attachments: EbmlElement) {
         val children = ebml.children(attachments)
         val filesChildren = children.filter { it.id == EbmlId.ATTACHED_FILE }.associateWith { ebml.children(it) }
         val fonts = filesChildren.filter { isFont(it.value) }.keys
-        if (fonts.isEmpty()) {
-            voidSegmentChild(attachments, filesChildren.map { attachmentItem(it.key, it.value) })
+        val covers = filesChildren.filterKeys { it !in fonts }
+                                  .mapNotNull { (file, fileChildren) -> coverAttachment.keep(file, fileChildren, options)?.let { file to it } }
+                                  .toMap()
+        val keptCovers = if (options.keepMediaInfo) covers else emptyMap()
+        if (fonts.isEmpty() && keptCovers.isEmpty()) {
+            voidSegmentChild(attachments, filesChildren.flatMap { covers[it.key]?.items ?: listOf(attachmentItem(it.key, it.value)) })
             return
         }
 
         registerCrc(attachments, children)
         for (child in children) {
+            val cover = covers[child]
             when {
                 child in fonts -> planFont(child, filesChildren.getValue(child))
+                child in keptCovers -> planCover(keptCovers.getValue(child))
+                cover != null -> voidElement(child, cover.items)
                 child.id == EbmlId.ATTACHED_FILE -> voidElement(child, attachmentItem(child, filesChildren.getValue(child)))
                 child.id == EbmlId.VOID -> planVoid(child)
                 child.id == EbmlId.CRC32 -> Unit
                 else -> voidElement(child, unknown(child))
             }
         }
-        warnings += MetadataWarning(MetadataWarningKind.FontAttachmentsKept)
+        if (fonts.isEmpty() == false) {
+            warnings += MetadataWarning(MetadataWarningKind.FontAttachmentsKept)
+        }
+    }
+
+    // The rewrite drops the attachment's own CRC-32, so it isn't registered; the one in Attachments covers it.
+    private fun planCover(cover: KeptCover) {
+        items += cover.items
+        blanked += cover.rewrite
     }
 
     private fun planFont(file: EbmlElement,
@@ -294,7 +352,7 @@ class MatroskaStripPlanner(private val reader: BinaryReader) {
         return fileChildren.firstOrNull { it.id == EbmlId.FILE_MEDIA_TYPE }?.let { ebml.readText(it).lowercase() } ?: ""
     }
 
-    // endregion Chapters and attachments
+    // endregion Tags, chapters and attachments
 
     // region Seek heads and the end of the file
 
@@ -354,7 +412,12 @@ class MatroskaStripPlanner(private val reader: BinaryReader) {
 
     private fun voidElement(element: EbmlElement,
                             item: MetadataItem) {
-        items += item
+        voidElement(element, listOf(item))
+    }
+
+    private fun voidElement(element: EbmlElement,
+                            found: List<MetadataItem>) {
+        items += found
         blanked += VoidWriter.blank(element.span)
     }
 

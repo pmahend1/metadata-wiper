@@ -13,7 +13,8 @@ import java.nio.channels.SeekableByteChannel
 /*
  * Strips AVI, including OpenDML files continued in `RIFF AVIX` chunks. Metadata chunks become
  * `JUNK` chunks of the same size, so `idx1` and OpenDML index offsets stay valid and media data
- * is copied byte for byte. See AviStripPlanner for what is blanked and kept.
+ * is copied byte for byte. See AviStripPlanner for what is blanked and kept, including the song
+ * and movie info [StripOptions.keepMediaInfo] keeps.
  */
 class AviHandler : FormatHandler {
 
@@ -35,7 +36,7 @@ class AviHandler : FormatHandler {
                        output: OutputStream,
                        options: StripOptions): StripReport {
         val reader = BinaryReader(input)
-        val plan = AviStripPlanner(reader).plan()
+        val plan = AviStripPlanner(reader, options).plan()
         BlankedCopy.write(reader, output, plan.blanked, plan.outputLength)
 
         // AVI has no orientation tag, so no orientation item is ever reported or written.

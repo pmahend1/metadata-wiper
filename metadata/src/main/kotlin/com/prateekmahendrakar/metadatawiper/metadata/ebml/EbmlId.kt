@@ -58,11 +58,22 @@ object EbmlId {
     const val FILE_NAME = 0x466EL
     const val FILE_MEDIA_TYPE = 0x4660L
     const val FILE_DESCRIPTION = 0x467EL
+    const val FILE_DATA = 0x465CL
+    const val FILE_UID = 0x46AEL
 
     const val TAG = 0x7373L
     const val SIMPLE_TAG = 0x67C8L
     const val TAG_NAME = 0x45A3L
     const val TAG_STRING = 0x4487L
+    const val TAG_LANGUAGE = 0x447AL
+    const val TAG_LANGUAGE_BCP47 = 0x447BL
+    const val TARGETS = 0x63C0L
+    const val TARGET_TYPE_VALUE = 0x68CAL
+    const val TARGET_TYPE = 0x63CAL
+    const val TAG_TRACK_UID = 0x63C5L
+    const val TAG_EDITION_UID = 0x63C9L
+    const val TAG_CHAPTER_UID = 0x63C4L
+    const val TAG_ATTACHMENT_UID = 0x63C6L
 
     // What may follow a Cluster in a Segment. One of these ends a Cluster whose size is unknown.
     val segmentChildren = setOf(SEEK_HEAD, INFO, TRACKS, CLUSTER, CUES, CHAPTERS, ATTACHMENTS, TAGS)

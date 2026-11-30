@@ -3,8 +3,10 @@ package com.prateekmahendrakar.metadatawiper.metadata.matroska
 import com.prateekmahendrakar.metadatawiper.metadata.FileFormat
 import com.prateekmahendrakar.metadatawiper.metadata.HandlerHarness
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
+import com.prateekmahendrakar.metadatawiper.metadata.MetadataLabel
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarning
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarningKind
+import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.ebml.EbmlElement
 import com.prateekmahendrakar.metadatawiper.metadata.ebml.EbmlId
 import com.prateekmahendrakar.metadatawiper.metadata.ebml.EbmlReader
@@ -25,6 +27,8 @@ class MatroskaHandlerTest {
 
     private val fixtures = listOf("mkv-tags.mkv", "webm-browser.webm")
 
+    private val removeAll = StripOptions(keepMediaInfo = false)
+
     private val identifyingText = listOf("Jane", "Fixture clip", "48.8582", "Lavf", "Lavc", "cover.jpg", "fixture.ttf", "DATE_RECORDED", "LOCATION")
 
     // Elements the strip descends into, so the tests can check what's inside them.
@@ -39,16 +43,16 @@ class MatroskaHandlerTest {
     fun readsMatroskaMetadata() {
         val result = harness.inspect(harness.fixture("mkv-tags.mkv"))
         val items = result.items
-        harness.assertHas(items, MetadataCategory.Other, "Title", "Fixture clip")
+        harness.assertHas(items, MetadataCategory.MediaInfo, "Title", "Fixture clip")
         harness.assertHas(items, MetadataCategory.DateTime, "Creation time", "2026-09-12T12:30:00Z")
         harness.assertHas(items, MetadataCategory.Software, "Software", "Lavf63.1.102")
         harness.assertHas(items, MetadataCategory.Other, "Track name", "Jane Fixture camera")
         harness.assertHas(items, MetadataCategory.Location, "GPS", "48.858200, 2.294500")
         harness.assertHas(items, MetadataCategory.DateTime, "DateTimeOriginal", "2026-09-12")
-        harness.assertHas(items, MetadataCategory.People, "Artist", "Jane Fixture")
+        harness.assertHas(items, MetadataCategory.MediaInfo, "Artist", "Jane Fixture")
         harness.assertHas(items, MetadataCategory.Software, "Software", "Lavc63.1.102 libx264")
         harness.assertHas(items, MetadataCategory.Other, "File name", "fixture.ttf")
-        assertTrue(items.any { it.category == MetadataCategory.Thumbnail && it.detail == "cover.jpg" && it.byteSize > 228 })
+        assertTrue(items.any { it.category == MetadataCategory.MediaInfo && it.label == MetadataLabel.COVER_ART && it.detail == "cover.jpg" && it.byteSize > 228 })
         assertTrue(items.any { it.label == "Segment ID" })
         assertFalse("Stream statistics aren't listed", items.any { it.label == "DURATION" })
         assertTrue(MetadataWarning(MetadataWarningKind.FontAttachmentsKept) in result.warnings)
@@ -57,7 +61,7 @@ class MatroskaHandlerTest {
     @Test
     fun readsWebMMetadata() {
         val items = MatroskaHandler(FileFormat.WebM).inspect(ByteArrayChannel(harness.fixture("webm-browser.webm"))).items
-        harness.assertHas(items, MetadataCategory.Other, "Title", "Fixture clip")
+        harness.assertHas(items, MetadataCategory.MediaInfo, "Title", "Fixture clip")
         harness.assertHas(items, MetadataCategory.Software, "Software", "Lavf63.1.102")
         harness.assertHas(items, MetadataCategory.Other, "Track name", "Jane Fixture camera")
         harness.assertHas(items, MetadataCategory.Location, "GPS", "48.858200, 2.294500")
@@ -67,12 +71,13 @@ class MatroskaHandlerTest {
     fun removesEverythingAndKeepsTheSize() {
         for (name in fixtures) {
             val input = harness.fixture(name)
-            val (output, report) = harness.strip(input)
+            val (output, report) = harness.strip(input, removeAll)
 
             assertTrue(name, report.removed.isNotEmpty())
             assertEquals(name, input.size, output.size)
             harness.assertOnlyKeptCategoriesRemain(name, output)
-            assertArrayEquals(name, output, harness.strip(output).first)
+            assertTrue(name, harness.inspect(output).items.isEmpty())
+            assertArrayEquals(name, output, harness.strip(output, removeAll).first)
             val structure = withoutClusters(output)
             for (text in identifyingText) {
                 assertEquals("$name still holds $text", -1, indexOf(structure, text.toByteArray()))
@@ -101,8 +106,43 @@ class MatroskaHandlerTest {
     }
 
     @Test
-    fun keepsFontsButNotTheirNames() {
+    fun keepsTheTitleArtistAndCoverByDefault() {
+        val input = harness.fixture("mkv-tags.mkv")
+        val (output, report) = harness.strip(input)
+
+        assertEquals(input.size, output.size)
+        assertEquals(listOf(MetadataLabel.TITLE, MetadataLabel.COVER_ART, MetadataLabel.ARTIST),
+                     report.kept.filter { it.category == MetadataCategory.MediaInfo }.map { it.label })
+        harness.assertOnlyKeptCategoriesRemain("mkv-tags.mkv", output)
+        assertArrayEquals(output, harness.strip(output).first)
+
+        val structure = withoutClusters(output)
+        for (text in listOf("Jane Fixture camera", "48.8582", "Lavf", "Lavc", "fixture.ttf", "DATE_RECORDED", "LOCATION")) {
+            assertEquals("Still holds $text", -1, indexOf(structure, text.toByteArray()))
+        }
+        for (text in listOf("Fixture clip", "Jane Fixture", "cover.jpg", "image/jpeg")) {
+            assertTrue("Lost $text", indexOf(structure, text.toByteArray()) >= 0)
+        }
+        assertTrue(all(output).filter { firstChildIsCrc(output, it) }.all { crcMatches(output, it) })
+    }
+
+    // Tags and Attachments still hold kept info, so their Seek entries stay.
+    @Test
+    fun keepsSeekEntriesForKeptElements() {
         val output = harness.strip(harness.fixture("mkv-tags.mkv")).first
+        val reader = reader(output)
+        val segment = segment(output)
+        val seekHead = reader.children(segment).first { it.id == EbmlId.SEEK_HEAD }
+        val targetIds = reader.children(seekHead).filter { it.id == EbmlId.SEEK }.map { seek ->
+            val target = segment.dataStart + reader.readUnsigned(reader.children(seek).first { it.id == EbmlId.SEEK_POSITION })
+            reader.children(segment).first { it.start == target }.id
+        }
+        assertEquals(listOf(EbmlId.INFO, EbmlId.TRACKS, EbmlId.ATTACHMENTS, EbmlId.TAGS, EbmlId.CUES), targetIds)
+    }
+
+    @Test
+    fun keepsFontsButNotTheirNames() {
+        val output = harness.strip(harness.fixture("mkv-tags.mkv"), removeAll).first
         assertTrue(indexOf(output, "Not a real font".toByteArray()) >= 0)
         assertTrue(indexOf(output, "application/x-truetype-font".toByteArray()) >= 0)
         assertEquals(-1, indexOf(output, "image/jpeg".toByteArray()))
@@ -125,7 +165,7 @@ class MatroskaHandlerTest {
 
     @Test
     fun voidsSeekEntriesForVoidedElements() {
-        val output = harness.strip(harness.fixture("mkv-tags.mkv")).first
+        val output = harness.strip(harness.fixture("mkv-tags.mkv"), removeAll).first
         val reader = reader(output)
         val segment = segment(output)
         val seekHead = reader.children(segment).first { it.id == EbmlId.SEEK_HEAD }
