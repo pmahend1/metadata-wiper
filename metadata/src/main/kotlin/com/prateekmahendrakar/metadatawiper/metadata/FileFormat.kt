@@ -28,5 +28,6 @@ enum class FileFormat(val mimeType: String,
     Wav("audio/wav", "wav", MediaKind.Audio),        // also RF64 and BW64
     Amr("audio/amr", "amr", MediaKind.Audio),
     AmrWb("audio/amr-wb", "awb", MediaKind.Audio),
+    Pdf("application/pdf", "pdf", MediaKind.Document),
     Unknown("application/octet-stream", "", MediaKind.Unknown)
 }

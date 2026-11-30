@@ -107,6 +107,20 @@ object MetadataLabel {
     const val CHAPTERS = "Chapters"
     const val TAG_FIELD = "Tag field"
     const val AFTER_AUDIO = "Data after the audio"
+    const val AUTHOR = "Author"
+    const val CREATOR_TOOL = "Creator tool"
+    const val PRODUCER = "Producer"
+    const val SUBJECT = "Subject"
+    const val KEYWORDS = "Keywords"
+    const val DOCUMENT_ID = "Document ID"
+    const val EDIT_HISTORY = "Edit history"
+    const val EARLIER_VERSIONS = "Earlier versions"
+    const val PRIVATE_APPLICATION_DATA = "Private application data"
+    const val PAGE_THUMBNAILS = "Page thumbnails"
+    const val COMMENT_AUTHOR = "Comment author"
+    const val COMMENT_DATES = "Comment dates"
+    const val PHOTO_METADATA = "Photo metadata"
+    const val END_OF_FILE_DATA = "Data after end of file"
 
     val all = listOf(EXIF_BLOCK,
                      XMP,
@@ -204,7 +218,21 @@ object MetadataLabel {
                      CD_ID,
                      CHAPTERS,
                      TAG_FIELD,
-                     AFTER_AUDIO)
+                     AFTER_AUDIO,
+                     AUTHOR,
+                     CREATOR_TOOL,
+                     PRODUCER,
+                     SUBJECT,
+                     KEYWORDS,
+                     DOCUMENT_ID,
+                     EDIT_HISTORY,
+                     EARLIER_VERSIONS,
+                     PRIVATE_APPLICATION_DATA,
+                     PAGE_THUMBNAILS,
+                     COMMENT_AUTHOR,
+                     COMMENT_DATES,
+                     PHOTO_METADATA,
+                     END_OF_FILE_DATA)
 
     // endregion State
 }

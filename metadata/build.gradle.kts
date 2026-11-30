@@ -8,4 +8,7 @@ kotlin {
 
 dependencies {
     testImplementation(libs.junit)
+
+    // An independent PDF parser to check our reader and writer against. Tests only, never shipped.
+    testImplementation(libs.apache.pdfbox)
 }

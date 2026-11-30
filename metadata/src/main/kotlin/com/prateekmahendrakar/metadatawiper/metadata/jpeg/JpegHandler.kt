@@ -62,6 +62,18 @@ class JpegHandler : FormatHandler {
         return InspectionResult(format, findItems(reader, segments, warnings), warnings)
     }
 
+    /*
+     * Only the segments before the image data, for a JPEG stored inside another file (a PDF's
+     * images). Data after EOI isn't looked for: it belongs to the container, and finding EOI
+     * means reading the whole scan.
+     */
+    fun inspectHeaders(input: SeekableByteChannel): InspectionResult {
+        val reader = BinaryReader(input)
+        val segments = JpegSegmentReader(reader).readHeaders()
+        val warnings = mutableListOf<MetadataWarning>()
+        return InspectionResult(format, findItems(reader, segments, warnings, includeTrailingData = false), warnings)
+    }
+
     // The whole file is parsed before the first byte is written, so a malformed file produces no output.
     override fun strip(input: SeekableByteChannel,
                        output: OutputStream,
@@ -101,7 +113,8 @@ class JpegHandler : FormatHandler {
 
     private fun findItems(reader: BinaryReader,
                           segments: List<JpegSegment>,
-                          warnings: MutableList<MetadataWarning>): List<MetadataItem> {
+                          warnings: MutableList<MetadataWarning>,
+                          includeTrailingData: Boolean = true): List<MetadataItem> {
         val items = mutableListOf<MetadataItem>()
         val iccSegments = segments.filter { it.kind == JpegSegmentKind.IccProfile }
         for (segment in segments) {
@@ -138,7 +151,7 @@ class JpegHandler : FormatHandler {
         }
 
         val trailerSize = reader.size - segments.last().end
-        if (trailerSize > 0) {
+        if (includeTrailingData && trailerSize > 0) {
             items += MetadataItem(MetadataCategory.EmbeddedMedia, MetadataLabel.TRAILING_DATA, byteSize = trailerSize)
         }
         return items

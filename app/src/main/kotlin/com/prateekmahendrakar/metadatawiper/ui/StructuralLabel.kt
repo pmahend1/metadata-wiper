@@ -112,7 +112,21 @@ object StructuralLabel {
                                                        MetadataLabel.CD_ID to R.string.label_cd_id,
                                                        MetadataLabel.CHAPTERS to R.string.label_chapters,
                                                        MetadataLabel.TAG_FIELD to R.string.label_tag_field,
-                                                       MetadataLabel.AFTER_AUDIO to R.string.label_after_audio)
+                                                       MetadataLabel.AFTER_AUDIO to R.string.label_after_audio,
+                                                       MetadataLabel.AUTHOR to R.string.label_author,
+                                                       MetadataLabel.CREATOR_TOOL to R.string.label_creator_tool,
+                                                       MetadataLabel.PRODUCER to R.string.label_producer,
+                                                       MetadataLabel.SUBJECT to R.string.label_subject,
+                                                       MetadataLabel.KEYWORDS to R.string.label_keywords,
+                                                       MetadataLabel.DOCUMENT_ID to R.string.label_document_id,
+                                                       MetadataLabel.EDIT_HISTORY to R.string.label_edit_history,
+                                                       MetadataLabel.EARLIER_VERSIONS to R.string.label_earlier_versions,
+                                                       MetadataLabel.PRIVATE_APPLICATION_DATA to R.string.label_private_app_data,
+                                                       MetadataLabel.PAGE_THUMBNAILS to R.string.label_page_thumbnails,
+                                                       MetadataLabel.COMMENT_AUTHOR to R.string.label_comment_author,
+                                                       MetadataLabel.COMMENT_DATES to R.string.label_comment_dates,
+                                                       MetadataLabel.PHOTO_METADATA to R.string.label_photo_metadata,
+                                                       MetadataLabel.END_OF_FILE_DATA to R.string.label_end_of_file_data)
 
     private val notes = mapOf(MetadataLabel.LINKED_PROFILE_PATH to R.string.note_linked_profile)
 
