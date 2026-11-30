@@ -50,6 +50,7 @@ fun SettingsScreen(theme: Theme,
                    privacy: PrivacySettings,
                    onKeepColorProfileChange: (Boolean) -> Unit,
                    onKeepOrientationChange: (Boolean) -> Unit,
+                   onKeepMediaInfoChange: (Boolean) -> Unit,
                    onRandomizeFileNamesChange: (Boolean) -> Unit,
                    appVersion: String,
                    onBack: () -> Unit) {
@@ -97,6 +98,10 @@ fun SettingsScreen(theme: Theme,
                       description = R.string.keep_orientation_description,
                       checked = privacy.keepOrientation,
                       onCheckedChange = onKeepOrientationChange)
+            SwitchRow(title = R.string.keep_media_info,
+                      description = R.string.keep_media_info_description,
+                      checked = privacy.keepMediaInfo,
+                      onCheckedChange = onKeepMediaInfoChange)
             SwitchRow(title = R.string.randomize_file_names,
                       description = R.string.randomize_file_names_description,
                       checked = privacy.randomizeFileNames,

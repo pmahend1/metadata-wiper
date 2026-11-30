@@ -22,6 +22,7 @@ object MetadataCategoryResources {
             MetadataCategory.Other -> R.string.category_other
             MetadataCategory.ColorProfile -> R.string.category_color_profile
             MetadataCategory.Orientation -> R.string.category_orientation
+            MetadataCategory.MediaInfo -> R.string.category_media_info
         }
     }
 
@@ -48,6 +49,7 @@ object MetadataCategoryResources {
             MetadataCategory.DateTime -> R.drawable.schedule_24px
             MetadataCategory.Thumbnail -> R.drawable.crop_24px
             MetadataCategory.EmbeddedMedia -> R.drawable.movie_24px
+            MetadataCategory.MediaInfo -> R.drawable.music_note_24px
             else -> R.drawable.photo_camera_24px
         }
     }

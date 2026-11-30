@@ -1,7 +1,8 @@
 package com.prateekmahendrakar.metadatawiper.metadata
 
 data class StripOptions(val keepColorProfile: Boolean = true,
-                        val keepOrientation: Boolean = true) {
+                        val keepOrientation: Boolean = true,
+                        val keepMediaInfo: Boolean = true) {
 
     // region Methods
 
@@ -12,6 +13,7 @@ data class StripOptions(val keepColorProfile: Boolean = true,
         return when (category) {
             MetadataCategory.ColorProfile -> keepColorProfile
             MetadataCategory.Orientation -> keepOrientation
+            MetadataCategory.MediaInfo -> keepMediaInfo
             else -> false
         }
     }

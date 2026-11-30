@@ -11,14 +11,14 @@ import java.io.OutputStream
 import java.nio.channels.SeekableByteChannel
 
 /*
- * Strips MP4, MOV, 3GP and M4V, which share one box structure. Media data is copied byte for
+ * Strips MP4, MOV, 3GP, M4V and M4A, which share one box structure. Media data is copied byte for
  * byte and nothing moves, so no `stco` offset changes, except that a trailer and removed boxes
  * at the end can be cut off. See MovieStripPlanner for what is blanked, cut and kept.
  */
 class IsoMediaHandler(override val format: FileFormat) : FormatHandler {
 
     init {
-        require(format in setOf(FileFormat.Mp4, FileFormat.QuickTime, FileFormat.ThreeGpp)) { "IsoMediaHandler doesn't handle $format" }
+        require(format in setOf(FileFormat.Mp4, FileFormat.QuickTime, FileFormat.ThreeGpp, FileFormat.M4a)) { "IsoMediaHandler doesn't handle $format" }
     }
 
     // region Methods
@@ -33,7 +33,7 @@ class IsoMediaHandler(override val format: FileFormat) : FormatHandler {
                        output: OutputStream,
                        options: StripOptions): StripReport {
         val reader = BinaryReader(input)
-        val plan = MovieStripPlanner(reader).plan()
+        val plan = MovieStripPlanner(reader, options).plan()
         BlankedCopy.write(reader, output, plan.allBlanked, plan.outputLength)
 
         // Rotation lives in the kept `tkhd` matrix, so no orientation item is ever reported or written.

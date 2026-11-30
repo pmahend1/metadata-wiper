@@ -17,6 +17,7 @@ data class StripReport(val removed: List<MetadataItem>,
                 when (it.category) {
                     MetadataCategory.ColorProfile -> options.keepColorProfile
                     MetadataCategory.Orientation -> orientationWritten
+                    MetadataCategory.MediaInfo -> options.keepMediaInfo
                     else -> false
                 }
             }

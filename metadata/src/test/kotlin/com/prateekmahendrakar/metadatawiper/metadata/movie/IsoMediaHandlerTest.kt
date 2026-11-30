@@ -3,6 +3,8 @@ package com.prateekmahendrakar.metadatawiper.metadata.movie
 import com.prateekmahendrakar.metadatawiper.metadata.FileFormat
 import com.prateekmahendrakar.metadatawiper.metadata.HandlerHarness
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
+import com.prateekmahendrakar.metadatawiper.metadata.MetadataLabel
+import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
 import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
 import com.prateekmahendrakar.metadatawiper.metadata.isobmff.Box
@@ -21,6 +23,7 @@ class IsoMediaHandlerTest {
 
     private val fixtures = listOf("mp4-android.mp4", "mov-apple.mov", "3gp-metadata.3gp", "m4v-cover.m4v", "mp4-fragmented.mp4", "mp4-rotated.mp4")
 
+    private val removeAll = StripOptions(keepMediaInfo = false)
     private val identifyingText = listOf("Jane", "Fixture", "FX-100", "Paris", "ISO6709", "48.858", "Lavc", "VideoHandler", "2026")
 
     // endregion State
@@ -64,9 +67,9 @@ class IsoMediaHandlerTest {
     @Test
     fun readsCoverArtAndItemList() {
         val items = harness.inspect(harness.fixture("m4v-cover.m4v")).items
-        assertTrue(items.any { it.category == MetadataCategory.Thumbnail && it.label == "Thumbnail" && it.byteSize > 0 })
-        harness.assertHas(items, MetadataCategory.People, "Artist", "Jane Fixture")
-        harness.assertHas(items, MetadataCategory.Other, "Title", "Fixture clip")
+        assertTrue(items.any { it.category == MetadataCategory.MediaInfo && it.label == MetadataLabel.COVER_ART && it.byteSize > 0 })
+        harness.assertHas(items, MetadataCategory.MediaInfo, "Artist", "Jane Fixture")
+        harness.assertHas(items, MetadataCategory.MediaInfo, "Title", "Fixture clip")
     }
 
     @Test
@@ -81,12 +84,12 @@ class IsoMediaHandlerTest {
     fun removesEverythingAndLeavesOnlyBlankedBytesChanged() {
         for (name in fixtures) {
             val input = harness.fixture(name)
-            val (output, report) = harness.strip(input)
+            val (output, report) = harness.strip(input, removeAll)
 
             assertTrue(name, report.removed.isNotEmpty())
             assertEquals(name, input.size, output.size)
             harness.assertOnlyKeptCategoriesRemain(name, output)
-            assertArrayEquals(name, output, harness.strip(output).first)
+            assertArrayEquals(name, output, harness.strip(output, removeAll).first)
             val structure = withoutMediaData(output)
             for (text in identifyingText) {
                 assertEquals("$name still holds $text", -1, structure.indexOf(text.toByteArray()))

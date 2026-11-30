@@ -7,6 +7,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataItem
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarning
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarningKind
+import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.StripReport
 import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
 import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
@@ -257,7 +258,7 @@ class MovieSamplesTest {
     }
 
     private fun assertClean(output: ByteArray) {
-        assertEquals(emptyList<MetadataItem>(), harness.inspect(output).items)
+        assertEquals(emptyList<MetadataItem>(), harness.inspect(output).items.filter { StripOptions().keeps(it) == false })
         val (again, _: StripReport) = harness.strip(output)
         assertArrayEquals(output, again)
     }

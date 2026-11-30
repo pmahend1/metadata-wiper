@@ -27,6 +27,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private companion object {
         const val KEEP_COLOR_PROFILE = "keepColorProfile"
         const val KEEP_ORIENTATION = "keepOrientation"
+        const val KEEP_MEDIA_INFO = "keepMediaInfo"
         const val RANDOMIZE_FILE_NAMES = "randomizeFileNames"
     }
 
@@ -38,6 +39,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         val defaults = PrivacySettings()
         _privacy.value = PrivacySettings(keepColorProfile = prefs.getBoolean(KEEP_COLOR_PROFILE, defaults.keepColorProfile),
                                          keepOrientation = prefs.getBoolean(KEEP_ORIENTATION, defaults.keepOrientation),
+                                         keepMediaInfo = prefs.getBoolean(KEEP_MEDIA_INFO, defaults.keepMediaInfo),
                                          randomizeFileNames = prefs.getBoolean(RANDOMIZE_FILE_NAMES, defaults.randomizeFileNames))
     }
 
@@ -67,6 +69,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setKeepOrientation(keep: Boolean) {
         _privacy.update { it.copy(keepOrientation = keep) }
         saveBoolean(KEEP_ORIENTATION, keep)
+    }
+
+    fun setKeepMediaInfo(keep: Boolean) {
+        _privacy.update { it.copy(keepMediaInfo = keep) }
+        saveBoolean(KEEP_MEDIA_INFO, keep)
     }
 
     fun setRandomizeFileNames(randomize: Boolean) {

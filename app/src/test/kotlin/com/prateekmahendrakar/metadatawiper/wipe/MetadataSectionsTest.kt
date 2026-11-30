@@ -50,6 +50,14 @@ class MetadataSectionsTest {
         assertEquals(listOf("ICC profile", "Orientation", "Orientation"), keepingNone.more.map { it.label })
     }
 
+    @Test
+    fun songInfoIsKeptUnlessTheOptionIsOff() {
+        val groups = MetadataGrouping.of(listOf(MetadataItem(MetadataCategory.MediaInfo, "Title", "Song")), emptyMap())
+
+        assertEquals(listOf("Title"), MetadataSections.of(groups, StripOptions()).kept.map { it.label })
+        assertEquals(listOf("Title"), MetadataSections.of(groups, StripOptions(keepMediaInfo = false)).more.map { it.label })
+    }
+
     // Everything found has to appear somewhere, or a file would look cleaner than it is.
     @Test
     fun everyRemovableRowIsShown() {

@@ -4,8 +4,8 @@
     <string name="selected_file">Archivo seleccionado</string>
 
     <string name="home_headline">Elimina los detalles ocultos antes de compartir</string>
-    <string name="home_body">Las fotos y los vídeos pueden registrar dónde y cuándo se hicieron, y con qué teléfono. Revisa esos detalles y luego elimínalos.</string>
-    <string name="choose_files">Elegir fotos y vídeos</string>
+    <string name="home_body">Las fotos, los vídeos y el audio pueden registrar dónde y cuándo se hicieron, quién los hizo y con qué teléfono. Revisa esos detalles y luego elimínalos.</string>
+    <string name="choose_files">Elegir fotos, vídeos o audio</string>
     <string name="choose_several_hint">¿Varios? Mantén pulsado el primer archivo.</string>
 
     <plurals name="file_count">
@@ -73,6 +73,7 @@
     <string name="category_other">Otros</string>
     <string name="category_color_profile">Perfil de color</string>
     <string name="category_orientation">Orientación</string>
+    <string name="category_media_info">Datos de canciones y películas</string>
     <string name="reason_location">Dónde se hizo</string>
     <string name="reason_people">Nombres que pueden identificarte</string>
     <string name="reason_device">Puede vincular los archivos con tu teléfono</string>
@@ -86,7 +87,7 @@
         <item quantity="other">%d elementos</item>
     </plurals>
     <string name="kept_title">Se conserva</string>
-    <string name="kept_reason">Para que la imagen se siga viendo bien. Puedes cambiarlo en Ajustes.</string>
+    <string name="kept_reason">Se mantiene según tus ajustes. Puedes cambiarlo en Ajustes.</string>
 
     <string name="label_gps">Posición GPS</string>
     <string name="label_make">Marca</string>
@@ -151,7 +152,7 @@
     <string name="label_samsung_trailer">Datos de Samsung tras el vídeo</string>
     <string name="label_telemetry_track">Pista de telemetría (puede incluir GPS)</string>
     <string name="label_timecode">Código de tiempo (puede mostrar la hora)</string>
-    <string name="label_unreferenced_data">Datos residuales en el vídeo</string>
+    <string name="label_unreferenced_data">Datos residuales en el archivo</string>
     <string name="label_track_name">Nombre de pista</string>
     <string name="label_file_name">Nombre de archivo</string>
     <string name="label_segment_id">ID de archivo (vincula vídeos relacionados)</string>
@@ -160,7 +161,36 @@
     <string name="label_recording_data">Datos de la videocámara en la secuencia de vídeo</string>
     <string name="label_encoder_settings">Ajustes del codificador</string>
     <string name="label_stream_user_data">Datos en la secuencia de vídeo</string>
+    <string name="label_album">Álbum</string>
+    <string name="label_album_artist">Artista del álbum</string>
+    <string name="label_composer">Compositor</string>
+    <string name="label_lyricist">Letrista</string>
+    <string name="label_performer">Intérprete</string>
+    <string name="label_original_artist">Artista original</string>
+    <string name="label_grouping">Agrupación</string>
+    <string name="label_subtitle">Subtítulo</string>
+    <string name="label_track_number">Número de pista</string>
+    <string name="label_disc_number">Número de disco</string>
+    <string name="label_genre">Género</string>
+    <string name="label_cover_art">Portada</string>
+    <string name="label_owner">Propietario</string>
+    <string name="label_rating_email">Correo guardado con una valoración</string>
+    <string name="label_purchaser_account">Cuenta que lo compró</string>
+    <string name="label_purchase_date">Fecha de compra</string>
+    <string name="label_store_id">ID de la tienda</string>
+    <string name="label_recording_date">Grabado</string>
+    <string name="label_release_date">Publicado</string>
+    <string name="label_encoded_by">Codificado por</string>
+    <string name="label_lyrics">Letra</string>
+    <string name="label_web_link">Enlace web</string>
+    <string name="label_private_data">Datos privados de apps</string>
+    <string name="label_file_id">ID del archivo</string>
+    <string name="label_cd_id">Identificador del CD</string>
+    <string name="label_chapters">Capítulos</string>
+    <string name="label_tag_field">Campo de etiqueta</string>
+    <string name="label_after_audio">Datos tras el final del audio</string>
     <string name="warning_damaged_exif">Un bloque EXIF está dañado, así que no se puede mostrar su contenido. Se elimina igualmente.</string>
+    <string name="warning_damaged_tag">Una etiqueta de este archivo está dañada, así que no se puede mostrar todo su contenido. Se elimina igualmente.</string>
     <string name="warning_thumbnail_kept">Se conservó la miniatura de vista previa, porque quitarla puede impedir que la imagen se abra.</string>
     <string name="warning_auxiliary_kept">Se conservaron las imágenes auxiliares, como un mapa de profundidad o de ganancia HDR.</string>
     <string name="warning_unknown_boxes">Se dejaron sin cambios bloques de datos que esta app no reconoce (%s).</string>
@@ -168,10 +198,10 @@
     <string name="warning_unknown_properties">Se dejaron sin cambios propiedades de imagen que esta app no reconoce (%s).</string>
     <string name="warning_subtitles_kept">Se conservaron las pistas de subtítulos. Algunos drones escriben en ellas su posición, así que revísalas si te importa.</string>
     <string name="warning_chapters_kept">Se conservaron los títulos de los capítulos.</string>
-    <string name="warning_unreferenced_kept">Hay %s bytes dentro del vídeo que ninguna pista usa, pero este archivo tiene datos que aún podrían apuntar a ellos, así que se dejaron sin cambios.</string>
+    <string name="warning_unreferenced_kept">Hay %s bytes en el archivo que no forman parte de ninguna pista, pero algo en él aún podría usarlos, así que se dejaron sin cambios.</string>
     <string name="warning_unknown_tracks">Se dejaron sin cambios pistas de un tipo que esta app no reconoce (%s).</string>
     <string name="warning_fonts_kept">Se conservaron las fuentes adjuntas para los subtítulos, para que los subtítulos con estilo se sigan viendo. Se quitaron sus nombres de archivo.</string>
-    <string name="warning_unknown_elements">Se dejaron sin cambios datos de vídeo que esta app no reconoce (%s).</string>
+    <string name="warning_unknown_elements">Se dejaron sin cambios datos que esta app no reconoce (%s).</string>
     <string name="value_present">Presente</string>
     <string name="note_gps_hidden">Android oculta la posición exacta a esta app. Los datos de ubicación se eliminan igualmente.</string>
     <string name="note_linked_profile">Esta ruta contiene un nombre de usuario. Los colores de la imagen no dependen de ella.</string>
@@ -219,11 +249,11 @@
     <string name="unsupported_format">Este tipo de archivo aún no es compatible (%s).</string>
     <string name="unknown_format">No se reconoce este tipo de archivo.</string>
     <string name="unsupported_in_stream">Este formato de vídeo puede guardar la fecha y la ubicación de la grabación dentro de la secuencia de vídeo, y Metadata Wiper aún no puede eliminarlas.</string>
-    <string name="unsupported_encrypted">Este vídeo está cifrado, así que no se puede limpiar.</string>
-    <string name="unsupported_external_references">Este vídeo depende de otros archivos, así que no se puede limpiar por sí solo.</string>
+    <string name="unsupported_encrypted">Este archivo está cifrado, así que no se puede limpiar.</string>
+    <string name="unsupported_external_references">Este archivo depende de otros archivos, así que no se puede limpiar por sí solo.</string>
     <string name="decode_check_skipped">Este dispositivo no puede decodificar el formato, así que no se ha comprobado que el archivo limpio se abra correctamente.</string>
     <string name="failure_unreadable">No se pudo leer el archivo.</string>
-    <string name="failure_malformed">El archivo está dañado o no es una imagen o un vídeo válidos.</string>
+    <string name="failure_malformed">El archivo está dañado o no es una imagen, un vídeo o un audio válidos.</string>
     <string name="failure_metadata_remained">No se pudieron eliminar algunos metadatos, así que no se guardó ninguna copia limpia.</string>
     <string name="failure_invalid_output">La copia limpia no superó la verificación, así que no se guardó.</string>
     <string name="failure_decode_failed">La copia limpia no se abría, así que no se guardó.</string>
@@ -264,6 +294,8 @@
     <string name="keep_color_profile_description">Quitarlo puede alterar los colores. Los perfiles casi nunca identifican a nadie.</string>
     <string name="keep_orientation">Conservar orientación</string>
     <string name="keep_orientation_description">Mantiene las imágenes con la orientación correcta.</string>
+    <string name="keep_media_info">Conservar datos de canciones y películas</string>
+    <string name="keep_media_info_description">Título, artista, álbum, número de pista, género y portada. Los datos del propietario y del comprador se eliminan siempre.</string>
     <string name="randomize_file_names">Nombres de archivo aleatorios</string>
     <string name="randomize_file_names_description">Nombres como IMG_20260912_143000 revelan cuándo se tomó una foto.</string>
     <string name="about">Acerca de</string>

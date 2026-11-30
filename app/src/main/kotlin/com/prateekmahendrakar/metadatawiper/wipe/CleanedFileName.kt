@@ -13,8 +13,15 @@ object CleanedFileName {
     private const val RANDOM_NAME_LENGTH = 12
     private const val HEX_DIGITS = "0123456789abcdef"
 
-    // Other names for a format. An M4V is an MP4, but people expect it to stay an M4V, and a camcorder's .MTS an .mts.
-    private val extensionAliases = mapOf(FileFormat.Mp4 to setOf("m4v"),
+    /*
+     * Other names for a format. An M4V is an MP4, but people expect it to stay an M4V, and a
+     * camcorder's .MTS an .mts. Phone recorders write .m4a and .3ga files with video brands,
+     * and turning rec.m4a into rec_cleaned.mp4 would surprise people.
+     */
+    private val extensionAliases = mapOf(FileFormat.Mp4 to setOf("m4v", "m4a"),
+                                         FileFormat.M4a to setOf("m4b"),
+                                         FileFormat.ThreeGpp to setOf("3ga"),
+                                         FileFormat.Mp3 to setOf("mp2"),
                                          FileFormat.MpegTs to setOf("m2ts", "mts", "m2t"))
 
     // endregion State

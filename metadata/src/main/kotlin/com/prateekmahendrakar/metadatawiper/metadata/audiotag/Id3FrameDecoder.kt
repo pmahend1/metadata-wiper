@@ -96,15 +96,32 @@ object Id3FrameDecoder {
         return frame.copy(description = description.text, value = terminated(payload, description.next, encoding).text)
     }
 
-    // v2.2's PIC names a 3-letter image format where later versions have a NUL-terminated MIME type.
+    // Where the image starts in a whole `APIC` payload, or null when the header fields don't fit.
+    fun pictureDataOffset(payload: ByteArray,
+                          majorVersion: Int): Int? {
+        return try {
+            val pictureTypeOffset = pictureTypeOffset(payload, majorVersion)
+            val offset = terminated(payload, pictureTypeOffset + 1, payload[0].toInt()).next
+            if (pictureTypeOffset < payload.size && offset <= payload.size) offset else null
+        } catch (_: IndexOutOfBoundsException) {
+            null
+        }
+    }
+
     private fun picture(frame: Id3Frame,
                         payload: ByteArray,
                         majorVersion: Int): Id3Frame {
         val encoding = payload[0].toInt()
-        val pictureTypeOffset = if (majorVersion == 2) 1 + V22_IMAGE_FORMAT_LENGTH else latin1(payload, 1).next
+        val pictureTypeOffset = pictureTypeOffset(payload, majorVersion)
         val pictureType = payload[pictureTypeOffset].toInt() and 0xFF
         val description = terminated(payload, pictureTypeOffset + 1, encoding)
         return frame.copy(description = description.text, pictureType = pictureType)
+    }
+
+    // v2.2's PIC names a 3-letter image format where later versions have a NUL-terminated MIME type.
+    private fun pictureTypeOffset(payload: ByteArray,
+                                  majorVersion: Int): Int {
+        return if (majorVersion == 2) 1 + V22_IMAGE_FORMAT_LENGTH else latin1(payload, 1).next
     }
 
     private fun embeddedFile(frame: Id3Frame,

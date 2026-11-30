@@ -2,13 +2,14 @@ package com.prateekmahendrakar.metadatawiper.verify
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.prateekmahendrakar.metadatawiper.VideoFixtures
+import com.prateekmahendrakar.metadatawiper.MediaFixtures
 import com.prateekmahendrakar.metadatawiper.metadata.FileFormat
 import com.prateekmahendrakar.metadatawiper.metadata.FormatHandler
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.avi.AviHandler
 import com.prateekmahendrakar.metadatawiper.metadata.matroska.MatroskaHandler
 import com.prateekmahendrakar.metadatawiper.metadata.movie.IsoMediaHandler
+import com.prateekmahendrakar.metadatawiper.metadata.mpegaudio.MpegAudioHandler
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,11 +18,11 @@ import java.io.File
 import java.nio.channels.FileChannel
 
 @RunWith(AndroidJUnit4::class)
-class VideoDecodeVerifierTest {
+class MediaDecodeVerifierTest {
 
     // region State
 
-    private val verifier = VideoDecodeVerifier()
+    private val verifier = MediaDecodeVerifier()
     private val cacheDir = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
 
     // endregion State
@@ -37,6 +38,16 @@ class VideoDecodeVerifierTest {
         assertEquals(DecodeCheck.Passed, verifyStripped("3gp-metadata.3gp", FileFormat.ThreeGpp))
         assertEquals(DecodeCheck.Passed, verifyStripped("mkv-tags.mkv", MatroskaHandler(FileFormat.Matroska)))
         assertEquals(DecodeCheck.Passed, verifyStripped("webm-browser.webm", MatroskaHandler(FileFormat.WebM)))
+    }
+
+    @Test
+    fun passesStrippedAudioFixtures() {
+        for (options in listOf(StripOptions(), StripOptions(keepMediaInfo = false))) {
+            assertEquals(DecodeCheck.Passed, verifyStripped("mp3-id3v24.mp3", MpegAudioHandler(FileFormat.Mp3), options))
+            assertEquals(DecodeCheck.Passed, verifyStripped("aac-adts.aac", MpegAudioHandler(FileFormat.Aac), options))
+            assertEquals(DecodeCheck.Passed, verifyStripped("m4a-recorder.m4a", IsoMediaHandler(FileFormat.M4a), options))
+            assertEquals(DecodeCheck.Passed, verifyStripped("m4a-isom.m4a", IsoMediaHandler(FileFormat.Mp4), options))
+        }
     }
 
     // Most devices can't demux AVI, so only a failure would be wrong.
@@ -74,7 +85,8 @@ class VideoDecodeVerifierTest {
                                format: FileFormat): DecodeCheck = verifyStripped(name, IsoMediaHandler(format))
 
     private fun verifyStripped(name: String,
-                               handler: FormatHandler): DecodeCheck = strip(name, handler) { _, check -> check() }
+                               handler: FormatHandler,
+                               options: StripOptions = StripOptions()): DecodeCheck = strip(name, handler, options) { _, check -> check() }
 
     private fun verifyDamaged(damage: (File) -> Unit): DecodeCheck {
         return strip("mp4-android.mp4", IsoMediaHandler(FileFormat.Mp4)) { cleaned, check ->
@@ -85,12 +97,13 @@ class VideoDecodeVerifierTest {
 
     private fun strip(name: String,
                       handler: FormatHandler,
+                      options: StripOptions = StripOptions(),
                       block: (File, () -> DecodeCheck) -> DecodeCheck): DecodeCheck {
-        val original = VideoFixtures.copyToCache(name)
+        val original = MediaFixtures.copyToCache(name)
         val cleaned = File.createTempFile("cleaned", name, cacheDir)
         try {
             return FileChannel.open(original.toPath()).use { channel ->
-                cleaned.outputStream().use { handler.strip(channel, it, StripOptions()) }
+                cleaned.outputStream().use { handler.strip(channel, it, options) }
                 block(cleaned) { verifier.verify(channel, cleaned) }
             }
         } finally {

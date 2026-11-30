@@ -16,6 +16,7 @@ object MetadataGrouping {
                                    MetadataCategory.Thumbnail,
                                    MetadataCategory.EmbeddedMedia,
                                    MetadataCategory.Other,
+                                   MetadataCategory.MediaInfo,
                                    MetadataCategory.ColorProfile,
                                    MetadataCategory.Orientation)
 

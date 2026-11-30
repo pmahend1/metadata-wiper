@@ -8,15 +8,15 @@ class StripOptionsTest {
     // region Methods
 
     @Test
-    fun keepsOnlyColorProfileAndOrientationByDefault() {
+    fun keepsOnlyColorProfileOrientationAndMediaInfoByDefault() {
         val options = StripOptions()
         val kept = MetadataCategory.entries.filter { options.keeps(MetadataItem(it, "item")) }
-        assertEquals(listOf(MetadataCategory.ColorProfile, MetadataCategory.Orientation), kept)
+        assertEquals(listOf(MetadataCategory.ColorProfile, MetadataCategory.Orientation, MetadataCategory.MediaInfo), kept)
     }
 
     @Test
-    fun keepsNothingWhenBothOptionsAreOff() {
-        val options = StripOptions(keepColorProfile = false, keepOrientation = false)
+    fun keepsNothingWhenEveryOptionIsOff() {
+        val options = StripOptions(keepColorProfile = false, keepOrientation = false, keepMediaInfo = false)
         val kept = MetadataCategory.entries.filter { options.keeps(MetadataItem(it, "item")) }
         assertEquals(emptyList<MetadataCategory>(), kept)
     }

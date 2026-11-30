@@ -3,7 +3,8 @@ package com.prateekmahendrakar.metadatawiper.metadata
 /*
  * Every fixed label a handler gives a MetadataItem. They're stable identifiers, not display
  * text: the app maps each one to a translated string, and its tests check that none is missed.
- * Labels taken from the file itself (PNG text keywords) aren't listed.
+ * Labels taken from the file itself (PNG text keywords, ID3 `TXXX` descriptions, APE keys)
+ * aren't listed.
  */
 object MetadataLabel {
 
@@ -78,6 +79,34 @@ object MetadataLabel {
     const val RECORDING_DATA = "Recording data"
     const val ENCODER_SETTINGS = "Encoder settings"
     const val STREAM_USER_DATA = "Stream user data"
+    const val ALBUM = "Album"
+    const val ALBUM_ARTIST = "Album artist"
+    const val COMPOSER = "Composer"
+    const val LYRICIST = "Lyricist"
+    const val PERFORMER = "Performer"
+    const val ORIGINAL_ARTIST = "Original artist"
+    const val GROUPING = "Grouping"
+    const val SUBTITLE = "Subtitle"
+    const val TRACK_NUMBER = "Track number"
+    const val DISC_NUMBER = "Disc number"
+    const val GENRE = "Genre"
+    const val COVER_ART = "Cover art"
+    const val OWNER = "Owner"
+    const val RATING_EMAIL = "Rating email"
+    const val PURCHASER_ACCOUNT = "Purchaser account"
+    const val PURCHASE_DATE = "Purchase date"
+    const val STORE_ID = "Store ID"
+    const val RECORDING_DATE = "Recording date"
+    const val RELEASE_DATE = "Release date"
+    const val ENCODED_BY = "Encoded by"
+    const val LYRICS = "Lyrics"
+    const val WEB_LINK = "Web link"
+    const val PRIVATE_DATA = "Private data"
+    const val FILE_ID = "File ID"
+    const val CD_ID = "CD identifier"
+    const val CHAPTERS = "Chapters"
+    const val TAG_FIELD = "Tag field"
+    const val AFTER_AUDIO = "Data after the audio"
 
     val all = listOf(EXIF_BLOCK,
                      XMP,
@@ -147,7 +176,35 @@ object MetadataLabel {
                      UNKNOWN_ELEMENT,
                      RECORDING_DATA,
                      ENCODER_SETTINGS,
-                     STREAM_USER_DATA)
+                     STREAM_USER_DATA,
+                     ALBUM,
+                     ALBUM_ARTIST,
+                     COMPOSER,
+                     LYRICIST,
+                     PERFORMER,
+                     ORIGINAL_ARTIST,
+                     GROUPING,
+                     SUBTITLE,
+                     TRACK_NUMBER,
+                     DISC_NUMBER,
+                     GENRE,
+                     COVER_ART,
+                     OWNER,
+                     RATING_EMAIL,
+                     PURCHASER_ACCOUNT,
+                     PURCHASE_DATE,
+                     STORE_ID,
+                     RECORDING_DATE,
+                     RELEASE_DATE,
+                     ENCODED_BY,
+                     LYRICS,
+                     WEB_LINK,
+                     PRIVATE_DATA,
+                     FILE_ID,
+                     CD_ID,
+                     CHAPTERS,
+                     TAG_FIELD,
+                     AFTER_AUDIO)
 
     // endregion State
 }
