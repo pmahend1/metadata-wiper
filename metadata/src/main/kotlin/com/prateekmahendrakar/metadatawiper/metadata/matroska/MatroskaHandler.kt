@@ -13,7 +13,8 @@ import java.nio.channels.SeekableByteChannel
 /*
  * Strips MKV and WebM, which share one element structure. Metadata elements become Void
  * elements of the same size, so Cues and SeekHead positions stay valid and media data is copied
- * byte for byte. See MatroskaStripPlanner for what is voided, zeroed and kept.
+ * byte for byte. See MatroskaStripPlanner for what is voided, zeroed and kept, including the
+ * song and movie info [StripOptions.keepMediaInfo] keeps.
  */
 class MatroskaHandler(override val format: FileFormat) : FormatHandler {
 
@@ -33,7 +34,7 @@ class MatroskaHandler(override val format: FileFormat) : FormatHandler {
                        output: OutputStream,
                        options: StripOptions): StripReport {
         val reader = BinaryReader(input)
-        val plan = MatroskaStripPlanner(reader).plan()
+        val plan = MatroskaStripPlanner(reader, options).plan()
         BlankedCopy.write(reader, output, plan.blanked, plan.outputLength)
 
         // Rotation and colour live in the kept track entries, so no orientation item is ever reported or written.

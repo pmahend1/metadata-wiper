@@ -6,11 +6,13 @@ import com.prateekmahendrakar.metadatawiper.metadata.MetadataItem
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataLabel
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarning
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarningKind
+import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
 import com.prateekmahendrakar.metadatawiper.metadata.io.BlankedRange
 import com.prateekmahendrakar.metadatawiper.metadata.io.FileSpan
 import com.prateekmahendrakar.metadatawiper.metadata.riff.RiffChunk
 import com.prateekmahendrakar.metadatawiper.metadata.riff.RiffChunkReader
+import com.prateekmahendrakar.metadatawiper.metadata.riff.RiffInfoList
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -22,36 +24,30 @@ import java.nio.ByteOrder
  *
  * Header lists have allowlists, and everything else in them is blanked. `movi` and `idx1` are
  * kept whole, because that's where the media and its index live.
+ *
+ * Song and movie info is the one kind of metadata [options] can keep: the first top-level
+ * `LIST INFO` is rebuilt in place with only its title, artist, album, genre and track (see
+ * RiffInfoList). Whether it can be kept decides how it's reported, so that's worked out whatever
+ * the options say; they only decide whether it is.
  */
-class AviStripPlanner(private val reader: BinaryReader) {
+class AviStripPlanner(private val reader: BinaryReader,
+                      private val options: StripOptions = StripOptions()) {
 
     // region State
 
     private val riff = RiffChunkReader(reader)
+    private val infoList = RiffInfoList(reader, riff)
 
     private val items = mutableListOf<MetadataItem>()
     private val warnings = linkedSetOf<MetadataWarning>()
     private val blanked = mutableListOf<BlankedRange>()
     private var outputLength = reader.size
+    private var mediaInfoList: RiffChunk? = null
 
     private val dates = MetadataCategory.DateTime
-    private val people = MetadataCategory.People
-    private val software = MetadataCategory.Software
     private val other = MetadataCategory.Other
 
     private val keptStreamChunks = setOf("strh", "strf", "indx", "vprp")
-
-    // Chunks of the RIFF INFO list. Unlisted ones keep their FourCC as the label.
-    private val infoTags = mapOf("IART" to (people to MetadataLabel.ARTIST),
-                                 "ICOP" to (people to MetadataLabel.COPYRIGHT),
-                                 "ICRD" to (dates to MetadataLabel.CREATION_TIME),
-                                 "ISFT" to (software to MetadataLabel.SOFTWARE),
-                                 "INAM" to (other to MetadataLabel.TITLE),
-                                 "ICMT" to (other to MetadataLabel.COMMENT),
-                                 "ISBJ" to (other to MetadataLabel.IMAGE_DESCRIPTION_PROPERTY))
-
-    // Engineer, technician, commissioned by, starring, director, producer, production designer, editor, distributed by.
-    private val peopleInfoTags = setOf("IENG", "ITCH", "ICMS", "ISTR", "IDIR", "IPRO", "IPDS", "IEDT", "IDST")
 
     // Camera vendor lists: Nikon, Pentax (two), Canon, and the `exif` list some cameras write with make, model and date.
     private val vendorLists = setOf("ncdt", "hydt", "pntx", "CNTH", "exif")
@@ -103,6 +99,7 @@ class AviStripPlanner(private val reader: BinaryReader) {
         if (firstChunks.none { riff.isList(it, MOVI) }) {
             throw MalformedFileException("AVI has no movie data list")
         }
+        mediaInfoList = firstChunks.firstOrNull { riff.isList(it, INFO) }
         planHeaders(headers)
         for (form in forms) {
             planForm(form, headers)
@@ -196,35 +193,22 @@ class AviStripPlanner(private val reader: BinaryReader) {
     private fun planList(list: RiffChunk) {
         val listType = riff.listType(list)
         when (listType) {
-            INFO -> blank(list, infoItems(list))
+            INFO -> planInfo(list)
             in vendorLists -> blank(list, MetadataCategory.Device, MetadataLabel.VENDOR_DATA, listType.trim())
             else -> blank(list, other, MetadataLabel.UNKNOWN_CHUNK, listType.trim())
         }
     }
 
-    // Display only: the list is blanked whatever it holds, so one that can't be parsed is reported whole.
-    private fun infoItems(info: RiffChunk): List<MetadataItem> {
-        val children = try {
-            riff.children(info)
-        } catch (_: MalformedFileException) {
-            return listOf(MetadataItem(other, MetadataLabel.TAGS, byteSize = info.dataLength))
+    // Only the first top-level list keeps its song info; a muxer writes one there, and any other is more likely left over.
+    private fun planInfo(info: RiffChunk) {
+        val rebuilt = if (info == mediaInfoList) infoList.rebuild(info) else null
+        val found = infoList.read(info, keepsMediaInfo = rebuilt != null)
+        if (rebuilt != null && options.keepMediaInfo) {
+            items += found
+            blanked += rebuilt
+        } else {
+            blank(info, found)
         }
-        return children.mapNotNull { child ->
-            val value = text(child)
-            if (value.isEmpty()) {
-                return@mapNotNull null
-            }
-            val (category, label) = infoTag(child.fourCc)
-            MetadataItem(category, label, value, child.dataLength)
-        }
-    }
-
-    private fun infoTag(fourCc: String): Pair<MetadataCategory, String> {
-        val known = infoTags[fourCc]
-        if (known != null) {
-            return known
-        }
-        return (if (fourCc in peopleInfoTags) people else other) to fourCc.trim()
     }
 
     // Some cameras put data in JUNK, so it's zeroed unless it's only an empty placeholder.

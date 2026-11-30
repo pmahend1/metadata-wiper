@@ -6,6 +6,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataLabel
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarning
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarningKind
+import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
 import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
 import com.prateekmahendrakar.metadatawiper.metadata.riff.RiffBuilder.ascii
@@ -28,6 +29,8 @@ class AviSyntheticFileTest {
     // region State
 
     private val harness = HandlerHarness(AviHandler())
+
+    private val removeAll = StripOptions(keepMediaInfo = false)
 
     private val mainHeader = chunk("avih", ByteArray(56))
     private val videoHeader = chunk("strh", ascii("vidsMJPG") + ByteArray(48))
@@ -92,7 +95,7 @@ class AviSyntheticFileTest {
         harness.assertHas(items, MetadataCategory.Other, MetadataLabel.UNKNOWN_CHUNK, "XYZW")
         harness.assertHas(items, MetadataCategory.Device, MetadataLabel.VENDOR_DATA, "ncdt")
         harness.assertHas(items, MetadataCategory.Other, MetadataLabel.XMP)
-        harness.assertHas(items, MetadataCategory.People, MetadataLabel.ARTIST, "Jane Fixture")
+        harness.assertHas(items, MetadataCategory.MediaInfo, MetadataLabel.ARTIST, "Jane Fixture")
         harness.assertHas(items, MetadataCategory.Other, "IKEY", "holiday")
         harness.assertHas(items, MetadataCategory.People, "IENG", "Joe")
         harness.assertHas(items, MetadataCategory.Other, MetadataLabel.UNKNOWN_CHUNK, "ZZZZ")
@@ -106,12 +109,12 @@ class AviSyntheticFileTest {
 
     @Test
     fun removesCameraMetadataAndCutsTheTrailer() {
-        val (output, report) = harness.strip(cameraFile)
+        val (output, report) = harness.strip(cameraFile, removeAll)
 
         assertEquals(cameraFile.size - trailer.size, output.size)
         assertEquals(harness.inspect(cameraFile).items, report.removed)
-        harness.assertOnlyKeptCategoriesRemain("camera", output)
-        assertArrayEquals(output, harness.strip(output).first)
+        assertTrue(harness.inspect(output).items.isEmpty())
+        assertArrayEquals(output, harness.strip(output, removeAll).first)
         for (text in identifyingText) {
             assertEquals("Still holds $text", -1, indexOf(output, ascii(text)))
         }
@@ -119,7 +122,7 @@ class AviSyntheticFileTest {
 
     @Test
     fun keepsMediaStreamHeadersAndLayout() {
-        val output = harness.strip(cameraFile).first
+        val output = harness.strip(cameraFile, removeAll).first
         for (kept in listOf(mainHeader, videoHeader, videoFormat, codecData, movie, index, continuedMovie)) {
             val offset = indexOf(cameraFile, kept)
             assertTrue(offset > 0)
@@ -133,6 +136,20 @@ class AviSyntheticFileTest {
             assertEquals("JUNK", after.fourCc)
             assertEquals(before.dataLength, after.dataLength)
         }
+    }
+
+    // Only the first top-level INFO keeps its song info; one in a continuation is more likely left over.
+    @Test
+    fun keepsSongInfoOnlyFromTheFirstInfoList() {
+        val input = riff("AVI ", list("hdrl", mainHeader), list("INFO", chunk("INAM", text("Fixture clip"))), movie, index) +
+                    riff("AVIX", continuedMovie, list("INFO", chunk("INAM", text("Old title"))))
+        val (output, report) = harness.strip(input)
+
+        assertEquals(listOf("Fixture clip"), report.kept.map { it.detail })
+        harness.assertHas(report.removed, MetadataCategory.Other, MetadataLabel.TITLE, "Old title")
+        assertTrue(indexOf(output, ascii("Fixture clip")) > 0)
+        assertEquals(-1, indexOf(output, ascii("Old title")))
+        assertArrayEquals(output, harness.strip(output).first)
     }
 
     @Test
