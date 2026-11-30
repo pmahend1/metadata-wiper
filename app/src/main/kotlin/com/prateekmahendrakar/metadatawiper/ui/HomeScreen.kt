@@ -96,7 +96,7 @@ fun HomeScreen(isBusy: Boolean,
                          style = MaterialTheme.typography.bodyLarge,
                          color = MaterialTheme.colorScheme.onSurfaceVariant,
                          textAlign = TextAlign.Center)
-                    Button(onClick = { openFilesLauncher.launch(arrayOf("image/*", "video/*")) },
+                    Button(onClick = { openFilesLauncher.launch(arrayOf("image/*", "video/*", "audio/*")) },
                            enabled = isBusy == false,
                            modifier = Modifier
                                .padding(top = 16.dp)

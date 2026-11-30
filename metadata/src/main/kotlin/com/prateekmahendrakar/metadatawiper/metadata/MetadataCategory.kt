@@ -10,5 +10,8 @@ enum class MetadataCategory {
     EmbeddedMedia,
     ColorProfile,
     Orientation,
+
+    // Title, artist, album, track, genre and cover art: what a song or movie is, not who had it.
+    MediaInfo,
     Other
 }

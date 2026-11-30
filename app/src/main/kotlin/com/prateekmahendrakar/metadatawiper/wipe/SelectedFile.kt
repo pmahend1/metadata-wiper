@@ -3,6 +3,7 @@ package com.prateekmahendrakar.metadatawiper.wipe
 import android.net.Uri
 import com.prateekmahendrakar.metadatawiper.metadata.FileFormat
 import com.prateekmahendrakar.metadatawiper.metadata.InspectionResult
+import com.prateekmahendrakar.metadatawiper.metadata.MediaKind
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedReason
@@ -21,6 +22,14 @@ data class SelectedFile(val uri: Uri,
     // No inspection means the format has no handler yet or the file couldn't be parsed.
     val canBeCleaned: Boolean
         get() = inspection != null
+
+    // Recorders write audio-only files with an MP4 or 3GP brand, so their name is the only sign they hold no video.
+    val isAudio: Boolean
+        get() = format.kind == MediaKind.Audio || (format.kind == MediaKind.Video && displayName.substringAfterLast('.', "").lowercase() in audioExtensions)
+
+    private companion object {
+        val audioExtensions = setOf("m4a", "m4b", "3ga")
+    }
 
     // endregion State
 

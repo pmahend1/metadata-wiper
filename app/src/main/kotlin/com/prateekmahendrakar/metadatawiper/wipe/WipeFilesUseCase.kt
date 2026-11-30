@@ -19,7 +19,7 @@ import com.prateekmahendrakar.metadatawiper.storage.DocumentStore
 import com.prateekmahendrakar.metadatawiper.storage.TempFileStore
 import com.prateekmahendrakar.metadatawiper.verify.DecodeCheck
 import com.prateekmahendrakar.metadatawiper.verify.DecodeVerifier
-import com.prateekmahendrakar.metadatawiper.verify.VideoDecodeVerifier
+import com.prateekmahendrakar.metadatawiper.verify.MediaDecodeVerifier
 import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
@@ -37,7 +37,7 @@ import kotlin.coroutines.cancellation.CancellationException
 class WipeFilesUseCase(private val documentStore: DocumentStore,
                        private val tempFileStore: TempFileStore,
                        private val decodeVerifier: DecodeVerifier,
-                       private val videoDecodeVerifier: VideoDecodeVerifier,
+                       private val mediaDecodeVerifier: MediaDecodeVerifier,
                        private val handlers: FormatHandlerRegistry) {
 
     // region State
@@ -250,7 +250,10 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
             return FailedResult(WipeFailure.MetadataRemained)
         }
 
-        val decodeCheck = if (format.kind == MediaKind.Video) videoDecodeVerifier.verify(input, cleaned) else decodeVerifier.verify(format, input, cleaned)
+        val decodeCheck = when (format.kind) {
+            MediaKind.Video, MediaKind.Audio -> mediaDecodeVerifier.verify(input, cleaned)
+            else -> decodeVerifier.verify(format, input, cleaned)
+        }
         return when (decodeCheck) {
             DecodeCheck.Passed -> CleanedResult(report)
             DecodeCheck.Skipped -> CleanedResult(report, decodeCheckSkipped = true)

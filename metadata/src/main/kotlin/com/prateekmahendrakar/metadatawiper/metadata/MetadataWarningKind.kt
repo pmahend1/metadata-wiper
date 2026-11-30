@@ -4,6 +4,9 @@ enum class MetadataWarningKind {
     // An EXIF block that can't be parsed: its contents can't be listed, but it's still removed.
     DamagedExif,
 
+    // An ID3 or APE tag that can't be parsed: its contents can't all be listed, but it's still removed.
+    DamagedTag,
+
     // HEIF thumbnails stay, because removing them can stop the image from opening.
     ThumbnailKept,
 

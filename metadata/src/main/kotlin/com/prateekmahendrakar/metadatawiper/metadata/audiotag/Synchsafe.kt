@@ -23,5 +23,10 @@ object Synchsafe {
         return value
     }
 
+    fun encode(value: Long): ByteArray {
+        require(value in 0 until (1L shl 28)) { "$value doesn't fit in a 4-byte synchsafe integer" }
+        return byteArrayOf((value shr 21 and 0x7F).toByte(), (value shr 14 and 0x7F).toByte(), (value shr 7 and 0x7F).toByte(), (value and 0x7F).toByte())
+    }
+
     // endregion Methods
 }

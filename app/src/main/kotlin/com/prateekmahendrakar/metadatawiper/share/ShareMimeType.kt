@@ -10,7 +10,7 @@ object ShareMimeType {
 
     // region Methods
 
-    // The narrowest type that covers every file: exact, then image/* or video/*, then anything.
+    // The narrowest type that covers every file: exact, then image/*, video/* or audio/*, then anything.
     fun commonTo(mimeTypes: List<String>): String {
         val distinctTypes = mimeTypes.distinct()
         distinctTypes.singleOrNull()?.let { return it }

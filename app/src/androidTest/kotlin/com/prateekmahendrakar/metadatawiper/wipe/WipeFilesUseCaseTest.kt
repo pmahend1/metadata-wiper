@@ -4,7 +4,7 @@ import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.prateekmahendrakar.metadatawiper.PipeProvider
-import com.prateekmahendrakar.metadatawiper.VideoFixtures
+import com.prateekmahendrakar.metadatawiper.MediaFixtures
 import com.prateekmahendrakar.metadatawiper.metadata.FileFormat
 import com.prateekmahendrakar.metadatawiper.metadata.FormatHandlerRegistry
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
@@ -13,7 +13,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.movie.IsoMediaHandler
 import com.prateekmahendrakar.metadatawiper.storage.DocumentStore
 import com.prateekmahendrakar.metadatawiper.storage.TempFileStore
 import com.prateekmahendrakar.metadatawiper.verify.DecodeVerifier
-import com.prateekmahendrakar.metadatawiper.verify.VideoDecodeVerifier
+import com.prateekmahendrakar.metadatawiper.verify.MediaDecodeVerifier
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -100,7 +100,7 @@ class WipeFilesUseCaseTest {
 
     @Test
     fun cancelCannotInterruptAnOverwrite() {
-        val fixture = VideoFixtures.copyToCache("mp4-android.mp4")
+        val fixture = MediaFixtures.copyToCache("mp4-android.mp4")
         try {
             var isCancelled = false
             val monitor = WipeMonitor(isCancelled = { isCancelled }, onProgress = { phase, _ -> isCancelled = phase == WipePhase.Writing })
@@ -166,7 +166,7 @@ class WipeFilesUseCaseTest {
     }
 
     private fun selected(name: String): SelectedFile {
-        val file = VideoFixtures.copyToCache(name).copyTo(File(workDirectory, name), overwrite = true)
+        val file = MediaFixtures.copyToCache(name).copyTo(File(workDirectory, name), overwrite = true)
         return useCase().inspect(Uri.fromFile(file))
     }
 
@@ -174,7 +174,7 @@ class WipeFilesUseCaseTest {
         return WipeFilesUseCase(DocumentStore(context.contentResolver),
                                 TempFileStore(tempDirectory, measureFreeSpace = { freeSpace }),
                                 DecodeVerifier(),
-                                VideoDecodeVerifier(),
+                                MediaDecodeVerifier(),
                                 FormatHandlerRegistry(listOf(IsoMediaHandler(FileFormat.Mp4))))
     }
 

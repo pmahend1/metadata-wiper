@@ -105,6 +105,7 @@ class MainActivity : ComponentActivity() {
                                        privacy = privacy,
                                        onKeepColorProfileChange = { settingsViewModel.setKeepColorProfile(it) },
                                        onKeepOrientationChange = { settingsViewModel.setKeepOrientation(it) },
+                                       onKeepMediaInfoChange = { settingsViewModel.setKeepMediaInfo(it) },
                                        onRandomizeFileNamesChange = { settingsViewModel.setRandomizeFileNames(it) },
                                        appVersion = versionName,
                                        onBack = { showSettings = false })

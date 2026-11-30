@@ -13,6 +13,7 @@ object WarningText {
     fun of(kind: MetadataWarningKind): Int {
         return when (kind) {
             MetadataWarningKind.DamagedExif -> R.string.warning_damaged_exif
+            MetadataWarningKind.DamagedTag -> R.string.warning_damaged_tag
             MetadataWarningKind.ThumbnailKept -> R.string.warning_thumbnail_kept
             MetadataWarningKind.AuxiliaryImagesKept -> R.string.warning_auxiliary_kept
             MetadataWarningKind.SubtitleTracksKept -> R.string.warning_subtitles_kept

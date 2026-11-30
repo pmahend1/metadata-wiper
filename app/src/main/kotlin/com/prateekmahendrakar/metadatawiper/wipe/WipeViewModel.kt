@@ -18,6 +18,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.jpeg.JpegHandler
 import com.prateekmahendrakar.metadatawiper.metadata.matroska.MatroskaHandler
 import com.prateekmahendrakar.metadatawiper.metadata.movie.IsoMediaHandler
 import com.prateekmahendrakar.metadatawiper.metadata.mpeg.MpegStreamHandler
+import com.prateekmahendrakar.metadatawiper.metadata.mpegaudio.MpegAudioHandler
 import com.prateekmahendrakar.metadatawiper.metadata.mpeg.TransportStreamHandler
 import com.prateekmahendrakar.metadatawiper.metadata.png.PngHandler
 import com.prateekmahendrakar.metadatawiper.metadata.webp.WebPHandler
@@ -29,7 +30,7 @@ import com.prateekmahendrakar.metadatawiper.storage.DocumentStore
 import com.prateekmahendrakar.metadatawiper.storage.SharedFileStore
 import com.prateekmahendrakar.metadatawiper.storage.TempFileStore
 import com.prateekmahendrakar.metadatawiper.verify.DecodeVerifier
-import com.prateekmahendrakar.metadatawiper.verify.VideoDecodeVerifier
+import com.prateekmahendrakar.metadatawiper.verify.MediaDecodeVerifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,7 +69,7 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
                 val useCase = WipeFilesUseCase(DocumentStore(application.contentResolver),
                                                tempFileStore,
                                                DecodeVerifier(),
-                                               VideoDecodeVerifier(logsTimings = isDebuggable),
+                                               MediaDecodeVerifier(logsTimings = isDebuggable),
                                                FormatHandlerRegistry(listOf(JpegHandler(),
                                                                             PngHandler(),
                                                                             WebPHandler(),
@@ -79,11 +80,14 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
                                                                             IsoMediaHandler(FileFormat.Mp4),
                                                                             IsoMediaHandler(FileFormat.QuickTime),
                                                                             IsoMediaHandler(FileFormat.ThreeGpp),
+                                                                            IsoMediaHandler(FileFormat.M4a),
                                                                             MatroskaHandler(FileFormat.Matroska),
                                                                             MatroskaHandler(FileFormat.WebM),
                                                                             AviHandler(),
                                                                             TransportStreamHandler(),
-                                                                            MpegStreamHandler())))
+                                                                            MpegStreamHandler(),
+                                                                            MpegAudioHandler(FileFormat.Mp3),
+                                                                            MpegAudioHandler(FileFormat.Aac))))
                 WipeViewModel(useCase, tempFileStore, SharedFileStore(application))
             }
         }

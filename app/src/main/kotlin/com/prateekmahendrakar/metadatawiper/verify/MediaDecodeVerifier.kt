@@ -12,17 +12,19 @@ import java.nio.channels.SeekableByteChannel
 import kotlin.math.abs
 
 /*
- * Proves a stripped video still demuxes to the same tracks and still gives a frame. It decodes
- * one sync frame rather than the whole stream, which stays cheap even for 4K. Removed tracks
- * are timed metadata, which the platform hides or exposes with an application MIME type, so
- * only video and audio tracks are compared.
+ * Proves a stripped video or audio file still demuxes to the same tracks, and a video still
+ * gives a frame. It decodes one sync frame rather than the whole stream, which stays cheap even
+ * for 4K. Removed tracks are timed metadata, which the platform hides or exposes with an
+ * application MIME type, so only video and audio tracks are compared.
  */
-class VideoDecodeVerifier(private val logsTimings: Boolean = false) {
+class MediaDecodeVerifier(private val logsTimings: Boolean = false) {
 
     // region State
 
     private companion object {
-        const val TAG = "VideoDecodeVerifier"
+        const val TAG = "MediaDecodeVerifier"
+        const val MICROSECONDS_PER_SECOND = 1_000_000L
+        const val BITS_PER_BYTE = 8L
         const val DURATION_TOLERANCE_US = 1_000L
 
         // Only for a track that doesn't state its largest sample; big enough for a 4K keyframe.
@@ -43,7 +45,7 @@ class VideoDecodeVerifier(private val logsTimings: Boolean = false) {
         val isCleanedReadable = try {
             withExtractor({ extractor -> timed("Cleaned tracks") { extractor.setDataSource(cleaned.path) } }) { extractor ->
                 val cleanedTracks = tracksOf(extractor)
-                matches(originalTracks, cleanedTracks) && timed("First samples") { readsFirstSamples(extractor, cleanedTracks) }
+                matches(originalTracks, cleanedTracks, original.size() - cleaned.length()) && timed("First samples") { readsFirstSamples(extractor, cleanedTracks) }
             }
         } catch (_: IOException) {
             false
@@ -67,7 +69,7 @@ class VideoDecodeVerifier(private val logsTimings: Boolean = false) {
     }
 
     // Null when the platform can't demux the original, so the cleaned copy can't be held to it.
-    private fun originalTracks(original: SeekableByteChannel): List<VideoTrack>? {
+    private fun originalTracks(original: SeekableByteChannel): List<MediaTrack>? {
         return try {
             withExtractor({ it.setDataSource(ChannelMediaDataSource(original)) }) { tracksOf(it) }
         } catch (_: IOException) {
@@ -102,19 +104,20 @@ class VideoDecodeVerifier(private val logsTimings: Boolean = false) {
         }
     }
 
-    private fun tracksOf(extractor: MediaExtractor): List<VideoTrack> {
+    private fun tracksOf(extractor: MediaExtractor): List<MediaTrack> {
         return (0 until extractor.trackCount).mapNotNull { index ->
             val format = extractor.getTrackFormat(index)
             val mimeType = format.getString(MediaFormat.KEY_MIME).orEmpty()
             if (mimeType.startsWith("video/") || mimeType.startsWith("audio/")) {
-                VideoTrack(index = index,
+                MediaTrack(index = index,
                            mimeType = mimeType,
                            width = format.intOrNull(MediaFormat.KEY_WIDTH),
                            height = format.intOrNull(MediaFormat.KEY_HEIGHT),
                            sampleRate = format.intOrNull(MediaFormat.KEY_SAMPLE_RATE),
                            channelCount = format.intOrNull(MediaFormat.KEY_CHANNEL_COUNT),
                            durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else null,
-                           maxSampleSize = format.intOrNull(MediaFormat.KEY_MAX_INPUT_SIZE))
+                           maxSampleSize = format.intOrNull(MediaFormat.KEY_MAX_INPUT_SIZE),
+                           bitrate = format.intOrNull(MediaFormat.KEY_BIT_RATE))
             } else {
                 null
             }
@@ -123,16 +126,35 @@ class VideoDecodeVerifier(private val logsTimings: Boolean = false) {
 
     private fun MediaFormat.intOrNull(key: String): Int? = if (containsKey(key)) getInteger(key) else null
 
-    private fun matches(originals: List<VideoTrack>,
-                        cleaned: List<VideoTrack>): Boolean {
+    private fun matches(originals: List<MediaTrack>,
+                        cleaned: List<MediaTrack>,
+                        removedBytes: Long): Boolean {
         if (originals.size != cleaned.size) {
             return false
         }
-        return originals.zip(cleaned).all { (original, kept) -> isSameTrack(original, kept) }
+        val isAudioOnly = originals.none { it.isVideo }
+        return originals.zip(cleaned).all { (original, kept) ->
+            val tolerance = if (isAudioOnly) DURATION_TOLERANCE_US + estimatedDurationUs(removedBytes, original.bitrate) else DURATION_TOLERANCE_US
+            isSameTrack(original, kept, tolerance)
+        }
     }
 
-    private fun isSameTrack(original: VideoTrack,
-                            kept: VideoTrack): Boolean {
+    /*
+     * Without a Xing or VBRI frame, the platform estimates an MP3's duration from the file size
+     * and the bitrate, so cutting a tag shortens it by as long as those bytes would play. Video
+     * containers state their durations, so they get no such allowance.
+     */
+    private fun estimatedDurationUs(removedBytes: Long,
+                                    bitrate: Int?): Long {
+        if (bitrate == null || bitrate <= 0 || removedBytes <= 0) {
+            return 0
+        }
+        return removedBytes * BITS_PER_BYTE * MICROSECONDS_PER_SECOND / bitrate
+    }
+
+    private fun isSameTrack(original: MediaTrack,
+                            kept: MediaTrack,
+                            durationToleranceUs: Long): Boolean {
         val sameShape = original.mimeType == kept.mimeType
                         && original.width == kept.width
                         && original.height == kept.height
@@ -143,11 +165,11 @@ class VideoDecodeVerifier(private val logsTimings: Boolean = false) {
         if (originalDuration == null || keptDuration == null) {
             return sameShape && originalDuration == keptDuration
         }
-        return sameShape && abs(originalDuration - keptDuration) <= DURATION_TOLERANCE_US
+        return sameShape && abs(originalDuration - keptDuration) <= durationToleranceUs
     }
 
     private fun readsFirstSamples(extractor: MediaExtractor,
-                                  tracks: List<VideoTrack>): Boolean {
+                                  tracks: List<MediaTrack>): Boolean {
         return tracks.all { track ->
             extractor.selectTrack(track.index)
             val buffer = ByteBuffer.allocate(track.maxSampleSize ?: FALLBACK_SAMPLE_BUFFER_SIZE)

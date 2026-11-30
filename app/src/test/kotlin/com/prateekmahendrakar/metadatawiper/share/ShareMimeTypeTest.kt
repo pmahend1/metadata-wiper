@@ -16,11 +16,13 @@ class ShareMimeTypeTest {
     fun widensToTheFamilyWhenTheFormatsDiffer() {
         assertEquals("image/*", ShareMimeType.commonTo(listOf("image/jpeg", "image/png")))
         assertEquals("video/*", ShareMimeType.commonTo(listOf("video/mp4", "video/quicktime")))
+        assertEquals("audio/*", ShareMimeType.commonTo(listOf("audio/mpeg", "audio/mp4", "audio/aac")))
     }
 
     @Test
     fun widensToAnythingWhenTheFamiliesDiffer() {
         assertEquals("*/*", ShareMimeType.commonTo(listOf("image/jpeg", "video/mp4")))
+        assertEquals("*/*", ShareMimeType.commonTo(listOf("audio/mpeg", "video/mp4")))
     }
 
     // endregion Methods

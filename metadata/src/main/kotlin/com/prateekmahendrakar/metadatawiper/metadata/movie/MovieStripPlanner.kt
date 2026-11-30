@@ -6,6 +6,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.MetadataItem
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataLabel
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarning
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarningKind
+import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedReason
 import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
@@ -27,9 +28,11 @@ import java.time.Instant
  * are freed and timecode tracks kept, and both have their samples zeroed in `mdat`, where they'd
  * otherwise stay readable. So do bytes in `mdat` that no track references, as long as every
  * structure that can point there is understood (see planGaps). Inside kept video samples, only
- * SEI user data is overwritten (see MovieStreamScanner).
+ * SEI user data is overwritten (see MovieStreamScanner). The movie's song info is the one kind
+ * of metadata [options] can keep (see MediaInfoUserData).
  */
-class MovieStripPlanner(private val reader: BinaryReader) {
+class MovieStripPlanner(private val reader: BinaryReader,
+                        private val options: StripOptions = StripOptions()) {
 
     // region State
 
@@ -38,6 +41,7 @@ class MovieStripPlanner(private val reader: BinaryReader) {
     private val metadataReader = MovieMetadataReader(reader, boxReader)
     private val fragmentReader = MovieFragmentReader(reader, boxReader)
     private val streamScanner = MovieStreamScanner(reader)
+    private val mediaInfoUserData = MediaInfoUserData(reader, boxReader, metadataReader)
 
     private val items = mutableListOf<MetadataItem>()
     private val warnings = linkedSetOf<MetadataWarning>()
@@ -51,6 +55,7 @@ class MovieStripPlanner(private val reader: BinaryReader) {
     private var timestampedTracks = 0
     private var trackTimestampBytes = 0L
     private var producerTimeBytes = 0L
+    private var keepsMediaInfo = true
 
     private val paddingTypes = setOf(FREE, SKIP, WIDE)
 
@@ -154,6 +159,7 @@ class MovieStripPlanner(private val reader: BinaryReader) {
     // Plans just a `moov`, for a container that has its own idea of what else is in the file (a HEIF image sequence).
     fun planMovieBox(moov: Box,
                      mediaData: List<FileSpan>): MovieStripPlan {
+        keepsMediaInfo = false
         planMovie(moov, emptyList(), mediaData)
         addSummaries()
         val blankedRanges = checkedBlanked()
@@ -261,8 +267,25 @@ class MovieStripPlanner(private val reader: BinaryReader) {
         }
         trackExtends.filter { it.trackId in removedIds }.forEach { blanked += FreedBox.ranges(it.box) }
         fragments.forEach { (moof, trackFragments) -> planFragment(moof, trackFragments, removedIds) }
-        planChildren(movieChildren, keptMovieTypes)
+        movieChildren.filter { it.type == UDTA }.forEachIndexed { index, udta -> planUserData(udta, isFirst = index == 0) }
+        planChildren(movieChildren.filter { it.type != UDTA }, keptMovieTypes)
         planZeroedChunks(mediaData)
+    }
+
+    /*
+     * Whether the song info can be kept decides how it's reported, so it's worked out whatever
+     * the options say; the options only decide whether it is. Track and later `udta` boxes,
+     * and the movie's when it holds no song info, are freed whole.
+     */
+    private fun planUserData(udta: Box,
+                             isFirst: Boolean) {
+        val rebuilt = if (isFirst && keepsMediaInfo) mediaInfoUserData.rebuild(udta, options) else null
+        items += metadataReader.read(udta, keepsMediaInfo = rebuilt != null)
+        if (rebuilt != null && options.keepMediaInfo) {
+            blanked += BlankedRange(FileSpan(udta.start, udta.end), rebuilt)
+        } else {
+            blanked += FreedBox.ranges(udta)
+        }
     }
 
     private fun planMovieHeader(mvhd: Box) {
