@@ -121,6 +121,10 @@ object MetadataLabel {
     const val COMMENT_DATES = "Comment dates"
     const val PHOTO_METADATA = "Photo metadata"
     const val END_OF_FILE_DATA = "Data after end of file"
+    const val ORIGINATOR = "Originator"
+    const val ORIGINATOR_REFERENCE = "Originator reference"
+    const val UMID = "UMID"
+    const val CUE_LABELS = "Cue labels"
 
     val all = listOf(EXIF_BLOCK,
                      XMP,
@@ -232,7 +236,11 @@ object MetadataLabel {
                      COMMENT_AUTHOR,
                      COMMENT_DATES,
                      PHOTO_METADATA,
-                     END_OF_FILE_DATA)
+                     END_OF_FILE_DATA,
+                     ORIGINATOR,
+                     ORIGINATOR_REFERENCE,
+                     UMID,
+                     CUE_LABELS)
 
     // endregion State
 }

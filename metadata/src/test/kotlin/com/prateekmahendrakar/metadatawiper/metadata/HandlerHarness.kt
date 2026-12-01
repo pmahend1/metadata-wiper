@@ -57,5 +57,21 @@ class HandlerHarness(private val handler: FormatHandler) {
                    items.any { it.category == category && it.label == label && it.detail == detail })
     }
 
+    // Text from removed metadata must be gone from every byte of the output, in the encodings tags use.
+    fun assertNoText(name: String,
+                     output: ByteArray,
+                     vararg texts: String) {
+        for (text in texts) {
+            for (charset in listOf(Charsets.ISO_8859_1, Charsets.UTF_16LE)) {
+                assertEquals("$name still holds \"$text\"", -1, indexOf(output, text.toByteArray(charset)))
+            }
+        }
+    }
+
+    fun indexOf(bytes: ByteArray,
+                part: ByteArray): Int {
+        return (0..bytes.size - part.size).firstOrNull { start -> part.indices.all { bytes[start + it] == part[it] } } ?: -1
+    }
+
     // endregion Methods
 }
