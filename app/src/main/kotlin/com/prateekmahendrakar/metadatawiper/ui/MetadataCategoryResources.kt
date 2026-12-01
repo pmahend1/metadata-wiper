@@ -23,6 +23,7 @@ object MetadataCategoryResources {
             MetadataCategory.ColorProfile -> R.string.category_color_profile
             MetadataCategory.Orientation -> R.string.category_orientation
             MetadataCategory.MediaInfo -> R.string.category_media_info
+            MetadataCategory.Attachment -> R.string.category_attachment
         }
     }
 

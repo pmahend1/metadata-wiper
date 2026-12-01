@@ -17,6 +17,7 @@ object MetadataGrouping {
                                    MetadataCategory.EmbeddedMedia,
                                    MetadataCategory.Other,
                                    MetadataCategory.MediaInfo,
+                                   MetadataCategory.Attachment,
                                    MetadataCategory.ColorProfile,
                                    MetadataCategory.Orientation)
 

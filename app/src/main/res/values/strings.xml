@@ -68,6 +68,7 @@
     <string name="category_color_profile">Color profile</string>
     <string name="category_orientation">Orientation</string>
     <string name="category_media_info">Song and movie info</string>
+    <string name="category_attachment">Attached files</string>
     <string name="reason_location">Where it was taken</string>
     <string name="reason_people">Names that can identify you</string>
     <string name="reason_device">Can link files back to your phone</string>
@@ -212,6 +213,9 @@
     <string name="warning_unknown_tracks">Tracks of a type this app doesn\'t recognize (%s) were left in place.</string>
     <string name="warning_fonts_kept">Fonts attached for subtitles were kept, so styled subtitles still show. Their file names were removed.</string>
     <string name="warning_unknown_elements">Data this app doesn\'t recognize (%s) was left in place.</string>
+    <string name="warning_xfa_form_kept">This PDF has an XFA form, which was kept. XFA forms can hold when they were made and other identifiers.</string>
+    <string name="warning_image_metadata_not_checked">Some images in this PDF (%s) are in a form this app can\'t check, so any metadata inside them was left in place.</string>
+    <string name="warning_attachments_kept">Files attached to this PDF were kept, because they\'re part of the document. Metadata inside them wasn\'t checked or removed.</string>
     <string name="value_present">Present</string>
     <string name="note_gps_hidden">Android hides the exact position from this app. The location data is still removed.</string>
     <string name="note_linked_profile">This path contains a user name. The image\'s colors don\'t depend on it.</string>
@@ -256,6 +260,7 @@
     <string name="unsupported_in_stream">This video format can store the recording date and location inside the video stream, which Metadata Wiper can\'t remove yet.</string>
     <string name="unsupported_encrypted">This file is encrypted, so it can\'t be cleaned.</string>
     <string name="unsupported_external_references">This file depends on other files, so it can\'t be cleaned on its own.</string>
+    <string name="unsupported_signed">This document is digitally signed. Cleaning it would break the signature.</string>
     <string name="decode_check_skipped">This device can\'t decode the format, so the cleaned file wasn\'t test-decoded.</string>
     <string name="failure_unreadable">The file couldn\'t be read.</string>
     <string name="failure_malformed">The file is damaged or isn\'t a valid image, video or audio file.</string>

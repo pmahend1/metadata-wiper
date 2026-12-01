@@ -25,6 +25,7 @@ fun unsupportedText(format: FileFormat,
         UnsupportedReason.InStreamMetadata -> stringResource(id = R.string.unsupported_in_stream)
         UnsupportedReason.Encrypted -> stringResource(id = R.string.unsupported_encrypted)
         UnsupportedReason.ExternalReferences -> stringResource(id = R.string.unsupported_external_references)
+        UnsupportedReason.Signed -> stringResource(id = R.string.unsupported_signed)
     }
 }
 

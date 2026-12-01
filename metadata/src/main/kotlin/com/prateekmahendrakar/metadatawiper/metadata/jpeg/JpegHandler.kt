@@ -80,8 +80,32 @@ class JpegHandler : FormatHandler {
                        options: StripOptions): StripReport {
         val reader = BinaryReader(input)
         val segments = JpegSegmentReader(reader).read()
+        return writeSegments(reader, segments, output, options, includeTrailingData = true)
+    }
+
+    /*
+     * For a JPEG inside another file whose image data can't be parsed to its end (a PDF image
+     * cut short): the segments before the first scan are cleaned as strip does, and everything
+     * from the end of the scan header on is copied as it is. Nothing is written when the
+     * headers can't be parsed.
+     */
+    fun stripHeaders(input: SeekableByteChannel,
+                     output: OutputStream,
+                     options: StripOptions): StripReport {
+        val reader = BinaryReader(input)
+        val segments = JpegSegmentReader(reader).readHeaders()
+        val report = writeSegments(reader, segments, output, options, includeTrailingData = false)
+        reader.copyTo(output, segments.last().end, reader.size)
+        return report
+    }
+
+    private fun writeSegments(reader: BinaryReader,
+                              segments: List<JpegSegment>,
+                              output: OutputStream,
+                              options: StripOptions,
+                              includeTrailingData: Boolean): StripReport {
         val warnings = mutableListOf<MetadataWarning>()
-        val items = findItems(reader, segments, warnings)
+        val items = findItems(reader, segments, warnings, includeTrailingData)
         val orientation = keptOrientation(reader, segments, options)
 
         val firstExif = segments.firstOrNull { it.kind == JpegSegmentKind.Exif }

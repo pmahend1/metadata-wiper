@@ -26,5 +26,14 @@ enum class MetadataWarningKind {
     UnknownItemTypesKept,
     UnknownPropertiesKept,
     UnknownTracksKept,
-    UnknownElementsKept
+    UnknownElementsKept,
+
+    // An XFA form in a PDF, whose packets can hold creation times and IDs.
+    XfaFormKept,
+
+    // PDF images whose own metadata wasn't checked: JPEG 2000 files, filter chains, JPEGs that can't be parsed. Its one type is the count.
+    ImageMetadataNotChecked,
+
+    // Files attached to a PDF: kept as content, with whatever metadata they hold.
+    AttachmentsKept
 }

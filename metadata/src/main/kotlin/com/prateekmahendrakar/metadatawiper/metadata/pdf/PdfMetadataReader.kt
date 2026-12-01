@@ -5,14 +5,15 @@ import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataItem
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataLabel
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedFileException
+import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedReason
 import com.prateekmahendrakar.metadatawiper.metadata.jpeg.JpegHandler
 import java.util.BitSet
 
 /*
  * Lists the metadata in a PDF: the trailer's /Info and /ID, earlier versions left by
  * incremental saves, and whatever the objects reachable from the catalog hold (XMP, private
- * application data, page thumbnails, comment authors and dates, attachments, EXIF in JPEG
- * images). The walk uses a visited set and an explicit stack, so shared and cyclic
+ * application data, page thumbnails, comment authors and dates, attachments and their dates,
+ * EXIF in JPEG images). A signed document is refused, since cleaning would break it. The walk uses a visited set and an explicit stack, so shared and cyclic
  * references are read once and deep trees can't overflow the stack. Page content is never
  * decoded. One reader per document.
  */
@@ -29,16 +30,12 @@ class PdfMetadataReader(private val document: PdfDocument) {
                                    "CreationDate" to (MetadataCategory.DateTime to MetadataLabel.CREATION_TIME),
                                    "ModDate" to (MetadataCategory.DateTime to MetadataLabel.MODIFICATION_TIME))
     private val dateKeys = setOf("CreationDate", "ModDate")
-
-    // Markup annotations (ISO 32000-2 §12.5.6.2) carry an author in /T; on a widget, /T is the form field's name.
-    private val markupSubtypes = setOf("Text", "FreeText", "Line", "Square", "Circle", "Polygon", "PolyLine",
-                                       "Highlight", "Underline", "Squiggly", "StrikeOut", "Stamp", "Caret", "Ink",
-                                       "Sound", "Redact", "FileAttachment")
     private val dctFilters = setOf(listOf("DCTDecode"), listOf("DCT"))
 
     private val jpegHandler = JpegHandler()
 
     private val commentAuthors = LinkedHashSet<String>()
+    private val creationDates = LinkedHashSet<String>()
     private val modificationDates = LinkedHashSet<String>()
     private val attachments = mutableListOf<MetadataItem>()
     private val xmpItems = LinkedHashSet<MetadataItem>()
@@ -56,6 +53,7 @@ class PdfMetadataReader(private val document: PdfDocument) {
     private companion object {
         const val MAX_DETAIL_LENGTH = 200
         const val MAX_XMP_SIZE = 4 * 1024 * 1024
+        const val SIGNATURES_EXIST = 1L
     }
 
     // endregion State
@@ -64,6 +62,7 @@ class PdfMetadataReader(private val document: PdfDocument) {
 
     fun read(): PdfInspection {
         val catalog = document.dictionary(document.trailer["Root"]) ?: throw MalformedFileException("No document catalog")
+        refuseIfSigned(document.dictionary(catalog["AcroForm"]))
         walk(document.trailer["Root"])
 
         val items = mutableListOf<MetadataItem>()
@@ -80,6 +79,7 @@ class PdfMetadataReader(private val document: PdfDocument) {
         if (commentDateCount > 0) {
             items += MetadataItem(MetadataCategory.DateTime, MetadataLabel.COMMENT_DATES, commentDateCount.toString())
         }
+        items += creationDates.map { MetadataItem(MetadataCategory.DateTime, MetadataLabel.CREATION_TIME, it) }
         items += modificationDates.map { MetadataItem(MetadataCategory.DateTime, MetadataLabel.MODIFICATION_TIME, it) }
         if (privateDataCount > 0) {
             items += MetadataItem(MetadataCategory.Other, MetadataLabel.PRIVATE_APPLICATION_DATA, privateDataCount.toString())
@@ -143,13 +143,18 @@ class PdfMetadataReader(private val document: PdfDocument) {
             thumbnailBytes += thumbnail.data.length
         }
 
-        val type = dictionary.nameOf("Type")
-        val isAnnotation = type == null || type == "Annot"
-        if (isAnnotation && dictionary.nameOf("Subtype") in markupSubtypes) {
+        if (PdfAnnotations.isMarkup(dictionary)) {
             text(dictionary["T"])?.let { commentAuthors += it.take(MAX_DETAIL_LENGTH) }
             if (dictionary.containsKey("M") || dictionary.containsKey("CreationDate")) {
                 commentDateCount++
             }
+        } else {
+            // An attached file's /Params says when the file was made and last changed.
+            text(dictionary["CreationDate"])?.let { creationDates += PdfText.formatDate(it) }
+            text(dictionary["ModDate"])?.let { modificationDates += PdfText.formatDate(it) }
+        }
+        if (dictionary.nameOf("FT") == "Sig" && (document.resolve(dictionary["V"]) ?: PdfNull) != PdfNull) {
+            throw UnsupportedFileException(UnsupportedReason.Signed, "The PDF has a signed signature field")
         }
         if (dictionary.containsKey("EF")) {
             attachments += attachmentItem(dictionary)
@@ -168,21 +173,27 @@ class PdfMetadataReader(private val document: PdfDocument) {
         }
     }
 
+    // An XMP packet that can't be decoded is still removed; it just can't be summarised.
     private fun readXmp(stream: PdfStream) {
+        val packet = if (stream.data.length > MAX_XMP_SIZE) {
+            null
+        } else {
+            try {
+                PdfStreamDecoder.decode(document.input, stream, document::resolve)
+            } catch (_: MalformedFileException) {
+                null
+            } catch (_: UnsupportedFileException) {
+                null
+            }
+        }
+        val properties = packet?.let { XmpSummaryReader.read(it) }
+        // A packet holding only the PDF/A claim, as a cleaned PDF/A keeps, identifies nothing.
+        if (properties != null && properties.isNotEmpty() && properties.all { it.namespace == PdfaIdentification.NAMESPACE }) {
+            return
+        }
         xmpCount++
         xmpBytes += stream.data.length
-        if (stream.data.length > MAX_XMP_SIZE) {
-            return
-        }
-        // An XMP packet that can't be decoded is still removed; it just can't be summarised.
-        val packet = try {
-            PdfStreamDecoder.decode(document.input, stream, document::resolve)
-        } catch (_: MalformedFileException) {
-            return
-        } catch (_: UnsupportedFileException) {
-            return
-        }
-        xmpItems += XmpItems.of(XmpSummaryReader.read(packet))
+        properties?.let { xmpItems += XmpItems.of(it) }
     }
 
     // Color profiles are kept by the user's setting; everything else in the JPEG's headers goes.
@@ -209,7 +220,7 @@ class PdfMetadataReader(private val document: PdfDocument) {
         val file = document.resolve(embedded?.get("UF") ?: embedded?.get("F")) as? PdfStream
         val parameters = document.dictionary(file?.dictionary?.get("Params"))
         val declaredSize = (document.resolve(parameters?.get("Size")) as? PdfNumber)?.toLongOrNull()
-        return MetadataItem(MetadataCategory.EmbeddedMedia,
+        return MetadataItem(MetadataCategory.Attachment,
                             MetadataLabel.ATTACHED_FILE,
                             name.take(MAX_DETAIL_LENGTH),
                             declaredSize ?: file?.data?.length ?: 0)
@@ -241,11 +252,22 @@ class PdfMetadataReader(private val document: PdfDocument) {
     private fun documentIdItem(): MetadataItem? {
         val id = document.resolve(document.trailer["ID"]) as? PdfArray ?: return null
         val first = document.resolve(id.items.firstOrNull()) as? PdfString ?: return null
-        if (first.bytes.isEmpty()) {
+        if (first.bytes.isEmpty() || PdfDocumentId.isDerivedFromContent(document, id)) {
             return null
         }
         val hex = first.bytes.joinToString("") { "%02x".format(it.toInt() and 0xFF) }
         return MetadataItem(MetadataCategory.Other, MetadataLabel.DOCUMENT_ID, hex.take(MAX_DETAIL_LENGTH))
+    }
+
+    /*
+     * Any rewrite breaks a signature (decision 5). SignaturesExist (bit 1 of /SigFlags) says
+     * so for the whole form; a signed field without it is caught during the walk.
+     */
+    private fun refuseIfSigned(form: PdfDictionary?) {
+        val flags = (document.resolve(form?.get("SigFlags")) as? PdfNumber)?.toLongOrNull() ?: return
+        if (flags and SIGNATURES_EXIST != 0L) {
+            throw UnsupportedFileException(UnsupportedReason.Signed, "The PDF's form says it holds signatures")
+        }
     }
 
     // Leaves of the page tree, counted rather than trusted from /Count.
