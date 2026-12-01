@@ -17,7 +17,8 @@ import java.nio.channels.SeekableByteChannel
  * StripOptions.keepMediaInfo the first leading ID3v2 tag is rewritten with only its song info
  * (cover art cleaned), and an ID3v1 tag keeps its title, artist, album, track and genre with
  * the year and comment zeroed. Items are the same whatever the options, so inspecting a file
- * and stripping it report the same findings.
+ * and stripping it report the same findings. A container that keeps song info somewhere else
+ * (FLAC's Vorbis comment) passes keepsTags = false, and then every tag is cut.
  */
 class AudioTagPlanner(private val channel: SeekableByteChannel) {
 
@@ -46,14 +47,15 @@ class AudioTagPlanner(private val channel: SeekableByteChannel) {
 
     fun plan(leading: List<FileSpan>,
              trailing: List<TrailingTag>,
-             options: StripOptions): AudioTagPlan {
+             options: StripOptions,
+             keepsTags: Boolean = true): AudioTagPlan {
         val items = mutableListOf<MetadataItem>()
         val warnings = linkedSetOf<MetadataWarning>()
         val splices = mutableListOf<Splice>()
 
         for ((index, span) in leading.withIndex()) {
             val tag = id3Reader.read(span.start)
-            val keepsFrames = index == 0 && tag.isDamaged == false
+            val keepsFrames = keepsTags && index == 0 && tag.isDamaged == false
             val covers = if (keepsFrames) coverContents(span.start, tag.majorVersion) else emptyMap()
             items += id3Items(tag, span) { frameIndex, frame -> keepsFrames && isKept(frameIndex, frame, covers) }
             covers.values.forEach { items += it }
@@ -67,11 +69,11 @@ class AudioTagPlanner(private val channel: SeekableByteChannel) {
         }
 
         for (tag in trailing) {
-            items += trailingItems(tag)
+            items += trailingItems(tag, keepsTags)
             if (tag.isDamaged) {
                 warnings += MetadataWarning(MetadataWarningKind.DamagedTag)
             }
-            val rewritten = if (tag.kind == TrailingTagKind.Id3v1 && options.keepMediaInfo) rewriteId3v1(tag.span) else null
+            val rewritten = if (keepsTags && tag.kind == TrailingTagKind.Id3v1 && options.keepMediaInfo) rewriteId3v1(tag.span) else null
             splices += Splice(tag.span, rewritten ?: ByteArray(0))
         }
         return AudioTagPlan(items, warnings.toList(), splices.sortedBy { it.span.start })
@@ -88,12 +90,13 @@ class AudioTagPlanner(private val channel: SeekableByteChannel) {
         return items
     }
 
-    private fun trailingItems(tag: TrailingTag): List<MetadataItem> {
+    private fun trailingItems(tag: TrailingTag,
+                              keepsTags: Boolean): List<MetadataItem> {
         val id3Tag = tag.id3Tag
         if (id3Tag != null) {
             return id3Items(id3Tag, tag.span) { _, _ -> false }
         }
-        val isId3v1 = tag.kind == TrailingTagKind.Id3v1
+        val isId3v1 = keepsTags && tag.kind == TrailingTagKind.Id3v1
         val items = tag.fields.map { Id3FrameLabels.item(it, 0, isKept = isId3v1 && it.key in id3v1KeptFields) }
         if (tag.isDamaged) {
             return items + MetadataItem(MetadataCategory.Other, MetadataLabel.TAGS, tag.kind.name, tag.span.length)

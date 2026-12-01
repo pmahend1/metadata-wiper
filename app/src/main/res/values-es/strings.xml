@@ -202,6 +202,10 @@
     <string name="label_comment_dates">Fechas de los comentarios</string>
     <string name="label_photo_metadata">Metadatos de fotos en las imágenes de las páginas</string>
     <string name="label_end_of_file_data">Datos tras el final del archivo</string>
+    <string name="label_originator">Grabado por</string>
+    <string name="label_originator_reference">Referencia de la grabación</string>
+    <string name="label_umid">ID de la grabación (puede incluir el número de serie de la grabadora)</string>
+    <string name="label_cue_labels">Nombres y notas de los puntos de referencia</string>
     <string name="warning_damaged_exif">Un bloque EXIF está dañado, así que no se puede mostrar su contenido. Se elimina igualmente.</string>
     <string name="warning_damaged_tag">Una etiqueta de este archivo está dañada, así que no se puede mostrar todo su contenido. Se elimina igualmente.</string>
     <string name="warning_thumbnail_kept">Se conservó la miniatura de vista previa, porque quitarla puede impedir que la imagen se abra.</string>

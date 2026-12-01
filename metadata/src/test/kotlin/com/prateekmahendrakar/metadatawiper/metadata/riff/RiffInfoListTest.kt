@@ -90,6 +90,21 @@ class RiffInfoListTest {
         assertNull(rebuild(list("INFO", chunk("INAM", ByteArray(2000) { 'a'.code.toByte() }))))
     }
 
+    @Test
+    fun rewritesAShorterListWithOnlySongInfo() {
+        val info = list("INFO", chunk("ICRD", text("2026-09-12")), *songInfo.toTypedArray(), chunk("ICMT", text("Fixture comment")))
+        val output = rewrite(info)!!
+
+        assertArrayEquals(list("INFO", *songInfo.toTypedArray()), output)
+        assertNull(rewrite(list("INFO", chunk("ICMT", text("Fixture comment")))))
+    }
+
+    // A value stored without its zero gains one, and a list that would grow is cut instead.
+    @Test
+    fun neverRewritesALongerList() {
+        assertNull(rewrite(list("INFO", chunk("INAM", "Song".toByteArray()))))
+    }
+
     private fun read(info: ByteArray,
                      keepsMediaInfo: Boolean): List<MetadataItem> {
         val reader = BinaryReader(ByteArrayChannel(info))
@@ -101,6 +116,11 @@ class RiffInfoListTest {
         val reader = BinaryReader(ByteArrayChannel(info))
         val range = RiffInfoList(reader, RiffChunkReader(reader)).rebuild(chunkAt(reader, info)) ?: return null
         return ByteArrayOutputStream().also { range.writeTo(it) }.toByteArray()
+    }
+
+    private fun rewrite(info: ByteArray): ByteArray? {
+        val reader = BinaryReader(ByteArrayChannel(info))
+        return RiffInfoList(reader, RiffChunkReader(reader)).rewrite(chunkAt(reader, info))
     }
 
     private fun children(info: ByteArray): List<RiffChunk> {

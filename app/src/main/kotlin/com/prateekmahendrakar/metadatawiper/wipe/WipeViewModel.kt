@@ -10,8 +10,10 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.prateekmahendrakar.metadatawiper.metadata.FileFormat
 import com.prateekmahendrakar.metadatawiper.metadata.FormatHandlerRegistry
+import com.prateekmahendrakar.metadatawiper.metadata.amr.AmrHandler
 import com.prateekmahendrakar.metadatawiper.metadata.avi.AviHandler
 import com.prateekmahendrakar.metadatawiper.metadata.bmp.BmpHandler
+import com.prateekmahendrakar.metadatawiper.metadata.flac.FlacHandler
 import com.prateekmahendrakar.metadatawiper.metadata.gif.GifHandler
 import com.prateekmahendrakar.metadatawiper.metadata.heif.HeifHandler
 import com.prateekmahendrakar.metadatawiper.metadata.jpeg.JpegHandler
@@ -21,6 +23,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.mpeg.MpegStreamHandler
 import com.prateekmahendrakar.metadatawiper.metadata.mpegaudio.MpegAudioHandler
 import com.prateekmahendrakar.metadatawiper.metadata.mpeg.TransportStreamHandler
 import com.prateekmahendrakar.metadatawiper.metadata.png.PngHandler
+import com.prateekmahendrakar.metadatawiper.metadata.wav.WavHandler
 import com.prateekmahendrakar.metadatawiper.metadata.webp.WebPHandler
 import com.prateekmahendrakar.metadatawiper.model.PrivacySettings
 import com.prateekmahendrakar.metadatawiper.share.PendingShare
@@ -87,7 +90,11 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
                                                                             TransportStreamHandler(),
                                                                             MpegStreamHandler(),
                                                                             MpegAudioHandler(FileFormat.Mp3),
-                                                                            MpegAudioHandler(FileFormat.Aac))))
+                                                                            MpegAudioHandler(FileFormat.Aac),
+                                                                            FlacHandler(),
+                                                                            WavHandler(),
+                                                                            AmrHandler(FileFormat.Amr),
+                                                                            AmrHandler(FileFormat.AmrWb))))
                 WipeViewModel(useCase, tempFileStore, SharedFileStore(application))
             }
         }

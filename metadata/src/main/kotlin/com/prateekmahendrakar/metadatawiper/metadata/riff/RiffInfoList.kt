@@ -82,11 +82,7 @@ class RiffInfoList(private val reader: BinaryReader,
      * Null when nothing in it is kept or it can't be parsed.
      */
     fun rebuild(info: RiffChunk): BlankedRange? {
-        val kept = try {
-            riff.children(info).filter { isMediaInfo(it) }.map { it.fourCc to rawText(it) }
-        } catch (_: MalformedFileException) {
-            return null
-        }
+        val kept = keptValues(info)
         if (kept.isEmpty()) {
             return null
         }
@@ -110,6 +106,35 @@ class RiffInfoList(private val reader: BinaryReader,
             output.write(header(JUNK, spare - RiffChunkReader.CHUNK_HEADER_SIZE))
         }
         return BlankedRange(FileSpan(info.start, info.end), output.toByteArray())
+    }
+
+    /*
+     * A new list with only the song and movie info, for containers that can cut chunks rather
+     * than blank them (WAV). Null when nothing in it is kept, it can't be parsed, or the new list
+     * would be longer than the old one: a cleaned file may never be larger than the original.
+     */
+    fun rewrite(info: RiffChunk): ByteArray? {
+        val kept = keptValues(info)
+        if (kept.isEmpty()) {
+            return null
+        }
+        val output = ByteArrayOutputStream()
+        val dataLength = RiffChunkReader.FOURCC_SIZE + kept.sumOf { chunkLength(it.second, 0) }
+        output.write(header(RiffChunkReader.LIST, dataLength))
+        output.write(INFO.toByteArray(Charsets.US_ASCII))
+        for ((fourCc, text) in kept) {
+            writeChunk(output, fourCc, text, 0)
+        }
+        return output.toByteArray().takeIf { it.size <= info.end - info.start }
+    }
+
+    // FourCC and text of each value that's kept, in file order; empty when the list can't be parsed.
+    private fun keptValues(info: RiffChunk): List<Pair<String, ByteArray>> {
+        return try {
+            riff.children(info).filter { isMediaInfo(it) }.map { it.fourCc to rawText(it) }
+        } catch (_: MalformedFileException) {
+            emptyList()
+        }
     }
 
     private fun isMediaInfo(chunk: RiffChunk): Boolean {

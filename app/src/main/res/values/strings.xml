@@ -195,6 +195,10 @@
     <string name="label_comment_dates">Comment dates</string>
     <string name="label_photo_metadata">Photo metadata in page images</string>
     <string name="label_end_of_file_data">Data after the end of the file</string>
+    <string name="label_originator">Recorded by</string>
+    <string name="label_originator_reference">Recording reference</string>
+    <string name="label_umid">Recording ID (can include the recorder\'s serial number)</string>
+    <string name="label_cue_labels">Cue point names and notes</string>
     <string name="warning_damaged_exif">An EXIF block is damaged, so its contents can\'t be listed. It is removed all the same.</string>
     <string name="warning_damaged_tag">A tag in this file is damaged, so its contents can\'t all be listed. It is removed all the same.</string>
     <string name="warning_thumbnail_kept">The preview thumbnail was kept, because removing it can stop the image from opening.</string>

@@ -126,7 +126,11 @@ object StructuralLabel {
                                                        MetadataLabel.COMMENT_AUTHOR to R.string.label_comment_author,
                                                        MetadataLabel.COMMENT_DATES to R.string.label_comment_dates,
                                                        MetadataLabel.PHOTO_METADATA to R.string.label_photo_metadata,
-                                                       MetadataLabel.END_OF_FILE_DATA to R.string.label_end_of_file_data)
+                                                       MetadataLabel.END_OF_FILE_DATA to R.string.label_end_of_file_data,
+                                                       MetadataLabel.ORIGINATOR to R.string.label_originator,
+                                                       MetadataLabel.ORIGINATOR_REFERENCE to R.string.label_originator_reference,
+                                                       MetadataLabel.UMID to R.string.label_umid,
+                                                       MetadataLabel.CUE_LABELS to R.string.label_cue_labels)
 
     private val notes = mapOf(MetadataLabel.LINKED_PROFILE_PATH to R.string.note_linked_profile)
 
