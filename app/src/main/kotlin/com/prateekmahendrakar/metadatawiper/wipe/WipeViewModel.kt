@@ -23,6 +23,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.mpeg.MpegStreamHandler
 import com.prateekmahendrakar.metadatawiper.metadata.mpegaudio.MpegAudioHandler
 import com.prateekmahendrakar.metadatawiper.metadata.mpeg.TransportStreamHandler
 import com.prateekmahendrakar.metadatawiper.metadata.ogg.OggHandler
+import com.prateekmahendrakar.metadatawiper.metadata.pdf.PdfHandler
 import com.prateekmahendrakar.metadatawiper.metadata.png.PngHandler
 import com.prateekmahendrakar.metadatawiper.metadata.wav.WavHandler
 import com.prateekmahendrakar.metadatawiper.metadata.webp.WebPHandler
@@ -35,6 +36,7 @@ import com.prateekmahendrakar.metadatawiper.storage.SharedFileStore
 import com.prateekmahendrakar.metadatawiper.storage.TempFileStore
 import com.prateekmahendrakar.metadatawiper.verify.DecodeVerifier
 import com.prateekmahendrakar.metadatawiper.verify.MediaDecodeVerifier
+import com.prateekmahendrakar.metadatawiper.verify.PdfVerifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -74,6 +76,7 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
                                                tempFileStore,
                                                DecodeVerifier(),
                                                MediaDecodeVerifier(logsTimings = isDebuggable),
+                                               PdfVerifier(),
                                                FormatHandlerRegistry(listOf(JpegHandler(),
                                                                             PngHandler(),
                                                                             WebPHandler(),
@@ -97,7 +100,8 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
                                                                             OggHandler(FileFormat.Opus),
                                                                             WavHandler(),
                                                                             AmrHandler(FileFormat.Amr),
-                                                                            AmrHandler(FileFormat.AmrWb))))
+                                                                            AmrHandler(FileFormat.AmrWb),
+                                                                            PdfHandler())))
                 WipeViewModel(useCase, tempFileStore, SharedFileStore(application))
             }
         }

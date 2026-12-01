@@ -3,7 +3,7 @@ package com.prateekmahendrakar.metadatawiper
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 
-// Copies of the :metadata video and audio fixtures. Each test gets its own file, so one test's overwrite can't reach another's.
+// Copies of the :metadata video, audio and PDF fixtures. Each test gets its own file, so one test's overwrite can't reach another's.
 object MediaFixtures {
 
     // region Methods

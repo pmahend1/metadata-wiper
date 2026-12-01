@@ -10,5 +10,8 @@ object Constants {
     const val SOURCE_CODE_URL = "https://github.com/pmahend1/metadata-wiper"
     const val PRIVACY_POLICY_URL = "https://pmahend1.github.io/metadata-wiper/privacy-policy.html"
 
+    // What the pickers offer. Detection goes by content, so a mislabelled file still gets the right handler.
+    val PICKABLE_MIME_TYPES = arrayOf("image/*", "video/*", "audio/*", "application/pdf")
+
     // endregion State
 }

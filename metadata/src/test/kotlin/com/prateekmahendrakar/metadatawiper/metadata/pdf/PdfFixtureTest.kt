@@ -37,6 +37,7 @@ class PdfFixtureTest {
             val inspection = handler.inspectDocument(ByteArrayChannel(bytes))
             Loader.loadPDF(bytes).use {
                 assertEquals(name, it.numberOfPages, inspection.pageCount)
+                assertEquals(name, it.numberOfPages, handler.inspect(ByteArrayChannel(bytes)).pageCount)
                 harness.assertHas(inspection.items, MetadataCategory.People, MetadataLabel.AUTHOR, it.documentInformation.author)
             }
             assertFalse(name, inspection.reconstructed)

@@ -20,6 +20,7 @@ import com.prateekmahendrakar.metadatawiper.storage.TempFileStore
 import com.prateekmahendrakar.metadatawiper.verify.DecodeCheck
 import com.prateekmahendrakar.metadatawiper.verify.DecodeVerifier
 import com.prateekmahendrakar.metadatawiper.verify.MediaDecodeVerifier
+import com.prateekmahendrakar.metadatawiper.verify.PdfVerifier
 import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
@@ -38,6 +39,7 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
                        private val tempFileStore: TempFileStore,
                        private val decodeVerifier: DecodeVerifier,
                        private val mediaDecodeVerifier: MediaDecodeVerifier,
+                       private val pdfVerifier: PdfVerifier,
                        private val handlers: FormatHandlerRegistry) {
 
     // region State
@@ -184,13 +186,13 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
         if (inspection.items.all { options.keeps(it) }) {
             return NothingToRemoveResult
         }
-        requireFreeSpace(input.size())
+        requireFreeSpace(format.kind, input.size())
 
         return tempFileStore.withTempFile { cleaned ->
             val stripped = progressStream(cleaned.outputStream(), input.size(), WipePhase.Stripping, monitor)
             val report = stripped.buffered().use { handler.strip(input, it, options) }
             monitor.onProgress(WipePhase.Verifying, null)
-            val result = verify(handler, format, input, cleaned, report, options)
+            val result = verify(handler, format, input, inspection, cleaned, report, options)
 
             // The last chance to stop: a write over the original can't be abandoned part-way.
             throwIfCancelled(monitor)
@@ -203,8 +205,9 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
     }
 
     // A non-seekable source is already copied to a temp file by now, so this covers both copies.
-    private fun requireFreeSpace(byteSize: Long) {
-        val needed = WipeSpace.neededFor(byteSize)
+    private fun requireFreeSpace(kind: MediaKind,
+                                 byteSize: Long) {
+        val needed = WipeSpace.neededFor(kind, byteSize)
         if (tempFileStore.freeSpace() < needed || tempFileStore.reserve(needed) == false) {
             throw InsufficientSpaceException(needed)
         }
@@ -231,11 +234,12 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
     private fun verify(handler: FormatHandler,
                        format: FileFormat,
                        input: SeekableByteChannel,
+                       inspection: InspectionResult,
                        cleaned: File,
                        report: StripReport,
                        options: StripOptions): WipeResult {
         val allowance = if (report.kept.any { it.category == MetadataCategory.Orientation }) MINIMAL_EXIF_ALLOWANCE else 0L
-        if (cleaned.length() == 0L || cleaned.length() > input.size() + allowance) {
+        if (cleaned.length() == 0L || cleaned.length() > WipeSpace.maxOutputSize(format.kind, input.size()) + allowance) {
             return FailedResult(WipeFailure.InvalidOutput)
         }
 
@@ -252,6 +256,7 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
 
         val decodeCheck = when (format.kind) {
             MediaKind.Video, MediaKind.Audio -> mediaDecodeVerifier.verify(input, cleaned)
+            MediaKind.Document -> pdfVerifier.verify(cleaned, inspection.pageCount)
             else -> decodeVerifier.verify(format, input, cleaned)
         }
         return when (decodeCheck) {

@@ -4,8 +4,8 @@
     <string name="selected_file">Archivo seleccionado</string>
 
     <string name="home_headline">Elimina los detalles ocultos antes de compartir</string>
-    <string name="home_body">Las fotos, los vídeos y el audio pueden registrar dónde y cuándo se hicieron, quién los hizo y con qué teléfono. Revisa esos detalles y luego elimínalos.</string>
-    <string name="choose_files">Elegir fotos, vídeos o audio</string>
+    <string name="home_body">Las fotos, los vídeos, el audio y los PDF pueden registrar dónde y cuándo se hicieron, quién los hizo y con qué teléfono o aplicación. Revisa esos detalles y luego elimínalos.</string>
+    <string name="choose_files">Elegir fotos, vídeos, audio o PDF</string>
     <string name="choose_several_hint">¿Varios? Mantén pulsado el primer archivo.</string>
 
     <plurals name="file_count">
@@ -14,6 +14,13 @@
         <item quantity="other">%d archivos</item>
     </plurals>
     <string name="file_details">%1$s · %2$s</string>
+    <string name="file_details_with_pages">%1$s · %2$s · %3$s</string>
+    <plurals name="page_count">
+        <item quantity="one">%d página</item>
+        <item quantity="many">%d páginas</item>
+        <item quantity="other">%d páginas</item>
+    </plurals>
+    <string name="pdf_page_content_note">Elimina las propiedades del documento, no el texto ni las imágenes de las páginas.</string>
     <plurals name="items_found">
         <item quantity="one">%d elemento encontrado</item>
         <item quantity="many">%d elementos encontrados</item>
@@ -275,7 +282,7 @@
     <string name="unsupported_signed">Este documento tiene una firma digital. Limpiarlo invalidaría la firma.</string>
     <string name="decode_check_skipped">Este dispositivo no puede decodificar el formato, así que no se ha comprobado que el archivo limpio se abra correctamente.</string>
     <string name="failure_unreadable">No se pudo leer el archivo.</string>
-    <string name="failure_malformed">El archivo está dañado o no es una imagen, un vídeo o un audio válidos.</string>
+    <string name="failure_malformed">El archivo está dañado o no es una imagen, un vídeo, un audio o un PDF válidos.</string>
     <string name="failure_metadata_remained">No se pudieron eliminar algunos metadatos, así que no se guardó ninguna copia limpia.</string>
     <string name="failure_invalid_output">La copia limpia no superó la verificación, así que no se guardó.</string>
     <string name="failure_decode_failed">La copia limpia no se abría, así que no se guardó.</string>

@@ -27,6 +27,12 @@ data class SelectedFile(val uri: Uri,
     val isAudio: Boolean
         get() = format.kind == MediaKind.Audio || (format.kind == MediaKind.Video && displayName.substringAfterLast('.', "").lowercase() in audioExtensions)
 
+    val maxOutputSize: Long
+        get() = WipeSpace.maxOutputSize(format.kind, byteSize)
+
+    val pageCount: Int?
+        get() = inspection?.pageCount
+
     private companion object {
         val audioExtensions = setOf("m4a", "m4b", "3ga")
     }

@@ -6,8 +6,8 @@
     <string name="selected_file">Selected file</string>
 
     <string name="home_headline">Remove hidden details before you share</string>
-    <string name="home_body">Photos, videos and audio can record where and when they were made, who made them, and which phone was used. See those details, then remove them.</string>
-    <string name="choose_files">Choose photos, videos or audio</string>
+    <string name="home_body">Photos, videos, audio and PDFs can record where and when they were made, who made them, and which phone or app was used. See those details, then remove them.</string>
+    <string name="choose_files">Choose photos, videos, audio or PDFs</string>
     <string name="choose_several_hint">Choosing several? Long-press the first file.</string>
 
     <plurals name="file_count">
@@ -15,6 +15,12 @@
         <item quantity="other">%d files</item>
     </plurals>
     <string name="file_details">%1$s · %2$s</string>
+    <string name="file_details_with_pages">%1$s · %2$s · %3$s</string>
+    <plurals name="page_count">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
+    <string name="pdf_page_content_note">Removes document properties, not the text or images on the pages.</string>
     <plurals name="items_found">
         <item quantity="one">%d item found</item>
         <item quantity="other">%d items found</item>
@@ -263,7 +269,7 @@
     <string name="unsupported_signed">This document is digitally signed. Cleaning it would break the signature.</string>
     <string name="decode_check_skipped">This device can\'t decode the format, so the cleaned file wasn\'t test-decoded.</string>
     <string name="failure_unreadable">The file couldn\'t be read.</string>
-    <string name="failure_malformed">The file is damaged or isn\'t a valid image, video or audio file.</string>
+    <string name="failure_malformed">The file is damaged or isn\'t a valid image, video, audio or PDF file.</string>
     <string name="failure_metadata_remained">Some metadata couldn\'t be removed, so no cleaned copy was saved.</string>
     <string name="failure_invalid_output">The cleaned copy failed verification, so it wasn\'t saved.</string>
     <string name="failure_decode_failed">The cleaned copy didn\'t open, so it wasn\'t saved.</string>
