@@ -16,12 +16,15 @@ object CleanedFileName {
     /*
      * Other names for a format. An M4V is an MP4, but people expect it to stay an M4V, and a
      * camcorder's .MTS an .mts. Phone recorders write .m4a and .3ga files with video brands,
-     * and turning rec.m4a into rec_cleaned.mp4 would surprise people.
+     * and turning rec.m4a into rec_cleaned.mp4 would surprise people. Telegram and others
+     * save Opus voice notes as .ogg.
      */
     private val extensionAliases = mapOf(FileFormat.Mp4 to setOf("m4v", "m4a"),
                                          FileFormat.M4a to setOf("m4b"),
                                          FileFormat.ThreeGpp to setOf("3ga"),
                                          FileFormat.Mp3 to setOf("mp2"),
+                                         FileFormat.Ogg to setOf("oga"),
+                                         FileFormat.Opus to setOf("ogg", "oga"),
                                          FileFormat.MpegTs to setOf("m2ts", "mts", "m2t"))
 
     // endregion State

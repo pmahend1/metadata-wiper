@@ -22,6 +22,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.movie.IsoMediaHandler
 import com.prateekmahendrakar.metadatawiper.metadata.mpeg.MpegStreamHandler
 import com.prateekmahendrakar.metadatawiper.metadata.mpegaudio.MpegAudioHandler
 import com.prateekmahendrakar.metadatawiper.metadata.mpeg.TransportStreamHandler
+import com.prateekmahendrakar.metadatawiper.metadata.ogg.OggHandler
 import com.prateekmahendrakar.metadatawiper.metadata.png.PngHandler
 import com.prateekmahendrakar.metadatawiper.metadata.wav.WavHandler
 import com.prateekmahendrakar.metadatawiper.metadata.webp.WebPHandler
@@ -92,6 +93,8 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
                                                                             MpegAudioHandler(FileFormat.Mp3),
                                                                             MpegAudioHandler(FileFormat.Aac),
                                                                             FlacHandler(),
+                                                                            OggHandler(FileFormat.Ogg),
+                                                                            OggHandler(FileFormat.Opus),
                                                                             WavHandler(),
                                                                             AmrHandler(FileFormat.Amr),
                                                                             AmrHandler(FileFormat.AmrWb))))
