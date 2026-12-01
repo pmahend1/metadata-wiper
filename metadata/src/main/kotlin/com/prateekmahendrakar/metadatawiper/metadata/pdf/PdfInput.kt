@@ -3,6 +3,7 @@ package com.prateekmahendrakar.metadatawiper.metadata.pdf
 import com.prateekmahendrakar.metadatawiper.metadata.MalformedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.io.ChannelSlice
 import com.prateekmahendrakar.metadatawiper.metadata.io.FileSpan
+import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.channels.SeekableByteChannel
 
@@ -24,6 +25,7 @@ class PdfInput(private val channel: SeekableByteChannel) {
     companion object {
         const val WINDOW_SIZE = 64 * 1024
         private const val SCAN_CHUNK_SIZE = 1024 * 1024
+        private const val COPY_CHUNK_SIZE = 256 * 1024
     }
 
     // endregion State
@@ -54,6 +56,28 @@ class PdfInput(private val channel: SeekableByteChannel) {
             }
         }
         return buffer.array()
+    }
+
+    // Copies [span] in chunks straight from the channel, so a large image stream never sits in memory.
+    fun copyTo(output: OutputStream,
+               span: FileSpan) {
+        if (span.start < 0 || span.end > size || span.length < 0) {
+            throw MalformedFileException("Span $span runs past the end of the file ($size bytes)")
+        }
+        val buffer = ByteBuffer.allocate(minOf(span.length, COPY_CHUNK_SIZE.toLong()).toInt())
+        var position = span.start
+        while (position < span.end) {
+            buffer.clear()
+            buffer.limit(minOf(span.end - position, buffer.capacity().toLong()).toInt())
+            channel.position(position)
+            while (buffer.hasRemaining()) {
+                if (channel.read(buffer) <= 0) {
+                    throw MalformedFileException("The file ended early at ${position + buffer.position()}")
+                }
+            }
+            output.write(buffer.array(), 0, buffer.position())
+            position += buffer.position()
+        }
     }
 
     // A channel over [span] only, for handing an embedded file (a JPEG image) to another reader.

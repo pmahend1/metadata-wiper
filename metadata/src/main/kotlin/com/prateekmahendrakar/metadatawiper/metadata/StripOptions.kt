@@ -14,6 +14,7 @@ data class StripOptions(val keepColorProfile: Boolean = true,
             MetadataCategory.ColorProfile -> keepColorProfile
             MetadataCategory.Orientation -> keepOrientation
             MetadataCategory.MediaInfo -> keepMediaInfo
+            MetadataCategory.Attachment -> true
             else -> false
         }
     }

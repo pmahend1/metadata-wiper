@@ -74,6 +74,7 @@
     <string name="category_color_profile">Perfil de color</string>
     <string name="category_orientation">Orientación</string>
     <string name="category_media_info">Datos de canciones y películas</string>
+    <string name="category_attachment">Archivos adjuntos</string>
     <string name="reason_location">Dónde se hizo</string>
     <string name="reason_people">Nombres que pueden identificarte</string>
     <string name="reason_device">Puede vincular los archivos con tu teléfono</string>
@@ -219,6 +220,9 @@
     <string name="warning_unknown_tracks">Se dejaron sin cambios pistas de un tipo que esta app no reconoce (%s).</string>
     <string name="warning_fonts_kept">Se conservaron las fuentes adjuntas para los subtítulos, para que los subtítulos con estilo se sigan viendo. Se quitaron sus nombres de archivo.</string>
     <string name="warning_unknown_elements">Se dejaron sin cambios datos que esta app no reconoce (%s).</string>
+    <string name="warning_xfa_form_kept">Este PDF tiene un formulario XFA, que se conservó. Los formularios XFA pueden guardar cuándo se crearon y otros identificadores.</string>
+    <string name="warning_image_metadata_not_checked">Algunas imágenes de este PDF (%s) están en un formato que esta app no puede revisar, así que cualquier metadato que contengan se dejó sin cambios.</string>
+    <string name="warning_attachments_kept">Se conservaron los archivos adjuntos a este PDF, porque forman parte del documento. No se revisaron ni se quitaron los metadatos que contengan.</string>
     <string name="value_present">Presente</string>
     <string name="note_gps_hidden">Android oculta la posición exacta a esta app. Los datos de ubicación se eliminan igualmente.</string>
     <string name="note_linked_profile">Esta ruta contiene un nombre de usuario. Los colores de la imagen no dependen de ella.</string>
@@ -268,6 +272,7 @@
     <string name="unsupported_in_stream">Este formato de vídeo puede guardar la fecha y la ubicación de la grabación dentro de la secuencia de vídeo, y Metadata Wiper aún no puede eliminarlas.</string>
     <string name="unsupported_encrypted">Este archivo está cifrado, así que no se puede limpiar.</string>
     <string name="unsupported_external_references">Este archivo depende de otros archivos, así que no se puede limpiar por sí solo.</string>
+    <string name="unsupported_signed">Este documento tiene una firma digital. Limpiarlo invalidaría la firma.</string>
     <string name="decode_check_skipped">Este dispositivo no puede decodificar el formato, así que no se ha comprobado que el archivo limpio se abra correctamente.</string>
     <string name="failure_unreadable">No se pudo leer el archivo.</string>
     <string name="failure_malformed">El archivo está dañado o no es una imagen, un vídeo o un audio válidos.</string>

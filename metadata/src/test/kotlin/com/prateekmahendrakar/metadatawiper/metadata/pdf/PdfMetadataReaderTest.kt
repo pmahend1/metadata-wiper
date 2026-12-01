@@ -4,7 +4,6 @@ import com.prateekmahendrakar.metadatawiper.metadata.HandlerHarness
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataItem
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataLabel
-import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedReason
 import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
@@ -17,7 +16,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.ByteArrayOutputStream
 
 class PdfMetadataReaderTest {
 
@@ -106,8 +104,8 @@ class PdfMetadataReaderTest {
         builder.addStream("/Type /EmbeddedFile", latin1("a,b\n1,2\n"), number = 22)
         builder.set(23, "<< /Type /Annot /Subtype /FileAttachment /Rect [0 0 10 10] /FS << /Type /Filespec /F (data.csv) /EF << /F 22 0 R >> >> >>")
         val items = inspect(builder.build(root))
-        harness.assertHas(items, MetadataCategory.EmbeddedMedia, MetadataLabel.ATTACHED_FILE, "notes.txt")
-        harness.assertHas(items, MetadataCategory.EmbeddedMedia, MetadataLabel.ATTACHED_FILE, "data.csv")
+        harness.assertHas(items, MetadataCategory.Attachment, MetadataLabel.ATTACHED_FILE, "notes.txt")
+        harness.assertHas(items, MetadataCategory.Attachment, MetadataLabel.ATTACHED_FILE, "data.csv")
         assertEquals(listOf(11L, 8L), items.filter { it.label == MetadataLabel.ATTACHED_FILE }.map { it.byteSize })
     }
 
@@ -154,6 +152,46 @@ class PdfMetadataReaderTest {
     }
 
     @Test
+    fun listsAnAttachmentsDates() {
+        val builder = PdfSamples.document(catalogEntries = "/Names << /EmbeddedFiles << /Names [(notes.txt) 21 0 R] >> >>")
+        builder.addStream("/Type /EmbeddedFile /Params << /Size 4 /CreationDate (D:20260901080000Z) /ModDate (D:20260902090000Z) >>",
+                          latin1("note"),
+                          number = 20)
+        builder.set(21, "<< /Type /Filespec /F (notes.txt) /EF << /F 20 0 R >> >>")
+        val items = inspect(builder.build(root))
+        harness.assertHas(items, MetadataCategory.DateTime, MetadataLabel.CREATION_TIME, "2026-09-01T08:00:00Z")
+        harness.assertHas(items, MetadataCategory.DateTime, MetadataLabel.MODIFICATION_TIME, "2026-09-02T09:00:00Z")
+    }
+
+    @Test
+    fun refusesSignedDocuments() {
+        val flagged = PdfSamples.document(catalogEntries = "/AcroForm << /Fields [] /SigFlags 3 >>").build(root)
+        val signedField = PdfSamples.document(catalogEntries = "/AcroForm << /Fields [20 0 R] >>")
+        signedField.set(20, "<< /FT /Sig /T (Signature1) /V 21 0 R >>")
+        signedField.set(21, "<< /Type /Sig /Name (Alice Signer) /M (D:20260912) /ByteRange [0 1 2 3] /Contents <00> >>")
+        for (bytes in listOf(flagged, signedField.build(root))) {
+            val exception = assertThrows(UnsupportedFileException::class.java) { inspect(bytes) }
+            assertEquals(UnsupportedReason.Signed, exception.reason)
+        }
+    }
+
+    // An empty signature field, waiting to be signed, signs nothing.
+    @Test
+    fun readsAnUnsignedSignatureField() {
+        val builder = PdfSamples.document(catalogEntries = "/AcroForm << /Fields [20 0 R] /SigFlags 0 >>")
+        builder.set(20, "<< /FT /Sig /T (Signature1) >>")
+        assertEquals(emptyList<MetadataItem>(), inspect(builder.build(root)))
+    }
+
+    // A packet holding only the PDF/A claim is what a cleaned PDF/A keeps, so it isn't metadata.
+    @Test
+    fun ignoresXmpWithOnlyThePdfaClaim() {
+        val builder = PdfSamples.document(catalogEntries = "/Metadata 20 0 R")
+        builder.addStream("/Type /Metadata /Subtype /XML", PdfaIdentification("2", "B", null).toXmp(), number = 20)
+        assertEquals(emptyList<MetadataItem>(), inspect(builder.build(root)))
+    }
+
+    @Test
     fun listsDataAfterTheEnd() {
         val items = inspect(PdfSamples.document().build(root) + latin1("appended"))
         assertEquals(listOf(MetadataItem(MetadataCategory.EmbeddedMedia, MetadataLabel.END_OF_FILE_DATA, byteSize = 9)), items)
@@ -176,14 +214,6 @@ class PdfMetadataReaderTest {
         builder.set(PdfSamples.PAGES, "<< /Type /Pages /Kids [$pages 20 0 R] /Count 99 >>")
         builder.set(20, "<< /Type /Pages /Kids [${PdfSamples.PAGES} 0 R] /Count 1 >>")
         assertEquals(3, handler.inspectDocument(ByteArrayChannel(builder.build(root))).pageCount)
-    }
-
-    @Test
-    fun stripIsNotAvailableYet() {
-        val exception = assertThrows(UnsupportedFileException::class.java) {
-            handler.strip(ByteArrayChannel(PdfSamples.document().build(root)), ByteArrayOutputStream(), StripOptions())
-        }
-        assertEquals(UnsupportedReason.NotYetSupported, exception.reason)
     }
 
     // Every document these tests build must also open in an independent parser with the same pages.

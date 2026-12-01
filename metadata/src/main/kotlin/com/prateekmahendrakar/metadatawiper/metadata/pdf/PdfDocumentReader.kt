@@ -44,7 +44,8 @@ class PdfDocumentReader(private val channel: SeekableByteChannel) {
         val markers = endOfFileMarkers()
 
         val fromXref = readCrossReference(headerOffset)
-        val crossReference = fromXref ?: PdfReconstructor(input).reconstruct()
+        var startXref = fromXref?.offset
+        val crossReference = fromXref?.crossReference ?: PdfReconstructor(input).reconstruct()
         refuseIfEncrypted(crossReference.trailer)
         var resolver = PdfObjectResolver(input, crossReference.entries, headerOffset)
         var trailer = crossReference.trailer
@@ -60,12 +61,13 @@ class PdfDocumentReader(private val channel: SeekableByteChannel) {
             resolver = PdfObjectResolver(input, rebuilt.entries, headerOffset)
             trailer = rebuilt.trailer
             reconstructed = true
+            startXref = null
             if (hasCatalog(resolver, trailer) == false) {
                 throw MalformedFileException("/Root doesn't lead to a document catalog")
             }
         }
 
-        val revisions = revisionCount(fromXref?.sectionCount ?: 0, countedMarkers(markers), isLinearized(headerOffset))
+        val revisions = revisionCount(fromXref?.crossReference?.sectionCount ?: 0, countedMarkers(markers), isLinearized(headerOffset))
         return PdfDocument(input,
                            version,
                            headerOffset,
@@ -73,7 +75,8 @@ class PdfDocumentReader(private val channel: SeekableByteChannel) {
                            resolver,
                            revisions,
                            reconstructed,
-                           trailingData(markers.lastOrNull()))
+                           trailingData(markers.lastOrNull()),
+                           startXref)
     }
 
     private fun readVersion(headerOffset: Long): String {
@@ -82,12 +85,12 @@ class PdfDocumentReader(private val channel: SeekableByteChannel) {
     }
 
     // Null when there's no usable chain, so the caller reconstructs. A refusal (unsupported filter) isn't a damaged chain.
-    private fun readCrossReference(headerOffset: Long): PdfCrossReference? {
+    private fun readCrossReference(headerOffset: Long): LocatedCrossReference? {
         val startXref = findStartXref() ?: return null
         val candidates = if (headerOffset > 0) listOf(startXref, startXref + headerOffset) else listOf(startXref)
         for (offset in candidates) {
             try {
-                return PdfCrossReferenceReader(input).read(offset)
+                return LocatedCrossReference(PdfCrossReferenceReader(input).read(offset), offset)
             } catch (_: MalformedFileException) {
                 continue
             }

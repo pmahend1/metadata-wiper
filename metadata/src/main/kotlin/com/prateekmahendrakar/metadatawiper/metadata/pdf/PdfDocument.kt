@@ -5,7 +5,8 @@ import com.prateekmahendrakar.metadatawiper.metadata.io.FileSpan
 /*
  * A parsed PDF: the merged trailer and a resolver for everything it reaches. [revisionCount]
  * is how many times the file was saved (incremental updates leave earlier versions behind);
- * [trailingData] is anything after the last `%%EOF` that isn't white space.
+ * [trailingData] is anything after the last `%%EOF` that isn't white space. [startXref] is
+ * where the newest cross-reference section starts, or null when it had to be rebuilt.
  */
 class PdfDocument(val input: PdfInput,
                   val version: String,
@@ -14,7 +15,8 @@ class PdfDocument(val input: PdfInput,
                   val resolver: PdfObjectResolver,
                   val revisionCount: Int,
                   private val xrefReconstructed: Boolean,
-                  val trailingData: FileSpan?) {
+                  val trailingData: FileSpan?,
+                  val startXref: Long?) {
 
     // region State
 

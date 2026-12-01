@@ -11,7 +11,10 @@ class HandlerHarness(private val handler: FormatHandler) {
 
     // region State
 
-    private val keptCategories = setOf(MetadataCategory.ColorProfile, MetadataCategory.Orientation, MetadataCategory.MediaInfo)
+    private val keptCategories = setOf(MetadataCategory.ColorProfile,
+                                       MetadataCategory.Orientation,
+                                       MetadataCategory.MediaInfo,
+                                       MetadataCategory.Attachment)
 
     // endregion State
 

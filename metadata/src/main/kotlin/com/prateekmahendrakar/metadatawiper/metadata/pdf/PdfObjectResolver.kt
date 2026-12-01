@@ -26,6 +26,9 @@ class PdfObjectResolver(private val input: PdfInput,
     val objectNumbers: Set<Int>
         get() = entries.keys
 
+    // Whether the file stores objects inside object streams, which a rewrite then does too.
+    val hasCompressedObjects: Boolean by lazy { entries.values.any { it is PdfCompressedEntry } }
+
     private companion object {
         const val OBJECT_CACHE_SIZE = 1024
         const val OBJECT_STREAM_CACHE_SIZE = 4

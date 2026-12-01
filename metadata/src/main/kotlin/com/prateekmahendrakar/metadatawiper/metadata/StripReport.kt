@@ -14,12 +14,7 @@ data class StripReport(val removed: List<MetadataItem>,
                options: StripOptions,
                orientationWritten: Boolean): StripReport {
             val (kept, removed) = items.partition {
-                when (it.category) {
-                    MetadataCategory.ColorProfile -> options.keepColorProfile
-                    MetadataCategory.Orientation -> orientationWritten
-                    MetadataCategory.MediaInfo -> options.keepMediaInfo
-                    else -> false
-                }
+                if (it.category == MetadataCategory.Orientation) orientationWritten else options.keeps(it)
             }
             return StripReport(removed, kept, warnings)
         }
