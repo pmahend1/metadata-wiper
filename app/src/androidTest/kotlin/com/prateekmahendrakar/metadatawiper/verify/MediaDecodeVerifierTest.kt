@@ -11,6 +11,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.flac.FlacHandler
 import com.prateekmahendrakar.metadatawiper.metadata.matroska.MatroskaHandler
 import com.prateekmahendrakar.metadatawiper.metadata.movie.IsoMediaHandler
 import com.prateekmahendrakar.metadatawiper.metadata.mpegaudio.MpegAudioHandler
+import com.prateekmahendrakar.metadatawiper.metadata.ogg.OggHandler
 import com.prateekmahendrakar.metadatawiper.metadata.wav.WavHandler
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -50,6 +51,8 @@ class MediaDecodeVerifierTest {
             assertEquals(DecodeCheck.Passed, verifyStripped("m4a-recorder.m4a", IsoMediaHandler(FileFormat.M4a), options))
             assertEquals(DecodeCheck.Passed, verifyStripped("m4a-isom.m4a", IsoMediaHandler(FileFormat.Mp4), options))
             assertEquals(DecodeCheck.Passed, verifyStripped("flac-tags.flac", FlacHandler(), options))
+            assertEquals(DecodeCheck.Passed, verifyStripped("ogg-vorbis.ogg", OggHandler(FileFormat.Ogg), options))
+            assertEquals(DecodeCheck.Passed, verifyStripped("opus-voice.opus", OggHandler(FileFormat.Opus), options))
             assertEquals(DecodeCheck.Passed, verifyStripped("wav-bwf.wav", WavHandler(), options))
         }
     }

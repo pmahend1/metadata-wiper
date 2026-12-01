@@ -24,6 +24,10 @@ class CleanedFileNameTest {
         assertEquals("book_cleaned.m4b", CleanedFileName.of("book.M4B", FileFormat.M4a))
         assertEquals("call_cleaned.3ga", CleanedFileName.of("call.3ga", FileFormat.ThreeGpp))
         assertEquals("old_cleaned.mp2", CleanedFileName.of("old.mp2", FileFormat.Mp3))
+        assertEquals("song_cleaned.oga", CleanedFileName.of("song.oga", FileFormat.Ogg))
+        assertEquals("voice_cleaned.ogg", CleanedFileName.of("voice.ogg", FileFormat.Opus))
+        assertEquals("note_cleaned.opus", CleanedFileName.of("note.opus", FileFormat.Opus))
+        assertEquals("song_cleaned.ogg", CleanedFileName.of("song.opus", FileFormat.Ogg))
         assertEquals("song_cleaned.mp3", CleanedFileName.of("song.wav", FileFormat.Mp3))
         assertEquals("song_cleaned.m4a", CleanedFileName.of("song.mp4", FileFormat.M4a))
     }

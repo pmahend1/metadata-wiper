@@ -22,22 +22,22 @@ object VorbisCommentReader {
 
     fun read(body: ByteArray): VorbisComment {
         val buffer = ByteBuffer.wrap(body).order(ByteOrder.LITTLE_ENDIAN)
-        val vendor = readEntry(buffer) ?: return VorbisComment("", emptyList(), isDamaged = true)
+        val vendor = readEntry(buffer) ?: return VorbisComment("", emptyList(), isDamaged = true, length = buffer.position())
         if (buffer.remaining() < LENGTH_SIZE) {
-            return VorbisComment(text(vendor), emptyList(), isDamaged = true)
+            return VorbisComment(text(vendor), emptyList(), isDamaged = true, length = buffer.position())
         }
         val count = buffer.int.toLong() and 0xFFFFFFFFL
         val fields = mutableListOf<VorbisCommentField>()
         while (fields.size < count) {
-            val entry = readEntry(buffer) ?: return VorbisComment(text(vendor), fields, isDamaged = true)
+            val entry = readEntry(buffer) ?: return VorbisComment(text(vendor), fields, isDamaged = true, length = buffer.position())
             val separator = entry.indexOf(SEPARATOR)
             if (separator == -1) {
-                return VorbisComment(text(vendor), fields, isDamaged = true)
+                return VorbisComment(text(vendor), fields, isDamaged = true, length = buffer.position())
             }
             val name = String(entry, 0, separator, Charsets.US_ASCII).uppercase()
             fields += VorbisCommentField(name, text(entry.copyOfRange(separator + 1, entry.size)), entry)
         }
-        return VorbisComment(text(vendor), fields, isDamaged = false)
+        return VorbisComment(text(vendor), fields, isDamaged = false, length = buffer.position())
     }
 
     // The bytes of the comment [vendor] and [entries] make, as read expects them.
