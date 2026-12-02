@@ -39,6 +39,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.prateekmahendrakar.metadatawiper.R
 import com.prateekmahendrakar.metadatawiper.ui.theme.MetaDataWiperTheme
+import com.prateekmahendrakar.metadatawiper.utils.Constants
 import com.prateekmahendrakar.metadatawiper.wipe.LoadingProgress
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -96,7 +97,7 @@ fun HomeScreen(isBusy: Boolean,
                          style = MaterialTheme.typography.bodyLarge,
                          color = MaterialTheme.colorScheme.onSurfaceVariant,
                          textAlign = TextAlign.Center)
-                    Button(onClick = { openFilesLauncher.launch(arrayOf("image/*", "video/*", "audio/*")) },
+                    Button(onClick = { openFilesLauncher.launch(Constants.PICKABLE_MIME_TYPES) },
                            enabled = isBusy == false,
                            modifier = Modifier
                                .padding(top = 16.dp)

@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.prateekmahendrakar.metadatawiper.R
+import com.prateekmahendrakar.metadatawiper.metadata.MediaKind
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.wipe.MetadataGroup
 import com.prateekmahendrakar.metadatawiper.wipe.MetadataRow
@@ -51,11 +52,14 @@ fun MetadataDetails(file: SelectedFile,
         return
     }
     val sections = remember(file, options) { MetadataSections.of(file.metadataGroups, options) }
-    if (sections.isEmpty) {
-        Text(stringResource(id = R.string.no_metadata_found), modifier = modifier.padding(vertical = 16.dp))
-        return
-    }
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (file.format.kind == MediaKind.Document) {
+            DocumentNote()
+        }
+        if (sections.isEmpty) {
+            Text(stringResource(id = R.string.no_metadata_found), modifier = Modifier.padding(vertical = 16.dp))
+            return@Column
+        }
         sections.cards.forEach { GroupCard(it) }
         if (sections.more.isNotEmpty()) {
             MoreCard(sections.more)
@@ -68,6 +72,20 @@ fun MetadataDetails(file: SelectedFile,
                 Rows(sections.kept)
             }
         }
+    }
+}
+
+// People expect "clean" to mean the pages too, so say up front that what's on them stays.
+@Composable
+private fun DocumentNote() {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Icon(painter = painterResource(id = R.drawable.info_24px),
+             contentDescription = null,
+             tint = MaterialTheme.colorScheme.onSurfaceVariant,
+             modifier = Modifier.size(16.dp))
+        Text(text = stringResource(id = R.string.pdf_page_content_note),
+             style = MaterialTheme.typography.bodySmall,
+             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

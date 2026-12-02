@@ -10,10 +10,12 @@ import com.prateekmahendrakar.metadatawiper.metadata.FormatHandlerRegistry
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedReason
 import com.prateekmahendrakar.metadatawiper.metadata.movie.IsoMediaHandler
+import com.prateekmahendrakar.metadatawiper.metadata.pdf.PdfHandler
 import com.prateekmahendrakar.metadatawiper.storage.DocumentStore
 import com.prateekmahendrakar.metadatawiper.storage.TempFileStore
 import com.prateekmahendrakar.metadatawiper.verify.DecodeVerifier
 import com.prateekmahendrakar.metadatawiper.verify.MediaDecodeVerifier
+import com.prateekmahendrakar.metadatawiper.verify.PdfVerifier
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -66,6 +68,19 @@ class WipeFilesUseCaseTest {
     }
 
     @Test
+    fun cleansAPdfAndRendersIt() {
+        val file = selected("pdf-info-revised.pdf")
+        val output = File(workDirectory, "clean.pdf")
+        val result = wipe(useCase(), file, LocalFileDestination(output), WipeMonitor())
+
+        assertEquals(2, file.pageCount)
+        assertTrue("$result", result is CleanedResult)
+        assertEquals(false, (result as CleanedResult).decodeCheckSkipped)
+        assertTrue(output.length() > 0)
+        assertTrue(tempFiles.isEmpty())
+    }
+
+    @Test
     fun cancellingMidStripLeavesNoFiles() {
         // The first check is the one before the strip starts, so the second is the stream's first write.
         var checks = 0
@@ -93,7 +108,7 @@ class WipeFilesUseCaseTest {
         val output = File(workDirectory, "clean.mp4")
         val result = wipe(useCase(freeSpace = 1L), file, LocalFileDestination(output), WipeMonitor())
 
-        assertEquals(FailedResult(WipeFailure.InsufficientSpace, WipeSpace.neededFor(file.byteSize)), result)
+        assertEquals(FailedResult(WipeFailure.InsufficientSpace, WipeSpace.neededFor(file.format.kind, file.byteSize)), result)
         assertFalse(output.exists())
         assertTrue(tempFiles.isEmpty())
     }
@@ -175,7 +190,8 @@ class WipeFilesUseCaseTest {
                                 TempFileStore(tempDirectory, measureFreeSpace = { freeSpace }),
                                 DecodeVerifier(),
                                 MediaDecodeVerifier(),
-                                FormatHandlerRegistry(listOf(IsoMediaHandler(FileFormat.Mp4))))
+                                PdfVerifier(),
+                                FormatHandlerRegistry(listOf(IsoMediaHandler(FileFormat.Mp4), PdfHandler())))
     }
 
     private fun wipe(useCase: WipeFilesUseCase,

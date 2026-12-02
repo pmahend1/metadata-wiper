@@ -13,7 +13,7 @@ import java.nio.channels.SeekableByteChannel
 /*
  * Cleans PDFs by rewriting them in full (plans §3): only what the catalog reaches is written,
  * minus the metadata keys, so earlier revisions and /Info go too. Encrypted and signed files
- * are refused. The app registers it in milestone 9, with PdfVerifier.
+ * are refused.
  */
 class PdfHandler : FormatHandler {
 
@@ -25,7 +25,10 @@ class PdfHandler : FormatHandler {
 
     // region Methods
 
-    override fun inspect(input: SeekableByteChannel): InspectionResult = InspectionResult(format, inspectDocument(input).items)
+    override fun inspect(input: SeekableByteChannel): InspectionResult {
+        val inspection = inspectDocument(input)
+        return InspectionResult(format, inspection.items, pageCount = inspection.pageCount)
+    }
 
     fun inspectDocument(input: SeekableByteChannel): PdfInspection = PdfMetadataReader(PdfDocumentReader(input).read()).read()
 

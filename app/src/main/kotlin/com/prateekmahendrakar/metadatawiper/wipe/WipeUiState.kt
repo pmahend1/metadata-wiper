@@ -21,7 +21,7 @@ data class WipeUiState(val files: List<SelectedFile> = emptyList(),
         get() = files.count { it.canBeCleaned == false }
 
     val spaceToShare: Long
-        get() = WipeSpace.neededToShare(files.filter { it.canBeCleaned }.map { it.byteSize })
+        get() = WipeSpace.neededToShare(files.filter { it.canBeCleaned }.map { it.maxOutputSize })
 
     val summary: WipeSummary
         get() = WipeSummary.of(results.map { it.result })
@@ -40,7 +40,7 @@ data class WipeUiState(val files: List<SelectedFile> = emptyList(),
                   options: StripOptions): Int = files.count { action.writes(it.canBeCleaned, it.hasRemovableMetadata(options)) }
 
     fun spaceToSave(options: StripOptions): Long {
-        return WipeSpace.neededToSave(files.filter { it.hasRemovableMetadata(options) }.map { it.byteSize })
+        return WipeSpace.neededToSave(files.filter { it.hasRemovableMetadata(options) }.map { it.maxOutputSize })
     }
 
     // endregion Methods
