@@ -65,12 +65,10 @@ fun MetadataDetails(file: SelectedFile,
             MoreCard(sections.more)
         }
         if (sections.kept.isNotEmpty()) {
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                CardHeader(icon = R.drawable.check_24px,
-                           title = stringResource(id = R.string.kept_title),
-                           reason = stringResource(id = R.string.kept_reason))
-                Rows(sections.kept)
-            }
+            KeptCard(stringResource(id = R.string.kept_reason), sections.kept)
+        }
+        if (sections.attached.isNotEmpty()) {
+            KeptCard(stringResource(id = R.string.kept_attachments_reason), sections.attached)
         }
     }
 }
@@ -86,6 +84,17 @@ private fun DocumentNote() {
         Text(text = stringResource(id = R.string.pdf_page_content_note),
              style = MaterialTheme.typography.bodySmall,
              color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun KeptCard(reason: String,
+                     rows: List<MetadataRow>) {
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        CardHeader(icon = R.drawable.check_24px,
+                   title = stringResource(id = R.string.kept_title),
+                   reason = reason)
+        Rows(rows)
     }
 }
 

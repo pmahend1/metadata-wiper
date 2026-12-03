@@ -1,0 +1,5 @@
+• Limpia audio: MP3, AAC, M4A, FLAC, WAV, Ogg Vorbis, Opus y AMR, incluidas las notas de voz.
+• Limpia PDF: autor, título, fechas, miniaturas, autores de comentarios y GPS de las fotos, también de versiones anteriores guardadas en el archivo.
+• Nuevo ajuste "Conservar datos de canciones y películas": título, artista, álbum y portada. Los datos del comprador se eliminan siempre.
+• Los PDF muestran su primera página.
+• Los PDF firmados o cifrados se omiten, con el motivo.

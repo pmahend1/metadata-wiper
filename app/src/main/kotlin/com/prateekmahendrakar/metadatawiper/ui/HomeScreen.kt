@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -97,14 +96,17 @@ fun HomeScreen(isBusy: Boolean,
                          style = MaterialTheme.typography.bodyLarge,
                          color = MaterialTheme.colorScheme.onSurfaceVariant,
                          textAlign = TextAlign.Center)
+                    SupportedTypes()
                     Button(onClick = { openFilesLauncher.launch(Constants.PICKABLE_MIME_TYPES) },
                            enabled = isBusy == false,
                            modifier = Modifier
                                .padding(top = 16.dp)
-                               .height(56.dp)) {
+                               .heightIn(min = 56.dp)) {
                         Icon(painter = painterResource(id = R.drawable.image_24px), contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(10.dp))
-                        Text(text = stringResource(id = R.string.choose_files), style = MaterialTheme.typography.titleMedium)
+                        Text(text = stringResource(id = R.string.choose_files),
+                             style = MaterialTheme.typography.titleMedium,
+                             textAlign = TextAlign.Center)
                     }
                     if (loading != null) {
                         LoadingCard(loading, isCancelling, onCancelLoading)
@@ -116,6 +118,26 @@ fun HomeScreen(isBusy: Boolean,
                          color = MaterialTheme.colorScheme.onSurfaceVariant,
                          textAlign = TextAlign.Center)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SupportedTypes() {
+    val types = listOf(R.drawable.image_24px to R.string.home_type_photos,
+                       R.drawable.movie_24px to R.string.home_type_videos,
+                       R.drawable.music_note_24px to R.string.home_type_audio,
+                       R.drawable.description_24px to R.string.home_type_pdfs)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        for ((icon, label) in types) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(painter = painterResource(id = icon),
+                     contentDescription = null,
+                     tint = MaterialTheme.colorScheme.primary,
+                     modifier = Modifier.size(22.dp))
+                Spacer(modifier = Modifier.width(14.dp))
+                Text(text = stringResource(id = label), style = MaterialTheme.typography.bodyLarge)
             }
         }
     }

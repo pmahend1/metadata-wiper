@@ -1,1 +1,1 @@
-See and remove location, device and date details from photos and videos
+Remove location, device and date details from photos, videos, audio and PDFs

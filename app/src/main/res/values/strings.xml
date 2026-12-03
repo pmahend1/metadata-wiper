@@ -6,8 +6,12 @@
     <string name="selected_file">Selected file</string>
 
     <string name="home_headline">Remove hidden details before you share</string>
-    <string name="home_body">Photos, videos, audio and PDFs can record where and when they were made, who made them, and which phone or app was used. See those details, then remove them.</string>
-    <string name="choose_files">Choose photos, videos, audio or PDFs</string>
+    <string name="home_body">Your files can record where and when they were made, who made them, and which phone or app was used. See those details, then remove them.</string>
+    <string name="home_type_photos">Photos</string>
+    <string name="home_type_videos">Videos</string>
+    <string name="home_type_audio">Audio</string>
+    <string name="home_type_pdfs">PDFs</string>
+    <string name="choose_files">Choose files</string>
     <string name="choose_several_hint">Choosing several? Long-press the first file.</string>
 
     <plurals name="file_count">
@@ -88,6 +92,7 @@
     </plurals>
     <string name="kept_title">Kept</string>
     <string name="kept_reason">Kept because of your settings. Change this in Settings.</string>
+    <string name="kept_attachments_reason">Attached files stay, because they\'re part of the document. Metadata inside them isn\'t checked.</string>
 
     <string name="label_gps">GPS position</string>
     <string name="label_make">Make</string>

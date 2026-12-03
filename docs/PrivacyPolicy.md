@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last Updated:** November 27, 2026
+**Last Updated:** December 1, 2026
 
 Thank you for using Metadata Wiper (the "App"). This privacy policy outlines how data is handled within the application. Your privacy is our top priority.
 
@@ -12,19 +12,19 @@ This includes:
 
 - **Personal Information:** We do not ask for or collect any personal information such as your name, email address, location, or contacts.
 - **Usage Analytics:** The App does not contain any third-party analytics, crash reporting, advertising or tracking tools. We do not monitor how you use the app.
-- **Image, Video or File Data:** Your images, videos and their metadata are processed locally on your device and are never sent to any external server.
+- **Image, Video, Audio or Document Data:** Your images, videos, audio, PDFs and their metadata are processed locally on your device and are never sent to any external server.
 
 The App works entirely offline. It does not have the internet permission, so it has no way to send anything off your device.
 
 ## 2. How the App Works
 
-The function of Metadata Wiper is to remove metadata, such as location, device details and dates, from images and videos you select. It supports JPEG, PNG, WebP, HEIC/HEIF, AVIF, GIF and BMP images, and MP4, MOV, 3GP, M4V, MKV, WebM, AVI and MPEG-TS videos. The process is entirely offline:
+The function of Metadata Wiper is to remove metadata, such as location, device details and dates, from images, videos, audio and PDFs you select. It supports JPEG, PNG, WebP, HEIC/HEIF, AVIF, GIF and BMP images, MP4, MOV, 3GP, M4V, MKV, WebM, AVI and MPEG-TS videos, MP3, AAC, M4A, FLAC, WAV, Ogg Vorbis, Opus and AMR audio, and PDF documents. The process is entirely offline:
 
-1. **File Selection:** You choose images and videos in one of two ways, and the App only gains temporary, user-consented access to the specific files you choose:
+1. **File Selection:** You choose files in one of two ways, and the App only gains temporary, user-consented access to the specific files you choose:
     - **The system file picker:** The App uses the standard Android Storage Access Framework for you to select one or more files.
-    - **Sharing to the App:** You can share images and videos to the App from your gallery or another app. Android gives the App access to just the files you shared.
-2. **Local Processing:** All metadata reading and removal happens entirely and exclusively on your device. While a file is being cleaned, the App keeps a temporary copy in its private storage, which other apps can't access. That copy is deleted as soon as the file is done, including when cleaning fails or you cancel it. Because videos can be large, the App checks that there is enough free space before it starts. Video previews in the App are made on your device by Android's own media tools.
-3. **What Is Kept:** By default the App keeps the color profile and orientation, so images still look right. They rarely identify anyone. You can choose to remove them too in the App's Privacy settings. For videos, the App keeps what is needed to play them correctly, such as rotation and HDR information. It also keeps subtitle tracks and chapter titles, and tells you when it does.
+    - **Sharing to the App:** You can share images, videos, audio and PDFs to the App from your gallery or another app. Android gives the App access to just the files you shared.
+2. **Local Processing:** All metadata reading and removal happens entirely and exclusively on your device. While a file is being cleaned, the App keeps a temporary copy in its private storage, which other apps can't access. That copy is deleted as soon as the file is done, including when cleaning fails or you cancel it. Because videos and PDFs can be large, the App checks that there is enough free space before it starts. Video previews in the App are made on your device by Android's own media tools. PDF page previews are drawn on your device by Android's own PDF renderer.
+3. **What Is Kept:** By default the App keeps the color profile and orientation, so images still look right. They rarely identify anyone. You can choose to remove them too in the App's Privacy settings. For videos, the App keeps what is needed to play them correctly, such as rotation and HDR information. It also keeps subtitle tracks and chapter titles, and tells you when it does. For songs and movies, the App keeps the title, artist, album, track number, genre and cover art by default, so they still show what they are. You can turn this off in the Privacy settings. Owner and buyer details are always removed. For PDFs, the App removes the document's properties but doesn't change the text or images on its pages. It keeps files attached to a PDF, because they're part of the document, and tells you when it does.
 4. **Saving or Sharing the Cleaned File:** After processing, you choose what happens to the cleaned files:
     - **Clean & save:** The App asks you to choose a location on your device to save the cleaned file(s). You have full control over where the files are saved.
     - **Clean & replace:** If you enable overwriting in the settings, the App replaces the original files with the cleaned versions. It only replaces a file once the cleaned copy has been checked.
@@ -46,7 +46,7 @@ The App uses the following open-source libraries, which have been reviewed to en
 
 - **AndroidX Libraries (Jetpack):** Used for core application functionality (`androidx.core.ktx`, `androidx.lifecycle.runtime.ktx`, `androidx.activity.compose`, `androidx.material3`, `androidx.core.splashscreen`).
 - **Jetpack Compose:** Used for building the app's user interface (`androidx.ui`, `androidx.ui.graphics`, etc.).
-- **Coil (coil-compose, coil-video):** Used for efficiently loading and displaying the images you select, and a preview frame of the videos you select, *locally* on your device's screen.
+- **Coil (coil-compose, coil-video):** Used for efficiently loading and displaying the images you select, a preview frame of the videos you select and the first page of the PDFs you select, *locally* on your device's screen.
 - **ExifInterface (androidx.exifinterface):** Used for reading camera details, such as exposure and lens settings, to show them to you. Metadata removal is done by the App's own code.
 
 None of these libraries are used to collect or transmit personal user data from the App.

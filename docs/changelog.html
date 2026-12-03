@@ -20,6 +20,26 @@
             <h1>Changelog</h1>
             <p>All notable changes to this project will be documented in this file.</p>
 
+            <h2>[2.2.0] - 01-Dec-2026</h2>
+            <h3>New</h3>
+            <ul>
+                <li><strong>Audio</strong>: Cleans MP3, AAC, M4A, FLAC, WAV (including RF64 and BW64), Ogg Vorbis, Opus and AMR audio, such as voice notes, recordings and music.</li>
+                <li><strong>PDFs</strong>: Removes the author, title, the app that made the PDF, dates, XMP metadata, page thumbnails, comment authors and document IDs. Photo metadata such as GPS is removed from images on the pages too.</li>
+                <li><strong>Earlier Versions Too</strong>: A PDF saved several times keeps its earlier versions inside the file. They're removed as well, so an old author name can't survive.</li>
+                <li><strong>Keep Song and Movie Info</strong>: A new Privacy setting, on by default, keeps the title, artist, album, track number, genre and cover art, so songs and movies still show what they are. Dates, comments, encoder, and owner and buyer details are always removed, and kept cover art is cleaned too. It applies to audio and to MP4, MOV, M4V, MKV, WebM and AVI videos.</li>
+                <li><strong>PDF Previews</strong>: PDFs show their first page and page count, made on your device.</li>
+                <li><strong>No Re-encoding</strong>: Audio isn't re-encoded and the text and images on PDF pages aren't changed.</li>
+            </ul>
+
+            <h3>Improvements</h3>
+            <ul>
+                <li><strong>Clear Reasons</strong>: Encrypted PDFs, digitally signed PDFs (cleaning would break the signature) and audio the app can't clean yet, such as multichannel AMR or an Ogg file with video, are shown as unsupported with the reason.</li>
+                <li><strong>Honest Results</strong>: Files attached to a PDF are kept, because they're part of the document, and the results say their contents weren't checked. PDFs also say that cleaning removes document properties, not what's on the pages.</li>
+                <li><strong>Safer Cleaning</strong>: Each cleaned audio file and PDF is checked to make sure it still opens before it's saved.</li>
+                <li><strong>Clearer Home Screen</strong>: The home screen lists the kinds of files the app cleans: photos, videos, audio and PDFs.</li>
+                <li><strong>Older Android Versions</strong>: Cleaning some MKV and WebM videos no longer fails on Android 8 to 12.</li>
+            </ul>
+
             <h2>[2.1.1] - 29-Nov-2026</h2>
             <h3>Improvements</h3>
             <ul>

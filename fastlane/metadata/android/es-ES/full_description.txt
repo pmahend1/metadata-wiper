@@ -1,4 +1,4 @@
-Las fotos y los vídeos pueden registrar más de lo que ves. Una foto o un clip que compartes puede revelar dónde y cuándo se tomó, con qué teléfono o cámara, y a veces un nombre o una miniatura de lo que recortaste. Los vídeos de cámaras de acción y drones pueden incluso llevar la ruta GPS de toda la grabación. Metadata Wiper te muestra esos datos y los elimina, para que compartas solo la imagen.
+Las fotos, los vídeos, el audio y los PDF pueden registrar más de lo que ves. Una foto o un clip que compartes puede revelar dónde y cuándo se tomó, con qué teléfono o cámara, y a veces un nombre o una miniatura de lo que recortaste. Los vídeos de cámaras de acción y drones pueden incluso llevar la ruta GPS de toda la grabación, y un PDF puede nombrar a su autor y guardar versiones anteriores de sí mismo. Metadata Wiper te muestra esos datos y los elimina, para que compartas solo lo que querías.
 
 MIRA QUÉ CONTIENE
 • Los datos se agrupan por riesgo: Ubicación, Personas, Dispositivo, Fecha y hora, Miniatura y Contenido incrustado
@@ -10,12 +10,18 @@ ELIMÍNALO EN UN PASO
 • Limpiar y compartir: comparte directamente con cualquier aplicación, ya limpio
 • Limpiar y reemplazar: sobrescribe el original, si activas esta opción en Ajustes
 • Añade más archivos, o quita uno, antes de limpiar
-• Comparte fotos y vídeos con la aplicación desde tu galería o cualquier otra aplicación
+• Comparte fotos, vídeos, audio y PDF con la aplicación desde tu galería o cualquier otra aplicación
 
 TAMBIÉN VÍDEOS
 • Elimina la ubicación, la marca y el modelo de la cámara, las fechas de grabación, títulos, etiquetas, portadas, pistas de telemetría que pueden contener GPS, el código de tiempo, y la fecha y la ubicación que algunas videocámaras guardan dentro de la secuencia de vídeo
 • Pensada para vídeos grandes: progreso con un botón Cancelar, y comprobación del espacio libre antes de empezar
 • Los vídeos siempre conservan su rotación, así que se reproducen con la orientación correcta
+
+AUDIO Y PDF
+• Notas de voz, grabaciones y música: elimina las fechas y lugares de grabación, comentarios, el codificador y los datos del propietario y del comprador
+• PDF: elimina el autor, el título, la aplicación que lo creó, las fechas, las miniaturas de las páginas, los autores de los comentarios y el GPS de las fotos en las páginas, también de las versiones anteriores guardadas en el archivo
+• La limpieza de un PDF elimina las propiedades del documento, no el texto ni las imágenes de las páginas
+• Los PDF firmados o cifrados se omiten, y la aplicación explica por qué
 
 SABE QUÉ CAMBIÓ
 • Después de limpiar, ves qué se eliminó y qué se conservó en cada archivo
@@ -25,15 +31,18 @@ SABE QUÉ CAMBIÓ
 FORMATOS COMPATIBLES
 Imágenes: JPEG, PNG, WebP, HEIC/HEIF, AVIF, GIF y BMP.
 Vídeos: MP4, MOV, 3GP, M4V, MKV, WebM, AVI y MPEG-TS (.ts, .mts, .m2ts).
-Las imágenes no se vuelven a comprimir y los vídeos no se recodifican, así que la calidad de imagen y sonido no cambia.
+Audio: MP3, AAC, M4A, FLAC, WAV, Ogg Vorbis, Opus y AMR.
+Documentos: PDF.
+Las imágenes no se vuelven a comprimir y los vídeos y el audio no se recodifican, así que la calidad de imagen y sonido no cambia.
 
 TÚ ELIGES QUÉ SE QUEDA
 • Conservar perfil de color (activado por defecto), para que los colores se vean bien
 • Conservar orientación (activado por defecto), para que las fotos no se vean de lado
+• Conservar datos de canciones y películas (activado por defecto): título, artista, álbum, número de pista, género y portada
 • Nombres de archivo aleatorios (desactivado por defecto), para que el nombre tampoco revele nada
 
 PRIVADA POR DISEÑO
-• Funciona totalmente sin conexión. La aplicación no tiene permiso de internet, así que tus fotos y vídeos nunca salen de tu teléfono
+• Funciona totalmente sin conexión. La aplicación no tiene permiso de internet, así que tus archivos nunca salen de tu teléfono
 • No pide ningún permiso. Tú eliges cada archivo con el selector de Android
 • Sin anuncios, sin analíticas, sin rastreo, sin cuenta
 • Las copias temporales se eliminan en cuanto termina la limpieza

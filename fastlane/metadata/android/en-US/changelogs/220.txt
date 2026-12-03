@@ -1,0 +1,5 @@
+• Cleans audio: MP3, AAC, M4A, FLAC, WAV, Ogg Vorbis, Opus and AMR, including voice notes.
+• Cleans PDFs: author, title, dates, page thumbnails, comment authors and photo GPS in page images, including earlier versions saved in the file.
+• New "Keep song and movie info" setting keeps the title, artist, album and cover art. Owner and buyer details are always removed.
+• PDFs show their first page and page count.
+• Signed and encrypted PDFs are skipped, with the reason.
