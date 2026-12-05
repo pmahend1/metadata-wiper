@@ -93,6 +93,7 @@
     <string name="reason_thumbnail">Una vista previa que puede mostrar partes que recortaste</string>
     <string name="reason_embedded_media">Vídeos o imágenes ocultos dentro del archivo</string>
     <string name="more_title">Ajustes de cámara y más</string>
+    <string name="more_title_other">Otros detalles</string>
     <plurals name="more_count">
         <item quantity="one">%d elemento</item>
         <item quantity="many">%d elementos</item>

@@ -86,6 +86,7 @@
     <string name="reason_thumbnail">A small preview that can show parts you cropped out</string>
     <string name="reason_embedded_media">Hidden videos or images inside the file</string>
     <string name="more_title">Camera settings and more</string>
+    <string name="more_title_other">Other details</string>
     <plurals name="more_count">
         <item quantity="one">%d item</item>
         <item quantity="other">%d items</item>

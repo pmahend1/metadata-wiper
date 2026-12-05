@@ -73,7 +73,8 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
             null
         }
         return try {
-            withSeekableSource(uri, expectedSize ?: 0L, monitor) { input ->
+            withSeekableSource(uri, expectedSize ?: 0L, monitor) { source ->
+                val input = CancellableChannel(source, monitor.isCancelled)
                 val format = FormatDetector.detect(input)
                 val handler = handlers.handlerFor(format)
                 var unsupportedReason = if (handler == null) reasonWithoutHandler(format) else null

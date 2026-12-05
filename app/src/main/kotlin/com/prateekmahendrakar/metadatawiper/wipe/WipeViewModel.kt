@@ -232,7 +232,12 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
                 isDownloading = true
                 show(fraction)
             }
-            wipeFiles.inspect(uri, WipeMonitor(isCancelled = { isCancelRequested.get() }, onProgress = report))
+            val file = wipeFiles.inspect(uri, WipeMonitor(isCancelled = { isCancelRequested.get() }, onProgress = report))
+            // A file can finish loading after Cancel was tapped; it still mustn't show.
+            if (isCancelRequested.get()) {
+                throw CancellationException("Loading cancelled")
+            }
+            file
         }
     }
 

@@ -20,6 +20,7 @@ All notable changes to this project will be documented in this file.
 - **Safer Cleaning**: Each cleaned audio file and PDF is checked to make sure it still opens before it's saved.
 - **Clearer Home Screen**: The home screen lists the kinds of files the app cleans: photos, videos, audio and PDFs.
 - **Older Android Versions**: Cleaning some MKV and WebM videos no longer fails on Android 8 to 12.
+- **Cancel While Opening**: Cancel now stops a large file while it opens, instead of showing it anyway.
 
 ## [2.1.1] - 29-Nov-2026
 
