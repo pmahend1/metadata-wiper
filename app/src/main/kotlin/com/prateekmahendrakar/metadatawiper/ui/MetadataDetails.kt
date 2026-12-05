@@ -62,15 +62,13 @@ fun MetadataDetails(file: SelectedFile,
         }
         sections.cards.forEach { GroupCard(it) }
         if (sections.more.isNotEmpty()) {
-            MoreCard(sections.more)
+            MoreCard(file.format.kind, sections.more)
         }
         if (sections.kept.isNotEmpty()) {
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                CardHeader(icon = R.drawable.check_24px,
-                           title = stringResource(id = R.string.kept_title),
-                           reason = stringResource(id = R.string.kept_reason))
-                Rows(sections.kept)
-            }
+            KeptCard(stringResource(id = R.string.kept_reason), sections.kept)
+        }
+        if (sections.attached.isNotEmpty()) {
+            KeptCard(stringResource(id = R.string.kept_attachments_reason), sections.attached)
         }
     }
 }
@@ -90,6 +88,17 @@ private fun DocumentNote() {
 }
 
 @Composable
+private fun KeptCard(reason: String,
+                     rows: List<MetadataRow>) {
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        CardHeader(icon = R.drawable.check_24px,
+                   title = stringResource(id = R.string.kept_title),
+                   reason = reason)
+        Rows(rows)
+    }
+}
+
+@Composable
 private fun GroupCard(group: MetadataGroup) {
     val reason = MetadataCategoryResources.reason(group.category)
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
@@ -102,14 +111,16 @@ private fun GroupCard(group: MetadataGroup) {
 }
 
 @Composable
-private fun MoreCard(rows: List<MetadataRow>) {
+private fun MoreCard(kind: MediaKind,
+                     rows: List<MetadataRow>) {
     var isExpanded by rememberSaveable { mutableStateOf(false) }
+    val isFromCamera = kind == MediaKind.Image || kind == MediaKind.Video
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.clickable(role = Role.Button) { isExpanded = isExpanded == false },
             verticalAlignment = Alignment.CenterVertically) {
             Box(modifier = Modifier.weight(1f)) {
-                CardHeader(icon = R.drawable.photo_camera_24px,
-                           title = stringResource(id = R.string.more_title),
+                CardHeader(icon = if (isFromCamera) R.drawable.photo_camera_24px else R.drawable.info_24px,
+                           title = stringResource(id = if (isFromCamera) R.string.more_title else R.string.more_title_other),
                            reason = pluralStringResource(id = R.plurals.more_count, count = rows.size, rows.size))
             }
             Icon(painter = painterResource(id = if (isExpanded) R.drawable.expand_less_24px else R.drawable.expand_more_24px),

@@ -4,8 +4,12 @@
     <string name="selected_file">Archivo seleccionado</string>
 
     <string name="home_headline">Elimina los detalles ocultos antes de compartir</string>
-    <string name="home_body">Las fotos, los vídeos, el audio y los PDF pueden registrar dónde y cuándo se hicieron, quién los hizo y con qué teléfono o aplicación. Revisa esos detalles y luego elimínalos.</string>
-    <string name="choose_files">Elegir fotos, vídeos, audio o PDF</string>
+    <string name="home_body">Tus archivos pueden registrar dónde y cuándo se hicieron, quién los hizo y con qué teléfono o aplicación. Revisa esos detalles y luego elimínalos.</string>
+    <string name="home_type_photos">Fotos</string>
+    <string name="home_type_videos">Vídeos</string>
+    <string name="home_type_audio">Audio</string>
+    <string name="home_type_pdfs">PDF</string>
+    <string name="choose_files">Elegir archivos</string>
     <string name="choose_several_hint">¿Varios? Mantén pulsado el primer archivo.</string>
 
     <plurals name="file_count">
@@ -89,6 +93,7 @@
     <string name="reason_thumbnail">Una vista previa que puede mostrar partes que recortaste</string>
     <string name="reason_embedded_media">Vídeos o imágenes ocultos dentro del archivo</string>
     <string name="more_title">Ajustes de cámara y más</string>
+    <string name="more_title_other">Otros detalles</string>
     <plurals name="more_count">
         <item quantity="one">%d elemento</item>
         <item quantity="many">%d elementos</item>
@@ -96,6 +101,7 @@
     </plurals>
     <string name="kept_title">Se conserva</string>
     <string name="kept_reason">Se mantiene según tus ajustes. Puedes cambiarlo en Ajustes.</string>
+    <string name="kept_attachments_reason">Los archivos adjuntos se conservan porque forman parte del documento. No se revisan sus metadatos.</string>
 
     <string name="label_gps">Posición GPS</string>
     <string name="label_make">Marca</string>

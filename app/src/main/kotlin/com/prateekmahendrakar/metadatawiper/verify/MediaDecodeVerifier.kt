@@ -23,8 +23,6 @@ class MediaDecodeVerifier(private val logsTimings: Boolean = false) {
 
     private companion object {
         const val TAG = "MediaDecodeVerifier"
-        const val MICROSECONDS_PER_SECOND = 1_000_000L
-        const val BITS_PER_BYTE = 8L
         const val DURATION_TOLERANCE_US = 1_000L
 
         // Only for a track that doesn't state its largest sample; big enough for a 4K keyframe.
@@ -134,22 +132,9 @@ class MediaDecodeVerifier(private val logsTimings: Boolean = false) {
         }
         val isAudioOnly = originals.none { it.isVideo }
         return originals.zip(cleaned).all { (original, kept) ->
-            val tolerance = if (isAudioOnly) DURATION_TOLERANCE_US + estimatedDurationUs(removedBytes, original.bitrate) else DURATION_TOLERANCE_US
+            val tolerance = if (isAudioOnly) DURATION_TOLERANCE_US + RemovedAudioDuration.allowanceUs(original.mimeType, original.bitrate, removedBytes) else DURATION_TOLERANCE_US
             isSameTrack(original, kept, tolerance)
         }
-    }
-
-    /*
-     * Without a Xing or VBRI frame, the platform estimates an MP3's duration from the file size
-     * and the bitrate, so cutting a tag shortens it by as long as those bytes would play. Video
-     * containers state their durations, so they get no such allowance.
-     */
-    private fun estimatedDurationUs(removedBytes: Long,
-                                    bitrate: Int?): Long {
-        if (bitrate == null || bitrate <= 0 || removedBytes <= 0) {
-            return 0
-        }
-        return removedBytes * BITS_PER_BYTE * MICROSECONDS_PER_SECOND / bitrate
     }
 
     private fun isSameTrack(original: MediaTrack,

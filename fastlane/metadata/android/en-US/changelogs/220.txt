@@ -1,0 +1,5 @@
+• Cleans audio: MP3, AAC, M4A, FLAC, WAV, Ogg Vorbis, Opus and AMR, including voice notes.
+• Cleans PDFs: author, title, dates, thumbnails, comment authors and photo GPS, even in earlier versions.
+• New "Keep song and movie info" setting keeps the title, artist, album and cover art.
+• PDFs show their first page. Signed and encrypted PDFs are skipped, with the reason.
+• Fixed: Cancel while opening large files, and MKV and WebM on Android 8 to 12.

@@ -1,7 +1,7 @@
 package com.prateekmahendrakar.metadatawiper.metadata.pdf
 
+import com.prateekmahendrakar.metadatawiper.metadata.io.DiscardingOutputStream
 import com.prateekmahendrakar.metadatawiper.metadata.io.FileSpan
-import java.io.OutputStream
 import java.security.DigestOutputStream
 import java.security.MessageDigest
 
@@ -35,7 +35,7 @@ object PdfDocumentId {
             return false
         }
         val digest = newDigest()
-        document.input.copyTo(DigestOutputStream(OutputStream.nullOutputStream(), digest), FileSpan(0, bodyEnd))
+        document.input.copyTo(DigestOutputStream(DiscardingOutputStream, digest), FileSpan(0, bodyEnd))
         return digest.digest().contentEquals(first.bytes)
     }
 

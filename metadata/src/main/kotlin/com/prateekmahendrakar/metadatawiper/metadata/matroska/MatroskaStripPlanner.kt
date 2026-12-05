@@ -15,8 +15,8 @@ import com.prateekmahendrakar.metadatawiper.metadata.ebml.EbmlReader
 import com.prateekmahendrakar.metadatawiper.metadata.ebml.VoidWriter
 import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
 import com.prateekmahendrakar.metadatawiper.metadata.io.BlankedRange
+import com.prateekmahendrakar.metadatawiper.metadata.io.DiscardingOutputStream
 import com.prateekmahendrakar.metadatawiper.metadata.io.FileSpan
-import java.io.OutputStream
 import java.time.Instant
 import java.util.zip.CRC32
 import java.util.zip.CheckedOutputStream
@@ -484,7 +484,7 @@ class MatroskaStripPlanner(private val reader: BinaryReader,
     private fun crcOf(span: FileSpan,
                       ranges: List<BlankedRange>): Long {
         val checksum = CRC32()
-        val output = CheckedOutputStream(OutputStream.nullOutputStream(), checksum)
+        val output = CheckedOutputStream(DiscardingOutputStream, checksum)
         var position = span.start
         for (range in ranges) {
             reader.copyTo(output, position, range.span.start)

@@ -6,6 +6,7 @@ import com.prateekmahendrakar.metadatawiper.MediaFixtures
 import com.prateekmahendrakar.metadatawiper.metadata.FileFormat
 import com.prateekmahendrakar.metadatawiper.metadata.FormatHandler
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
+import com.prateekmahendrakar.metadatawiper.metadata.amr.AmrHandler
 import com.prateekmahendrakar.metadatawiper.metadata.avi.AviHandler
 import com.prateekmahendrakar.metadatawiper.metadata.flac.FlacHandler
 import com.prateekmahendrakar.metadatawiper.metadata.matroska.MatroskaHandler
@@ -14,6 +15,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.mpegaudio.MpegAudioHandler
 import com.prateekmahendrakar.metadatawiper.metadata.ogg.OggHandler
 import com.prateekmahendrakar.metadatawiper.metadata.wav.WavHandler
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,6 +59,17 @@ class MediaDecodeVerifierTest {
         }
     }
 
+    // Android ignores padding bits and reads "MWLEAK" after AMR-WB frames as more frames, so the original seems longer.
+    @Test
+    fun passesAmrWithTrailingDataThePlatformReadsAsFrames() {
+        val trailing = "MWLEAK trailing data".toByteArray()
+        val narrowband = "#!AMR\n".toByteArray() + frames(count = 250, header = 0x3C, size = 32) + trailing
+        val wideband = "#!AMR-WB\n".toByteArray() + frames(count = 250, header = 0x44, size = 61) + trailing
+        assertEquals(DecodeCheck.Passed, verifyStripped(wideband, "call.awb", AmrHandler(FileFormat.AmrWb)))
+        // The platform can't open this narrowband original at all, so there's nothing to compare against.
+        assertNotEquals(DecodeCheck.Failed, verifyStripped(narrowband, "call.amr", AmrHandler(FileFormat.Amr)))
+    }
+
     // Most devices can't demux AVI, so only a failure would be wrong.
     @Test
     fun passesOrSkipsAStrippedAvi() {
@@ -93,21 +106,35 @@ class MediaDecodeVerifierTest {
 
     private fun verifyStripped(name: String,
                                handler: FormatHandler,
-                               options: StripOptions = StripOptions()): DecodeCheck = strip(name, handler, options) { _, check -> check() }
+                               options: StripOptions = StripOptions()): DecodeCheck {
+        return strip(MediaFixtures.copyToCache(name), handler, options) { _, check -> check() }
+    }
+
+    private fun verifyStripped(bytes: ByteArray,
+                               name: String,
+                               handler: FormatHandler): DecodeCheck {
+        val original = File.createTempFile("original", name, cacheDir)
+        original.writeBytes(bytes)
+        return strip(original, handler) { _, check -> check() }
+    }
+
+    private fun frames(count: Int,
+                       header: Int,
+                       size: Int): ByteArray = ByteArray(count * size) { if (it % size == 0) header.toByte() else 0 }
 
     private fun verifyDamaged(damage: (File) -> Unit): DecodeCheck {
-        return strip("mp4-android.mp4", IsoMediaHandler(FileFormat.Mp4)) { cleaned, check ->
+        return strip(MediaFixtures.copyToCache("mp4-android.mp4"), IsoMediaHandler(FileFormat.Mp4)) { cleaned, check ->
             damage(cleaned)
             check()
         }
     }
 
-    private fun strip(name: String,
+    // Deletes the original afterwards.
+    private fun strip(original: File,
                       handler: FormatHandler,
                       options: StripOptions = StripOptions(),
                       block: (File, () -> DecodeCheck) -> DecodeCheck): DecodeCheck {
-        val original = MediaFixtures.copyToCache(name)
-        val cleaned = File.createTempFile("cleaned", name, cacheDir)
+        val cleaned = File.createTempFile("cleaned", original.name, cacheDir)
         try {
             return FileChannel.open(original.toPath()).use { channel ->
                 cleaned.outputStream().use { handler.strip(channel, it, options) }

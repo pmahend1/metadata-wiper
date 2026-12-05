@@ -51,6 +51,15 @@ class MetadataSectionsTest {
     }
 
     @Test
+    fun attachedFilesAreKeptApartFromTheSettings() {
+        val groups = MetadataGrouping.of(listOf(MetadataItem(MetadataCategory.Attachment, "Attached file", "notes.txt")), emptyMap())
+
+        val sections = MetadataSections.of(groups, StripOptions())
+        assertEquals(listOf("Attached file"), sections.attached.map { it.label })
+        assertEquals(emptyList<MetadataRow>(), sections.kept)
+    }
+
+    @Test
     fun songInfoIsKeptUnlessTheOptionIsOff() {
         val groups = MetadataGrouping.of(listOf(MetadataItem(MetadataCategory.MediaInfo, "Title", "Song")), emptyMap())
 
@@ -65,7 +74,7 @@ class MetadataSectionsTest {
         val exif = mapOf("GPSLatitude" to "1", "Make" to "Phone", "FNumber" to "1.8", "DateTime" to "2026")
         val groups = MetadataGrouping.of(items, exif)
         val sections = MetadataSections.of(groups, StripOptions(keepColorProfile = false, keepOrientation = false))
-        val shown = sections.cards.flatMap { it.rows } + sections.more + sections.kept
+        val shown = sections.cards.flatMap { it.rows } + sections.more + sections.kept + sections.attached
         assertEquals(groups.flatMap { it.rows }.toSet(), shown.toSet())
     }
 
