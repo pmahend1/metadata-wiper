@@ -30,7 +30,7 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /*
- * A process kill is simulated by throwing an Error from the progress callback: the wipe's
+ * A process kill is simulated by throwing an Error from the progress callback: WipeFilesUseCase's
  * catch blocks only handle Exceptions, so nothing gets to tidy up, as after a real kill.
  */
 @RunWith(AndroidJUnit4::class)
@@ -86,7 +86,7 @@ class RecoverWritesUseCaseTest {
         val file = wipeFiles.inspect(Uri.fromFile(original))
 
         assertThrows(SimulatedKill::class.java) { wipeFiles.wipe(file, OverwriteDestination, StripOptions(), killedIn(WipePhase.Writing)) }
-        // The fixture fits in one write, so cut it off by hand: a kill can land anywhere in the copy.
+        // The fixture is written in one call, so cut it off by hand: a kill can land anywhere in the copy.
         original.writeBytes(original.readBytes().copyOf(100))
         val cleaned = File(checkNotNull(journal.entries().single().keptCopy)).readBytes()
         val notices = recoverWrites().recover { _, _ -> }
@@ -106,7 +106,7 @@ class RecoverWritesUseCaseTest {
         val result = wipeFiles.wipe(wipeFiles.inspect(Uri.fromFile(original)), OverwriteDestination, StripOptions(), failing)
 
         assertEquals(FailedResult(WipeFailure.WriteFailed), result)
-        val entry = recoverWrites().unfinishedReplaces().single()
+        val entry = recoverWrites().unfinishedReplacements().single()
         assertTrue(File(checkNotNull(entry.keptCopy)).exists())
     }
 
@@ -126,7 +126,7 @@ class RecoverWritesUseCaseTest {
     }
 
     @Test
-    fun aReplaceThatCannotBeFinishedKeepsItsCopyUntilSaved() {
+    fun aReplacementThatCannotBeFinishedKeepsItsCopyUntilSaved() {
         val bytes = ByteArray(1000) { it.toByte() }
         val kept = keptCopyOf(bytes)
         val unreachable = Uri.fromFile(File(filesDirectory, "missing/clip.mp4"))
@@ -134,7 +134,7 @@ class RecoverWritesUseCaseTest {
         val recoverWrites = recoverWrites()
 
         assertTrue(recoverWrites.recover { _, _ -> }.isEmpty())
-        val entry = recoverWrites.unfinishedReplaces().single()
+        val entry = recoverWrites.unfinishedReplacements().single()
         assertTrue(kept.exists())
 
         val saved = DocumentFilesProvider.uriFor("saved-${System.nanoTime()}.mp4")
@@ -146,10 +146,10 @@ class RecoverWritesUseCaseTest {
     }
 
     @Test
-    fun aReplaceWithoutItsCopyIsReportedLost() {
+    fun aReplacementWithoutItsCopyIsReportedLost() {
         val gone = File(filesDirectory, "recovery/gone.kept")
         journal.write(PendingWrite(id = "lost",
-                                   kind = PendingWriteKind.Replace,
+                                   kind = PendingWriteKind.Replacement,
                                    targetUri = Uri.fromFile(fixture()).toString(),
                                    displayName = "clip.mp4",
                                    expectedLength = 100,
@@ -160,7 +160,7 @@ class RecoverWritesUseCaseTest {
     }
 
     @Test
-    fun aSaveKilledBeforeWritingIsDeletedOnTheNextLaunch() {
+    fun savingKilledBeforeWritingLeavesNoDocument() {
         val document = createdDocument()
 
         assertThrows(SimulatedKill::class.java) { wipeTo(document, killedIn(WipePhase.Stripping)) }
@@ -171,7 +171,7 @@ class RecoverWritesUseCaseTest {
     }
 
     @Test
-    fun aSaveCutOffMidWriteIsDeletedOnTheNextLaunch() {
+    fun savingCutOffMidWriteLeavesNoDocument() {
         val document = createdDocument()
 
         assertThrows(SimulatedKill::class.java) { wipeTo(document, killedIn(WipePhase.Writing)) }
@@ -182,7 +182,7 @@ class RecoverWritesUseCaseTest {
     }
 
     @Test
-    fun aSaveKilledAfterItsLastByteIsKept() {
+    fun savingKilledAfterTheLastByteKeepsTheDocument() {
         val document = createdDocument()
 
         assertThrows(SimulatedKill::class.java) { wipeTo(document, killedIn(WipePhase.Writing, atFraction = 1f)) }
@@ -238,8 +238,8 @@ class RecoverWritesUseCaseTest {
 
     private fun replaceEntry(target: Uri,
                              kept: File): PendingWrite {
-        return PendingWrite(id = "replace",
-                            kind = PendingWriteKind.Replace,
+        return PendingWrite(id = "replacement",
+                            kind = PendingWriteKind.Replacement,
                             targetUri = target.toString(),
                             displayName = "clip.mp4",
                             expectedLength = kept.length(),

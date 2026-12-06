@@ -35,7 +35,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * Detect → inspect → strip → verify → write, one file at a time. Blocking: callers run it on
  * an I/O dispatcher. Nothing reaches the destination until the stripped temp copy has been
  * verified, and every temp file is deleted before a call returns, whatever the outcome. The one
- * exception is a replace whose write broke off: its cleaned copy is kept for recovery.
+ * exception is a replacement that broke off part-way: its cleaned copy is kept for recovery.
  */
 class WipeFilesUseCase(private val documentStore: DocumentStore,
                        private val tempFileStore: TempFileStore,
@@ -313,7 +313,7 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
                         cleaned: File,
                         format: FileFormat,
                         monitor: WipeMonitor) {
-        val entry = pendingWrites.startReplace(file.uri, file.displayName, OutputMimeType.of(file.displayName, format), cleaned)
+        val entry = pendingWrites.startReplacement(file.uri, file.displayName, OutputMimeType.of(file.displayName, format), cleaned)
         val keptCopy = File(checkNotNull(entry.keptCopy))
         var isOriginalOpened = false
         try {

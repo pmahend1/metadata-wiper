@@ -11,7 +11,7 @@ import java.io.File
 import java.util.UUID
 
 /*
- * Journals every write that a process kill could leave unfinished, so RecoverWritesUseCase can
+ * Journals every file being written that a process kill could leave incomplete, so RecoverWritesUseCase can
  * settle it on the next launch. Callers finish an entry only once its output stream has closed.
  */
 class PendingWrites(private val documentStore: DocumentStore,
@@ -33,13 +33,13 @@ class PendingWrites(private val documentStore: DocumentStore,
     }
 
     // Moves the verified file out of the cache before the original is touched, so it outlives a kill.
-    fun startReplace(target: Uri,
+    fun startReplacement(target: Uri,
                      displayName: String,
                      mimeType: String,
                      cleaned: File): PendingWrite {
         val kept = recoveryStore.keep(cleaned)
         return record(PendingWrite(id = UUID.randomUUID().toString(),
-                                   kind = PendingWriteKind.Replace,
+                                   kind = PendingWriteKind.Replacement,
                                    targetUri = target.toString(),
                                    displayName = displayName,
                                    expectedLength = kept.length(),
@@ -60,7 +60,7 @@ class PendingWrites(private val documentStore: DocumentStore,
 
     fun entries(): List<PendingWrite> = journal.entries()
 
-    fun unfinishedReplaces(): List<PendingWrite> = journal.entries().filter { it.kind == PendingWriteKind.Replace }
+    fun unfinishedReplacements(): List<PendingWrite> = journal.entries().filter { it.kind == PendingWriteKind.Replacement }
 
     fun deleteUnnamedCopies(entries: List<PendingWrite>) {
         recoveryStore.deleteAllExcept(entries.mapNotNull { it.keptCopy }.toSet())

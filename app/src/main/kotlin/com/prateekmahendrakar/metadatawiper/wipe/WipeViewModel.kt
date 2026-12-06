@@ -67,7 +67,7 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
 
     private val isCancelRequested = AtomicBoolean(false)
 
-    // Writes a kill interrupted are settled, and leftovers cleared, before any new work starts.
+    // Files a process kill left half-written are settled, and leftovers cleared, before any new work starts.
     private val startupCleanup: Job = viewModelScope.launch(Dispatchers.IO) {
         recoverInterruptedWrites()
         tempFileStore.clear()
@@ -205,14 +205,14 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
                 _recoveryState.update { it.copy(progress = null) }
             }
             val notice = RecoveryNotice(if (isSaved) RecoveryNoticeKind.Saved else RecoveryNoticeKind.SaveFailed, entry.displayName)
-            _recoveryState.update { it.copy(notices = it.notices + notice, unfinishedReplaces = recoverWrites.unfinishedReplaces()) }
+            _recoveryState.update { it.copy(notices = it.notices + notice, unfinishedReplacements = recoverWrites.unfinishedReplacements()) }
         }
     }
 
     fun discardKeptCopy(entry: PendingWrite) {
         runExclusively {
             recoverWrites.discard(entry)
-            _recoveryState.update { it.copy(unfinishedReplaces = recoverWrites.unfinishedReplaces()) }
+            _recoveryState.update { it.copy(unfinishedReplacements = recoverWrites.unfinishedReplacements()) }
         }
     }
 
@@ -286,8 +286,8 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
                         destination: (Int, SelectedFile) -> WipeDestination) {
         runExclusively {
             finish(wipeEach(_uiState.value.files, settings, ::showResult, destination), action, pendingShare = null)
-            // A replace whose write broke off keeps its cleaned copy for the user to save.
-            _recoveryState.update { it.copy(unfinishedReplaces = recoverWrites.unfinishedReplaces()) }
+            // A replacement that broke off part-way keeps its cleaned copy for the user to save.
+            _recoveryState.update { it.copy(unfinishedReplacements = recoverWrites.unfinishedReplacements()) }
         }
     }
 
@@ -301,7 +301,7 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
             Log.w(TAG, "Couldn't recover interrupted writes: ${e.javaClass.simpleName}")
             emptyList()
         }
-        _recoveryState.update { it.copy(progress = null, notices = it.notices + notices, unfinishedReplaces = recoverWrites.unfinishedReplaces()) }
+        _recoveryState.update { it.copy(progress = null, notices = it.notices + notices, unfinishedReplacements = recoverWrites.unfinishedReplacements()) }
     }
 
     private fun shareFiles(files: List<SelectedFile>,

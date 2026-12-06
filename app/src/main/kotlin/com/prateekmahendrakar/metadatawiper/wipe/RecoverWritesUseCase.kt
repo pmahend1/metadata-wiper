@@ -10,7 +10,7 @@ import java.io.File
 import java.io.OutputStream
 
 /*
- * Settles writes that a process kill left unfinished. An interrupted replace is finished from its
+ * Settles files that a process kill left half-written. An interrupted replacement is finished from its
  * kept copy, and a document the app created but didn't fill is deleted. Blocking, and safe to run
  * again: a kill part-way through leaves the entry for the next launch. Nothing here can be cancelled.
  */
@@ -33,9 +33,9 @@ class RecoverWritesUseCase(private val documentStore: DocumentStore,
         return entries.mapNotNull { settle(it, onProgress) }
     }
 
-    fun unfinishedReplaces(): List<PendingWrite> = pendingWrites.unfinishedReplaces()
+    fun unfinishedReplacements(): List<PendingWrite> = pendingWrites.unfinishedReplacements()
 
-    // The save gets its own journal entry, so a kill part-way through only leaves a partial document to delete.
+    // Saving gets its own journal entry, so a kill part-way through only leaves a partial document to delete.
     fun saveKeptCopy(entry: PendingWrite,
                      documentUri: Uri,
                      onProgress: (Float) -> Unit): Boolean {
@@ -93,7 +93,7 @@ class RecoverWritesUseCase(private val documentStore: DocumentStore,
             pendingWrites.finish(entry)
             RecoveryNotice(RecoveryNoticeKind.Finished, entry.displayName)
         } catch (e: Exception) {
-            Log.w(TAG, "Couldn't finish an interrupted replace: ${e.javaClass.simpleName}")
+            Log.w(TAG, "Couldn't finish an interrupted replacement: ${e.javaClass.simpleName}")
             null
         }
     }

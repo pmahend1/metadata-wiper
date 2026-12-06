@@ -9,8 +9,8 @@ class RecoveryPlanTest {
 
     // region State
 
-    private val replace = PendingWrite(id = "r",
-                                       kind = PendingWriteKind.Replace,
+    private val replacement = PendingWrite(id = "r",
+                                       kind = PendingWriteKind.Replacement,
                                        targetUri = "content://x/1",
                                        displayName = "clip.mp4",
                                        expectedLength = 500,
@@ -26,18 +26,18 @@ class RecoveryPlanTest {
     // region Methods
 
     @Test
-    fun aReplaceWithItsWholeCopyIsWrittenAgain() {
-        assertEquals(RecoveryAction.Rewrite, RecoveryPlan.actionFor(replace, keptCopyLength = 500, targetLength = null))
+    fun aReplacementWithItsWholeCopyIsWrittenAgain() {
+        assertEquals(RecoveryAction.Rewrite, RecoveryPlan.actionFor(replacement, keptCopyLength = 500, targetLength = null))
     }
 
     @Test
-    fun aReplaceWhoseCopyIsGoneIsReportedLost() {
-        assertEquals(RecoveryAction.ReportLost, RecoveryPlan.actionFor(replace, keptCopyLength = null, targetLength = null))
+    fun aReplacementWhoseCopyIsGoneIsReportedLost() {
+        assertEquals(RecoveryAction.ReportLost, RecoveryPlan.actionFor(replacement, keptCopyLength = null, targetLength = null))
     }
 
     @Test
-    fun aReplaceWhoseCopyIsCutShortIsReportedLost() {
-        assertEquals(RecoveryAction.ReportLost, RecoveryPlan.actionFor(replace, keptCopyLength = 200, targetLength = null))
+    fun aReplacementWhoseCopyIsCutShortIsReportedLost() {
+        assertEquals(RecoveryAction.ReportLost, RecoveryPlan.actionFor(replacement, keptCopyLength = 200, targetLength = null))
     }
 
     @Test

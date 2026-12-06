@@ -91,9 +91,9 @@ class DocumentStore(private val contentResolver: ContentResolver) {
         }
     }
 
-    /* Best effort, so a write that a reboot interrupted can still be finished afterwards. False when
-       none was taken: the picker didn't offer one, or the app already holds it, in which case it
-       isn't this write's to release. */
+    /* Best effort, so a file that a reboot left half-written can still be finished afterwards. False
+       when none was taken: the picker didn't offer one, or the app already holds it, in which case
+       it isn't released afterwards. */
     fun holdPermission(uri: Uri): Boolean {
         if (contentResolver.persistedUriPermissions.any { it.uri == uri && it.isWritePermission }) {
             return false

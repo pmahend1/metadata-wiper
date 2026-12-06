@@ -44,7 +44,7 @@ fun RecoverySection(state: RecoveryUiState,
             RecoveryProgressCard(progress)
         }
         state.notices.forEach { notice -> NoticeCard(notice, onDismiss = { onDismissNotice(notice) }) }
-        state.unfinishedReplaces.forEach { entry ->
+        state.unfinishedReplacements.forEach { entry ->
             key(entry.id) {
                 UnfinishedReplaceCard(entry,
                                       isBusy,

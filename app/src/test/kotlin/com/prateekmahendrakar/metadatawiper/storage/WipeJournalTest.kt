@@ -18,8 +18,8 @@ class WipeJournalTest {
     private val journal by lazy { WipeJournal(folder.root) }
     private val directory by lazy { File(folder.root, "journal") }
 
-    private val replace = PendingWrite(id = "a",
-                                       kind = PendingWriteKind.Replace,
+    private val replacement = PendingWrite(id = "a",
+                                       kind = PendingWriteKind.Replacement,
                                        targetUri = "content://provider/document/42",
                                        displayName = "Café = 1 # draft.mp4",
                                        expectedLength = 1234,
@@ -33,9 +33,9 @@ class WipeJournalTest {
 
     @Test
     fun anEntryReadsBackAsWritten() {
-        journal.write(replace)
+        journal.write(replacement)
 
-        assertEquals(listOf(replace), journal.entries())
+        assertEquals(listOf(replacement), journal.entries())
     }
 
     @Test
@@ -48,16 +48,16 @@ class WipeJournalTest {
 
     @Test
     fun writingAnEntryAgainReplacesIt() {
-        journal.write(replace.copy(expectedLength = -1))
-        journal.write(replace)
+        journal.write(replacement.copy(expectedLength = -1))
+        journal.write(replacement)
 
-        assertEquals(listOf(replace), journal.entries())
+        assertEquals(listOf(replacement), journal.entries())
     }
 
     @Test
     fun aRemovedEntryIsGone() {
-        journal.write(replace)
-        journal.remove(replace.id)
+        journal.write(replacement)
+        journal.remove(replacement.id)
 
         assertTrue(journal.entries().isEmpty())
     }
@@ -71,18 +71,18 @@ class WipeJournalTest {
     fun aCorruptEntryIsDropped() {
         directory.mkdirs()
         val corrupt = File(directory, "c.entry").apply { writeText("kind=Sideways\n") }
-        journal.write(replace)
+        journal.write(replacement)
 
-        assertEquals(listOf(replace), journal.entries())
+        assertEquals(listOf(replacement), journal.entries())
         assertFalse(corrupt.exists())
     }
 
     @Test
     fun aWriteKilledBeforeItsRenameLeavesTheOldEntryWhole() {
-        journal.write(replace)
-        val partial = File(directory, "${replace.id}.partial").apply { writeText("kind=Repl") }
+        journal.write(replacement)
+        val partial = File(directory, "${replacement.id}.partial").apply { writeText("kind=Repl") }
 
-        assertEquals(listOf(replace), journal.entries())
+        assertEquals(listOf(replacement), journal.entries())
         assertFalse(partial.exists())
     }
 

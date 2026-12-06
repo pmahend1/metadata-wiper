@@ -1,6 +1,9 @@
+import kotlinx.kover.gradle.plugin.dsl.GroupingEntityType
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlinx.kover)
 }
 
 android {
@@ -62,6 +65,7 @@ kotlin {
 
 dependencies {
     implementation(project(":metadata"))
+    kover(project(":metadata"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
@@ -84,4 +88,31 @@ dependencies {
 
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
+}
+
+// "unit" is debug plus :metadata's matching variant, so one report covers both modules.
+kover {
+    currentProject {
+        createVariant("unit") {
+            add("debug")
+        }
+    }
+    reports {
+        // Composables and the activity are checked on a device; logic in ui/ (StructuralLabel, …) still counts.
+        filters {
+            excludes {
+                annotatedBy("androidx.compose.runtime.Composable")
+                classes("*.ComposableSingletons*",
+                        "com.prateekmahendrakar.metadatawiper.MainActivity*")
+                packages("com.prateekmahendrakar.metadatawiper.ui.theme")
+            }
+        }
+        variant("unit") {
+            log {
+                header = "Line coverage by package"
+                groupBy = GroupingEntityType.PACKAGE
+                format = "<entity>: <value>%"
+            }
+        }
+    }
 }
