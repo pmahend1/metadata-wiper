@@ -38,10 +38,10 @@ class AmrHandlerTest {
 
     @Test
     fun cutsDataAfterTheLastFrame() {
-        for ((harness, audio) in listOf(narrowband to narrowbandFile(), wideband to widebandFile())) {
+        for ([harness, audio] in listOf(narrowband to narrowbandFile(), wideband to widebandFile())) {
             // 0xFF has its padding bits set, so it can't start a frame; "TAG" can, as an AMR-NB SID frame.
             val input = audio + byteArrayOf(0xFF.toByte()) + "Alice".toByteArray() + ByteArray(122)
-            val (output, report) = harness.strip(input)
+            val [output, report] = harness.strip(input)
 
             assertEquals(listOf(MetadataItem(MetadataCategory.EmbeddedMedia, MetadataLabel.AFTER_AUDIO, byteSize = 128)), report.removed)
             assertArrayEquals(audio, output)
@@ -82,7 +82,7 @@ class AmrHandlerTest {
     private fun frames(lengths: List<Int>,
                        noData: Int): ByteArray {
         val random = Random(3)
-        return lengths.withIndex().fold(ByteArray(0)) { all, (index, length) ->
+        return lengths.withIndex().fold(ByteArray(0)) { all, [index, length] ->
             val frameType = if (length == 1) noData else index
             all + byteArrayOf((frameType shl 3 or 0x04).toByte()) + random.nextBytes(length - 1)
         }

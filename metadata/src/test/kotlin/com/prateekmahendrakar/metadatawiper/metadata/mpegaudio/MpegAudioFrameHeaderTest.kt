@@ -20,7 +20,7 @@ class MpegAudioFrameHeaderTest {
                           0xFFE31844.toInt() to Expected(MpegAudioVersion.Mpeg25, MpegAudioLayer.Layer3, 8_000, 8_000, 72),
                           0xFFF5E844.toInt() to Expected(MpegAudioVersion.Mpeg2, MpegAudioLayer.Layer2, 160_000, 16_000, 1440))
 
-        for ((word, expected) in cases) {
+        for ([word, expected] in cases) {
             val header = MpegAudioFrameHeader.parse(bytes(word))!!
             assertEquals(Integer.toHexString(word), expected, Expected(header.version, header.layer, header.bitrate, header.sampleRate, header.frameLength))
         }
@@ -37,7 +37,7 @@ class MpegAudioFrameHeaderTest {
                           "reserved emphasis" to 0xFFFB9066.toInt(),
                           "JPEG start of image" to 0xFFD8FFE0.toInt())
 
-        for ((name, word) in cases) {
+        for ([name, word] in cases) {
             assertNull(name, MpegAudioFrameHeader.parse(bytes(word)))
         }
         assertNull(MpegAudioFrameHeader.parse(byteArrayOf(0xFF.toByte(), 0xFB.toByte(), 0x90.toByte())))

@@ -13,6 +13,6 @@ enum class WipeFailure {
     DecodeFailed,
     WriteFailed,
     InsufficientSpace,
-    Cancelled,
+    Canceled,
     Unexpected
 }

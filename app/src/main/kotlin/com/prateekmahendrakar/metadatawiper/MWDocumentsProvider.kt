@@ -109,7 +109,7 @@ class MWDocumentsProvider : DocumentsProvider() {
 
         val path = docId.substring(splitIndex + 1)
         target = File(target, path).canonicalFile
-        // Canonicalizing resolves ".." and symlinks, so anything outside the base directory is caught here.
+        // Canonicalizing resolves parent-directory segments and symlinks, so anything outside the base directory is caught here.
         val baseDir = mBaseDir.canonicalFile
         if (target != baseDir && target.path.startsWith(baseDir.path + File.separator) == false) {
             throw FileNotFoundException("Document $docId is outside the provider root")

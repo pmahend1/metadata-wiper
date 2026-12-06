@@ -93,14 +93,14 @@ class GifHandler : FormatHandler {
                                                                      MetadataLabel.EXTENSION,
                                                                      extensionLabel(reader, block),
                                                                      size)
-                GifBlockKind.Application -> when (block.applicationId) {
+                GifBlockKind.Application -> items += when (block.applicationId) {
                     in loopingApplicationIds -> continue
-                    ICC_APPLICATION_ID -> items += MetadataItem(MetadataCategory.ColorProfile, MetadataLabel.ICC_PROFILE, byteSize = size)
-                    XMP_APPLICATION_ID -> items += MetadataItem(MetadataCategory.Other, MetadataLabel.XMP, byteSize = size)
-                    else -> items += MetadataItem(MetadataCategory.Other,
-                                                  MetadataLabel.APPLICATION_EXTENSION,
-                                                  block.applicationId.trim(),
-                                                  size)
+                    ICC_APPLICATION_ID -> MetadataItem(MetadataCategory.ColorProfile, MetadataLabel.ICC_PROFILE, byteSize = size)
+                    XMP_APPLICATION_ID -> MetadataItem(MetadataCategory.Other, MetadataLabel.XMP, byteSize = size)
+                    else -> MetadataItem(MetadataCategory.Other,
+                                         MetadataLabel.APPLICATION_EXTENSION,
+                                         block.applicationId.trim(),
+                                         size)
                 }
                 else -> continue
             }

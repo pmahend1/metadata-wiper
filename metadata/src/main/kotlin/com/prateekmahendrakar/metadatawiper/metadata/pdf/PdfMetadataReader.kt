@@ -173,7 +173,7 @@ class PdfMetadataReader(private val document: PdfDocument) {
         }
     }
 
-    // An XMP packet that can't be decoded is still removed; it just can't be summarised.
+    // An XMP packet that can't be decoded is still removed; it just can't be summarized.
     private fun readXmp(stream: PdfStream) {
         val packet = if (stream.data.length > MAX_XMP_SIZE) {
             null
@@ -188,7 +188,7 @@ class PdfMetadataReader(private val document: PdfDocument) {
         }
         val properties = packet?.let { XmpSummaryReader.read(it) }
         // A packet holding only the PDF/A claim, as a cleaned PDF/A keeps, identifies nothing.
-        if (properties != null && properties.isNotEmpty() && properties.all { it.namespace == PdfaIdentification.NAMESPACE }) {
+        if (properties.isNullOrEmpty() == false && properties.all { it.namespace == PdfaIdentification.NAMESPACE }) {
             return
         }
         xmpCount++
@@ -229,7 +229,7 @@ class PdfMetadataReader(private val document: PdfDocument) {
     private fun infoItems(): List<MetadataItem> {
         val info = document.dictionary(document.trailer["Info"]) ?: return emptyList()
         val items = mutableListOf<MetadataItem>()
-        for ((key, raw) in info.entries) {
+        for ([key, raw] in info.entries) {
             val value = document.resolve(raw)
             val text = when (value) {
                 is PdfString -> PdfText.decode(value.bytes)
@@ -241,7 +241,7 @@ class PdfMetadataReader(private val document: PdfDocument) {
             if (text.isEmpty()) {
                 continue
             }
-            val (category, label) = infoLabels[key.value] ?: (MetadataCategory.Other to key.value)
+            val [category, label] = infoLabels[key.value] ?: (MetadataCategory.Other to key.value)
             val detail = if (key.value in dateKeys) PdfText.formatDate(text) else text.take(MAX_DETAIL_LENGTH)
             items += MetadataItem(category, label, detail, ((value as? PdfString)?.bytes?.size ?: 0).toLong())
         }

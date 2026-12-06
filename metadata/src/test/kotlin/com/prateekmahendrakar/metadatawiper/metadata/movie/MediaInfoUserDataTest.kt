@@ -48,7 +48,7 @@ class MediaInfoUserDataTest {
         m4a.assertHas(items, MetadataCategory.MediaInfo, MetadataLabel.COVER_ART)
         assertTrue(items.any { it.category == MetadataCategory.Location })
 
-        val (output, report) = m4a.strip(input)
+        val [output, report] = m4a.strip(input)
         assertEquals(input.size, output.size)
         assertEquals(listOf(MetadataLabel.COVER_ART), m4a.inspect(output).items.map { it.label })
         assertEquals(listOf(MetadataLabel.COVER_ART), report.kept.map { it.label })
@@ -60,7 +60,7 @@ class MediaInfoUserDataTest {
     @Test
     fun keepsTheTitleArtistAndCoverOfAMovie() {
         val input = mp4.fixture("m4v-cover.m4v")
-        val (output, _) = mp4.strip(input)
+        val [output, _] = mp4.strip(input)
         val remaining = mp4.inspect(output).items
 
         assertEquals(setOf(MetadataLabel.TITLE, MetadataLabel.ARTIST, MetadataLabel.COVER_ART), remaining.map { it.label }.toSet())
@@ -70,7 +70,7 @@ class MediaInfoUserDataTest {
 
     @Test
     fun removesSongInfoWhenAskedTo() {
-        for ((harness, name) in listOf(m4a to "m4a-recorder.m4a", mp4 to "m4a-isom.m4a", mp4 to "m4v-cover.m4v")) {
+        for ([harness, name] in listOf(m4a to "m4a-recorder.m4a", mp4 to "m4a-isom.m4a", mp4 to "m4v-cover.m4v")) {
             val output = harness.strip(harness.fixture(name), removeAll).first
             assertEquals(name, emptyList<MetadataItem>(), harness.inspect(output).items)
         }
@@ -78,7 +78,7 @@ class MediaInfoUserDataTest {
 
     @Test
     fun isIdempotent() {
-        for ((harness, name) in listOf(m4a to "m4a-recorder.m4a", mp4 to "m4a-isom.m4a", mp4 to "m4v-cover.m4v")) {
+        for ([harness, name] in listOf(m4a to "m4a-recorder.m4a", mp4 to "m4a-isom.m4a", mp4 to "m4v-cover.m4v")) {
             val once = harness.strip(harness.fixture(name)).first
             assertArrayEquals(name, once, harness.strip(once).first)
         }
@@ -104,7 +104,7 @@ class MediaInfoUserDataTest {
         m4a.assertHas(items, MetadataCategory.MediaInfo, MetadataLabel.COVER_ART)
         m4a.assertHas(items, MetadataCategory.Location, MetadataLabel.GPS, "48.858217, 2.294500")
 
-        val (output, _) = m4a.strip(input)
+        val [output, _] = m4a.strip(input)
         val remaining = m4a.inspect(output).items
         assertEquals(input.size, output.size)
         assertEquals(setOf(MetadataLabel.TITLE, MetadataLabel.ARTIST, MetadataLabel.COVER_ART), remaining.filter { it.category == MetadataCategory.MediaInfo }.map { it.label }.toSet())
@@ -118,7 +118,7 @@ class MediaInfoUserDataTest {
     fun lengthensTheHandlerWhenTooFewBytesAreLeftForPadding() {
         // QuickTime's 4-byte terminator after the last child is all that's left over once it's rebuilt.
         val input = movieWith(itemList(text("©nam", "Song")), terminator = u32(0))
-        val (output, _) = m4a.strip(input)
+        val [output, _] = m4a.strip(input)
 
         assertEquals(input.size, output.size)
         assertEquals(listOf("meta"), userDataChildren(output).map { it.type })

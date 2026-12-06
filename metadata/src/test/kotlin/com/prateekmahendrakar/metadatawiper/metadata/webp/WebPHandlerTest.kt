@@ -76,7 +76,7 @@ class WebPHandlerTest {
     @Test
     fun stripLeavesSimpleFileUnchanged() {
         val input = harness.fixture("webp-simple.webp")
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
         assertArrayEquals(input, output)
         assertEquals(StripReport(emptyList(), emptyList(), emptyList()), report)
     }
@@ -91,7 +91,7 @@ class WebPHandlerTest {
 
     @Test
     fun stripReplacesExifWithMinimalOrientation() {
-        val (output, report) = harness.strip(harness.fixture("webp-metadata.webp"))
+        val [output, report] = harness.strip(harness.fixture("webp-metadata.webp"))
 
         assertEquals(listOf("VP8X", "VP8 ", "EXIF"), chunks(output).map { it.fourCc })
         val exif = chunks(output).last()
@@ -104,7 +104,7 @@ class WebPHandlerTest {
 
     @Test
     fun stripClearsExifAndXmpFlagsWhenNothingKept() {
-        val (output, report) = harness.strip(harness.fixture("webp-metadata.webp"), StripOptions(keepOrientation = false))
+        val [output, report] = harness.strip(harness.fixture("webp-metadata.webp"), StripOptions(keepOrientation = false))
         assertEquals(listOf("VP8X", "VP8 "), chunks(output).map { it.fourCc })
         assertEquals(0, flags(output) and (EXIF_FLAG or XMP_FLAG))
         assertEquals(emptyList<MetadataItem>(), report.kept)
@@ -115,11 +115,11 @@ class WebPHandlerTest {
         val input = harness.fixture("webp-icc.webp")
         assertEquals(listOf(MetadataCategory.ColorProfile), harness.inspect(input).items.map { it.category })
 
-        val (kept, keptReport) = harness.strip(input, StripOptions(keepColorProfile = true))
+        val [kept, keptReport] = harness.strip(input, StripOptions(keepColorProfile = true))
         assertArrayEquals(input, kept)
         assertEquals(listOf(MetadataCategory.ColorProfile), keptReport.kept.map { it.category })
 
-        val (removed, removedReport) = harness.strip(input, StripOptions(keepColorProfile = false))
+        val [removed, removedReport] = harness.strip(input, StripOptions(keepColorProfile = false))
         assertTrue(chunks(removed).none { it.fourCc == "ICCP" })
         assertEquals(0, flags(removed) and ICC_FLAG)
         assertEquals(listOf(MetadataCategory.ColorProfile), removedReport.removed.map { it.category })

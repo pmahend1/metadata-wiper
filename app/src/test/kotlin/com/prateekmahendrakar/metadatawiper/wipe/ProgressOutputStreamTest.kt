@@ -57,11 +57,11 @@ class ProgressOutputStreamTest {
 
     @Test
     fun throwsOnTheFirstWriteAfterCancellationWithoutWriting() {
-        var isCancelled = false
+        var isCanceled = false
         val output = ByteArrayOutputStream()
-        val stream = ProgressOutputStream(output, 10, { isCancelled }, { })
+        val stream = ProgressOutputStream(output, 10, { isCanceled }, { })
         stream.write(ByteArray(4))
-        isCancelled = true
+        isCanceled = true
         assertThrows(CancellationException::class.java) { stream.write(ByteArray(4)) }
         assertThrows(CancellationException::class.java) { stream.write(1) }
         assertEquals(4, output.size())

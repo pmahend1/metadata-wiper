@@ -62,7 +62,7 @@ class PdfMetadataReaderTest {
     }
 
     @Test
-    fun summarisesCatalogXmp() {
+    fun summarizesCatalogXmp() {
         val builder = PdfSamples.document(catalogEntries = "/Metadata 20 0 R")
         builder.addStream("/Type /Metadata /Subtype /XML", latin1(xmp), number = 20)
         val items = inspect(builder.build(root))

@@ -17,7 +17,7 @@ class MediaInfoTags(private val ebml: EbmlReader,
 
     // region Methods
 
-    // The bytes to write over [tags]; null when nothing in it is kept or it can't be parsed.
+    // The bytes to write over [tags]; null when nothing in it is kept, or it can't be parsed.
     fun rebuild(tags: EbmlElement): BlankedRange? {
         return try {
             val kept = ebml.children(tags).filter { it.id == EbmlId.TAG }.mapNotNull { tagReader.keptTag(it) }

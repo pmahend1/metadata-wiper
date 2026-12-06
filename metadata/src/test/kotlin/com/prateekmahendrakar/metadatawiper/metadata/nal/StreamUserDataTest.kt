@@ -48,7 +48,7 @@ class StreamUserDataTest {
     @Test
     fun namesTheEncoder() {
         val x265 = "x265 (build 217) - 4.1:[Mac OS X][clang 17.0.0][64 bit] 8bit+10bit - H.265/HEVC codec - Copyright 2013-2018 (c) Multicoreware, Inc"
-        for ((uuid, text, name) in listOf(Triple(x264Uuid, SeiTestData.X264_SETTINGS, "x264 core 164 r3095 baee400"),
+        for ([uuid, text, name] in listOf(Triple(x264Uuid, SeiTestData.X264_SETTINGS, "x264 core 164 r3095 baee400"),
                                           Triple(vendorUuid, x265, "x265 (build 217)"))) {
             val userData = StreamUserData()
             userData.add(uuid, text.toByteArray())

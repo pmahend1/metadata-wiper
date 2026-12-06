@@ -109,7 +109,7 @@ class AviSyntheticFileTest {
 
     @Test
     fun removesCameraMetadataAndCutsTheTrailer() {
-        val (output, report) = harness.strip(cameraFile, removeAll)
+        val [output, report] = harness.strip(cameraFile, removeAll)
 
         assertEquals(cameraFile.size - trailer.size, output.size)
         assertEquals(harness.inspect(cameraFile).items, report.removed)
@@ -132,7 +132,7 @@ class AviSyntheticFileTest {
         val inputChunks = chunks(cameraFile)
         val outputChunks = chunks(output)
         assertEquals(inputChunks.map { it.start to it.end }, outputChunks.map { it.start to it.end })
-        for ((before, after) in inputChunks.zip(outputChunks).filter { it.first.fourCc != it.second.fourCc }) {
+        for ([before, after] in inputChunks.zip(outputChunks).filter { it.first.fourCc != it.second.fourCc }) {
             assertEquals("JUNK", after.fourCc)
             assertEquals(before.dataLength, after.dataLength)
         }
@@ -143,7 +143,7 @@ class AviSyntheticFileTest {
     fun keepsSongInfoOnlyFromTheFirstInfoList() {
         val input = riff("AVI ", list("hdrl", mainHeader), list("INFO", chunk("INAM", text("Fixture clip"))), movie, index) +
                     riff("AVIX", continuedMovie, list("INFO", chunk("INAM", text("Old title"))))
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
 
         assertEquals(listOf("Fixture clip"), report.kept.map { it.detail })
         harness.assertHas(report.removed, MetadataCategory.Other, MetadataLabel.TITLE, "Old title")
@@ -155,7 +155,7 @@ class AviSyntheticFileTest {
     @Test
     fun keepsAFileWithNothingToRemoveUnchanged() {
         val clean = riff("AVI ", list("hdrl", mainHeader, list("strl", videoHeader, videoFormat)), movie, index)
-        val (output, report) = harness.strip(clean)
+        val [output, report] = harness.strip(clean)
         assertEquals(emptyList<Any>(), report.removed)
         assertArrayEquals(clean, output)
     }
@@ -171,7 +171,7 @@ class AviSyntheticFileTest {
                            "chunk past its list" to riff("AVI ", headers, movie).also { it[MAIN_HEADER_SIZE_OFFSET] = 0x7F },
                            "RIFF past the end" to riff("AVI ", headers, movie).also { it[4] = 0x7F },
                            "truncated continuation" to riff("AVI ", headers, movie) + riff("AVIX", continuedMovie).copyOf(20))
-        for ((name, bytes) in broken) {
+        for ([name, bytes] in broken) {
             assertThrows(name, MalformedFileException::class.java) { harness.inspect(bytes) }
         }
     }

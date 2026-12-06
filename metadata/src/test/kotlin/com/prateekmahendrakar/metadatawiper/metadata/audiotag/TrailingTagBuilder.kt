@@ -56,7 +56,7 @@ object TrailingTagBuilder {
     fun ape(items: List<Triple<String, ByteArray, Int>>,
             version: Int = 2000,
             withHeader: Boolean = version == 2000): ByteArray {
-        val itemBytes = items.fold(ByteArray(0)) { all, (key, value, flags) ->
+        val itemBytes = items.fold(ByteArray(0)) { all, [key, value, flags] ->
             all + u32(value.size) + u32(flags) + ascii(key) + 0 + value
         }
         val size = itemBytes.size + 32
@@ -71,7 +71,7 @@ object TrailingTagBuilder {
     fun lyrics3v1(lyrics: String): ByteArray = ascii("LYRICSBEGIN") + latin1(lyrics) + ascii("LYRICSEND")
 
     fun lyrics3v2(fields: List<Pair<String, String>>): ByteArray {
-        val body = ascii("LYRICSBEGIN") + fields.fold(ByteArray(0)) { all, (id, value) ->
+        val body = ascii("LYRICSBEGIN") + fields.fold(ByteArray(0)) { all, [id, value] ->
             all + ascii(id) + ascii("%05d".format(value.length)) + latin1(value)
         }
         return body + ascii("%06d".format(body.size)) + ascii("LYRICS200")

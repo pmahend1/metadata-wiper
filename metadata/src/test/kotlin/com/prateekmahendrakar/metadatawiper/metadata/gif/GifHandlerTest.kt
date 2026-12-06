@@ -66,11 +66,11 @@ class GifHandlerTest {
         val input = harness.fixture("gif-icc.gif")
         assertEquals(listOf(MetadataCategory.ColorProfile), harness.inspect(input).items.map { it.category })
 
-        val (kept, keptReport) = harness.strip(input, StripOptions(keepColorProfile = true))
+        val [kept, keptReport] = harness.strip(input, StripOptions(keepColorProfile = true))
         assertArrayEquals(input, kept)
         assertEquals(listOf(MetadataCategory.ColorProfile), keptReport.kept.map { it.category })
 
-        val (removed, removedReport) = harness.strip(input, StripOptions(keepColorProfile = false))
+        val [removed, removedReport] = harness.strip(input, StripOptions(keepColorProfile = false))
         assertTrue(blocks(removed).none { it.kind == GifBlockKind.Application })
         assertEquals(input.size - blocks(input).single { it.kind == GifBlockKind.Application }.let { it.end - it.start },
                      removed.size.toLong())

@@ -38,7 +38,7 @@ class PngHandler : FormatHandler {
 
     private val textTypes = setOf(PngChunkType.TEXT, PngChunkType.COMPRESSED_TEXT, PngChunkType.INTERNATIONAL_TEXT)
 
-    // The predefined keywords from the PNG spec that say something about who, where or with what.
+    // The predefined keywords from the PNG spec that say something about people, places or equipment.
     private val keywordCategories = mapOf("Author" to MetadataCategory.People,
                                           "Copyright" to MetadataCategory.People,
                                           "Creation Time" to MetadataCategory.DateTime,

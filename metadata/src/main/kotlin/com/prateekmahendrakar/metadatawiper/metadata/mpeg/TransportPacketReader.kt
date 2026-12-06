@@ -6,7 +6,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
 /*
  * Reads a transport stream packet by packet, in blocks so a multi-gigabyte file costs one read
  * per few hundred kilobytes. Every packet must start with the sync byte where the layout puts it
- * and the file must end on a packet boundary: there's no resynchronising, since bytes that
+ * and the file must end on a packet boundary: there's no resynchronizing, since bytes that
  * can't be placed in a packet can't be shown to hold no video.
  */
 class TransportPacketReader(private val reader: BinaryReader) {

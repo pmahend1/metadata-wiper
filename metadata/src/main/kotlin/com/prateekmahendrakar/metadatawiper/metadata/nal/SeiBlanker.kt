@@ -7,7 +7,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.io.BlankedRange
 import java.io.ByteArrayOutputStream
 
 /*
- * Plans the overwrite of `user_data_unregistered` SEI messages (payload type 5): AVCHD/XAVC
+ * Plans how to overwrite `user_data_unregistered` SEI messages (payload type 5): AVCHD/XAVC
  * `MDPM` with the recording date and GPS, encoder settings, vendor blobs. The 16-byte UUID stays
  * and the bytes after it become 0xFF. Every other message is kept, since decoding and HDR
  * rendering depend on them (buffering period, picture timing, mastering display, T.35).
@@ -22,10 +22,8 @@ class SeiBlanker(private val userData: StreamUserData) {
 
     // region State
 
-    private val ranges = mutableListOf<BlankedRange>()
-
     val blanked: List<BlankedRange>
-        get() = ranges
+        field = mutableListOf()
 
     private companion object {
         const val USER_DATA_UNREGISTERED = 5
@@ -134,7 +132,7 @@ class SeiBlanker(private val userData: StreamUserData) {
                        raw: ByteArray) {
         val first = raw.indices.firstOrNull { raw[it] != nal.bytes[it] } ?: return
         val last = raw.indices.last { raw[it] != nal.bytes[it] }
-        ranges += BlankedRange.across(nal.spans(first, last + 1), raw.copyOfRange(first, last + 1))
+        blanked += BlankedRange.across(nal.spans(first, last + 1), raw.copyOfRange(first, last + 1))
     }
 
     // endregion Methods

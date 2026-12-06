@@ -76,7 +76,7 @@ class PdfBuilder(private val base: ByteArray? = null,
             else -> emptyList()
         }
         val offsets = sortedMapOf<Int, Long>()
-        for ((number, body) in bodies) {
+        for ([number, body] in bodies) {
             if (number in compressed) {
                 continue
             }
@@ -135,7 +135,7 @@ class PdfBuilder(private val base: ByteArray? = null,
         if (base == null) {
             text.append("0 1\n0000000000 65535 f \n")
         }
-        for ((number, offset) in offsets) {
+        for ([number, offset] in offsets) {
             text.append("$number 1\n").append("%010d 00000 n \n".format(offset))
         }
         return text.toString()

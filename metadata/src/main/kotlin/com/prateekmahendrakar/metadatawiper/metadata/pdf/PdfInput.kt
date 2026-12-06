@@ -34,7 +34,7 @@ class PdfInput(private val channel: SeekableByteChannel) {
 
     // The byte at [offset] as 0–255, or -1 past the end.
     fun byteAt(offset: Long): Int {
-        if (offset < 0 || offset >= size) {
+        if (offset !in 0..<size) {
             return -1
         }
         if (offset < windowStart || offset >= windowStart + windowLength) {

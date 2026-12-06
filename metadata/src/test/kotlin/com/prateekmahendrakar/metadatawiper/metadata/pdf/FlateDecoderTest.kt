@@ -9,6 +9,7 @@ import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.util.zip.Deflater
 import java.util.zip.DeflaterOutputStream
+import kotlin.math.abs
 import kotlin.random.Random
 
 class FlateDecoderTest {
@@ -111,9 +112,9 @@ class FlateDecoderTest {
                       up: Int,
                       upLeft: Int): Int {
         val estimate = left + up - upLeft
-        val toLeft = Math.abs(estimate - left)
-        val toUp = Math.abs(estimate - up)
-        val toUpLeft = Math.abs(estimate - upLeft)
+        val toLeft = abs(estimate - left)
+        val toUp = abs(estimate - up)
+        val toUpLeft = abs(estimate - upLeft)
         return if (toLeft <= toUp && toLeft <= toUpLeft) left else if (toUp <= toUpLeft) up else upLeft
     }
 

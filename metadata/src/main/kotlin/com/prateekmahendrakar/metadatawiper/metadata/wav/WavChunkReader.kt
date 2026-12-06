@@ -152,10 +152,7 @@ class WavChunkReader(private val reader: BinaryReader) {
     private fun isUnfinished(declaredSize: Long,
                              dataStart: Long,
                              declaredEnd: Long): Boolean {
-        if (dataStart >= reader.size) {
-            return false
-        }
-        return declaredSize == PLACEHOLDER_SIZE || (declaredSize == 0L && declaredEnd <= dataStart)
+        return dataStart < reader.size && (declaredSize == PLACEHOLDER_SIZE || (declaredSize == 0L && declaredEnd <= dataStart))
     }
 
     // endregion Methods

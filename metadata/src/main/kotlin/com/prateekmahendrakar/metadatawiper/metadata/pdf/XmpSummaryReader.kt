@@ -73,13 +73,13 @@ object XmpSummaryReader {
                      parent: XmpElement?,
                      properties: MutableMap<Pair<String, String>, XmpProperty>): XmpElement {
         val prefixes = HashMap(parent?.prefixes ?: emptyMap())
-        for ((name, value) in tag.attributes) {
+        for ([name, value] in tag.attributes) {
             when {
                 name == XMLNS -> prefixes[""] = value
                 name.startsWith("$XMLNS:") -> prefixes[name.removePrefix("$XMLNS:")] = value
             }
         }
-        val (namespace, localName) = resolve(tag.name, prefixes)
+        val [namespace, localName] = resolve(tag.name, prefixes)
         val isRdf = namespace == RDF_NAMESPACE
         val parentRole = parent?.role ?: XmpElementRole.Outside
 
@@ -102,11 +102,11 @@ object XmpSummaryReader {
             property?.let { it.itemCount++ }
         }
 
-        for ((name, value) in tag.attributes) {
+        for ([name, value] in tag.attributes) {
             if (name == XMLNS || name.startsWith("$XMLNS:")) {
                 continue
             }
-            val (attributeNamespace, attributeName) = resolve(name, prefixes, isAttribute = true)
+            val [attributeNamespace, attributeName] = resolve(name, prefixes, isAttribute = true)
             if (attributeNamespace == RDF_NAMESPACE || attributeNamespace == XML_NAMESPACE) {
                 continue
             }

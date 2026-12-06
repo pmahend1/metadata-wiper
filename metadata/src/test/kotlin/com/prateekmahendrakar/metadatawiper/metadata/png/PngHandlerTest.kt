@@ -72,14 +72,14 @@ class PngHandlerTest {
     @Test
     fun stripLeavesCleanFileUnchanged() {
         val input = harness.fixture("png-clean.png")
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
         assertArrayEquals(input, output)
         assertEquals(StripReport(emptyList(), emptyList(), emptyList()), report)
     }
 
     @Test
     fun stripWritesMinimalExifAfterHeader() {
-        val (output, report) = harness.strip(harness.fixture("png-metadata.png"))
+        val [output, report] = harness.strip(harness.fixture("png-metadata.png"))
 
         val chunks = chunks(output)
         assertEquals(listOf(PngChunkType.IHDR, PngChunkType.EXIF, PngChunkType.IDAT, PngChunkType.IEND), chunks.map { it.type })
@@ -90,7 +90,7 @@ class PngHandlerTest {
 
     @Test
     fun stripDropsExifWhenOrientationNotKept() {
-        val (output, report) = harness.strip(harness.fixture("png-metadata.png"), StripOptions(keepOrientation = false))
+        val [output, report] = harness.strip(harness.fixture("png-metadata.png"), StripOptions(keepOrientation = false))
         assertArrayEquals(harness.fixture("png-clean.png"), output)
         assertTrue(report.removed.any { it.category == MetadataCategory.Orientation })
         assertEquals(emptyList<MetadataItem>(), report.kept)
@@ -102,11 +102,11 @@ class PngHandlerTest {
         val input = harness.fixture("png-icc.png")
         assertEquals(listOf(MetadataCategory.ColorProfile), harness.inspect(input).items.map { it.category })
 
-        val (kept, keptReport) = harness.strip(input, StripOptions(keepColorProfile = true))
+        val [kept, keptReport] = harness.strip(input, StripOptions(keepColorProfile = true))
         assertArrayEquals(input, kept)
         assertEquals(listOf(MetadataCategory.ColorProfile), keptReport.kept.map { it.category })
 
-        val (removed, removedReport) = harness.strip(input, StripOptions(keepColorProfile = false))
+        val [removed, removedReport] = harness.strip(input, StripOptions(keepColorProfile = false))
         assertArrayEquals(harness.fixture("png-clean.png"), removed)
         assertEquals(listOf(MetadataCategory.ColorProfile), removedReport.removed.map { it.category })
     }

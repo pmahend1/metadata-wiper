@@ -83,24 +83,24 @@ class WipeFilesUseCaseTest {
     }
 
     @Test
-    fun cancellingMidStripLeavesNoFiles() {
+    fun cancelingMidStripLeavesNoFiles() {
         // The first check is the one before the strip starts, so the second is the stream's first write.
         var checks = 0
-        val output = File(workDirectory, "cancelled.mp4")
-        val monitor = WipeMonitor(isCancelled = { ++checks > 1 })
+        val output = File(workDirectory, "canceled.mp4")
+        val monitor = WipeMonitor(isCanceled = { ++checks > 1 })
         val result = wipe(useCase(), selected("mp4-android.mp4"), LocalFileDestination(output), monitor)
 
-        assertEquals(FailedResult(WipeFailure.Cancelled), result)
+        assertEquals(FailedResult(WipeFailure.Canceled), result)
         assertFalse(output.exists())
         assertTrue(tempFiles.isEmpty())
     }
 
     @Test
-    fun cancellingBeforeStartingDoesNoWork() {
-        val output = File(workDirectory, "cancelled.mp4")
-        val result = wipe(useCase(), selected("mp4-android.mp4"), LocalFileDestination(output), WipeMonitor(isCancelled = { true }))
+    fun cancelingBeforeStartingDoesNoWork() {
+        val output = File(workDirectory, "canceled.mp4")
+        val result = wipe(useCase(), selected("mp4-android.mp4"), LocalFileDestination(output), WipeMonitor(isCanceled = { true }))
 
-        assertEquals(FailedResult(WipeFailure.Cancelled), result)
+        assertEquals(FailedResult(WipeFailure.Canceled), result)
         assertFalse(output.exists())
     }
 
@@ -119,8 +119,8 @@ class WipeFilesUseCaseTest {
     fun cancelCannotInterruptAnOverwrite() {
         val fixture = MediaFixtures.copyToCache("mp4-android.mp4")
         try {
-            var isCancelled = false
-            val monitor = WipeMonitor(isCancelled = { isCancelled }, onProgress = { phase, _ -> isCancelled = phase == WipePhase.Writing })
+            var isCanceled = false
+            val monitor = WipeMonitor(isCanceled = { isCanceled }, onProgress = { phase, _ -> isCanceled = phase == WipePhase.Writing })
             val useCase = useCase()
             val result = useCase.wipe(useCase.inspect(Uri.fromFile(fixture)), OverwriteDestination, StripOptions(), monitor)
 
@@ -155,9 +155,9 @@ class WipeFilesUseCaseTest {
     }
 
     @Test
-    fun cancellingALongReadStopsAtOnce() {
-        var isCancelled = false
-        val monitor = WipeMonitor(isCancelled = { isCancelled }, onProgress = { _, fraction -> isCancelled = (fraction ?: 0f) > 0f })
+    fun cancelingALongReadStopsAtOnce() {
+        var isCanceled = false
+        val monitor = WipeMonitor(isCanceled = { isCanceled }, onProgress = { _, fraction -> isCanceled = (fraction ?: 0f) > 0f })
         val started = System.nanoTime()
 
         assertThrows(CancellationException::class.java) { useCase().inspect(PipeProvider.uriFor("endless"), monitor) }
@@ -166,18 +166,18 @@ class WipeFilesUseCaseTest {
     }
 
     @Test
-    fun cancellingAWipeWhileReadingStopsAtOnce() {
+    fun cancelingAWipeWhileReadingStopsAtOnce() {
         val endless = SelectedFile(uri = PipeProvider.uriFor("endless"),
                                    displayName = "endless",
                                    format = FileFormat.Mp4,
                                    byteSize = PipeProvider.ENDLESS_SIZE,
                                    inspection = null,
                                    metadataGroups = emptyList())
-        var isCancelled = false
-        val monitor = WipeMonitor(isCancelled = { isCancelled }, onProgress = { _, fraction -> isCancelled = (fraction ?: 0f) > 0f })
-        val output = File(workDirectory, "cancelled.mp4")
+        var isCanceled = false
+        val monitor = WipeMonitor(isCanceled = { isCanceled }, onProgress = { _, fraction -> isCanceled = (fraction ?: 0f) > 0f })
+        val output = File(workDirectory, "canceled.mp4")
 
-        assertEquals(FailedResult(WipeFailure.Cancelled), wipe(useCase(), endless, LocalFileDestination(output), monitor))
+        assertEquals(FailedResult(WipeFailure.Canceled), wipe(useCase(), endless, LocalFileDestination(output), monitor))
         assertFalse(output.exists())
         assertTrue(tempFiles.isEmpty())
     }

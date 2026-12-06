@@ -39,7 +39,7 @@ class SplicedCopyTest {
                           "overlapping" to listOf(Splice(FileSpan(2, 6)), Splice(FileSpan(5, 8))),
                           "past the end" to listOf(Splice(FileSpan(18, 21))),
                           "inverted" to listOf(Splice(FileSpan(6, 4))))
-        for ((name, splices) in cases) {
+        for ([name, splices] in cases) {
             assertThrows(name, IllegalArgumentException::class.java) { copy(splices) }
             assertThrows(name, IllegalArgumentException::class.java) { SplicedCopy.outputLength(input.size.toLong(), splices) }
         }

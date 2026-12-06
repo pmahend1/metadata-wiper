@@ -59,7 +59,7 @@ class MovieStreamTest {
 
     @Test
     fun blanksCamcorderDataInEverySample() {
-        for ((codec, lengthSize) in listOf(VideoCodec.H264 to 4, VideoCodec.Hevc to 2, VideoCodec.H264 to 1)) {
+        for ([codec, lengthSize] in listOf(VideoCodec.H264 to 4, VideoCodec.Hevc to 2, VideoCodec.H264 to 1)) {
             val built = MovieBuilder(listOf(cameraTrack(codec, lengthSize))).build()
             val name = "$codec/$lengthSize"
 
@@ -68,7 +68,7 @@ class MovieStreamTest {
             harness.assertHas(items, MetadataCategory.DateTime, MetadataLabel.DATE_TIME_ORIGINAL, SeiTestData.CAMERA_DATE)
             harness.assertHas(items, MetadataCategory.Location, MetadataLabel.GPS, SeiTestData.CAMERA_POSITION)
 
-            val (output, report) = harness.strip(built.bytes)
+            val [output, report] = harness.strip(built.bytes)
             assertEquals(name, built.bytes.size, output.size)
             assertEquals(name, -1, output.indexOf(mdpm))
             assertTrue(name, report.removed.any { it.label == MetadataLabel.RECORDING_DATA && it.byteSize == cameraMdpm.size * 3L })
@@ -84,7 +84,7 @@ class MovieStreamTest {
 
     @Test
     fun readsDolbyVisionAndInBandParameterSetEntries() {
-        for ((codec, format) in listOf(VideoCodec.H264 to "avc3", VideoCodec.Hevc to "hev1", VideoCodec.Hevc to "dvh1")) {
+        for ([codec, format] in listOf(VideoCodec.H264 to "avc3", VideoCodec.Hevc to "hev1", VideoCodec.Hevc to "dvh1")) {
             val output = harness.strip(MovieBuilder(listOf(cameraTrack(codec, 4, format))).build().bytes).first
             assertEquals(format, -1, output.indexOf(mdpm))
         }

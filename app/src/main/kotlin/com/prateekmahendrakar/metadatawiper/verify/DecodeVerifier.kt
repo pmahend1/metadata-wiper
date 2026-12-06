@@ -31,10 +31,7 @@ class DecodeVerifier {
 
         // Not closed: closing a channel-backed stream would close the caller's channel.
         original.position(0)
-        val originalBounds = bounds(Channels.newInputStream(original))
-        if (originalBounds == null) {
-            return DecodeCheck.Skipped
-        }
+        val originalBounds = bounds(Channels.newInputStream(original)) ?: return DecodeCheck.Skipped
 
         val cleanedBounds = cleaned.inputStream().use { bounds(it) }
         if (cleanedBounds != originalBounds) {

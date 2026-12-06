@@ -290,7 +290,7 @@ class MatroskaStripPlanner(private val reader: BinaryReader,
         val filesChildren = children.filter { it.id == EbmlId.ATTACHED_FILE }.associateWith { ebml.children(it) }
         val fonts = filesChildren.filter { isFont(it.value) }.keys
         val covers = filesChildren.filterKeys { it !in fonts }
-                                  .mapNotNull { (file, fileChildren) -> coverAttachment.keep(file, fileChildren, options)?.let { file to it } }
+                                  .mapNotNull { [file, fileChildren] -> coverAttachment.keep(file, fileChildren, options)?.let { file to it } }
                                   .toMap()
         val keptCovers = if (options.keepMediaInfo) covers else emptyMap()
         if (fonts.isEmpty() && keptCovers.isEmpty()) {
@@ -467,7 +467,7 @@ class MatroskaStripPlanner(private val reader: BinaryReader,
      */
     private fun withRecomputedCrcs(changed: List<BlankedRange>): List<BlankedRange> {
         var ranges = changed
-        for ((owner, crc) in crcByOwner.entries.sortedByDescending { it.key.depth }) {
+        for ([owner, crc] in crcByOwner.entries.sortedByDescending { it.key.depth }) {
             val covered = FileSpan(crc.end, owner.end)
             val inside = ranges.filter { covered.contains(it.span) }
             if (inside.isEmpty()) {

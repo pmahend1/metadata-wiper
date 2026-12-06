@@ -109,7 +109,7 @@ class HeifSyntheticFileTest {
         val input = builder.build()
         val mediaDataEnd = boxes(input).single { it.type == "mdat" }.end.toInt()
 
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
         assertArrayEquals(input.copyOf(mediaDataEnd), output)
         assertEquals(listOf("ftyp", "meta", "mdat"), boxes(output).map { it.type })
         harness.assertHas(report.removed, MetadataCategory.EmbeddedMedia, "Motion photo video")
@@ -130,7 +130,7 @@ class HeifSyntheticFileTest {
         sequence.trailingBoxes = listOf(moov, motionPhoto)
 
         val cases = mapOf("image data in tail" to imageInTail, "unlocated image data" to unlocatedImage, "moov" to sequence)
-        for ((name, builder) in cases) {
+        for ([name, builder] in cases) {
             val input = builder.build()
             val output = harness.strip(input).first
             assertEquals(name, input.size, output.size)
@@ -277,7 +277,7 @@ class HeifSyntheticFileTest {
                           "external data" to HeifTestItem(2, "Exif", exif, dataReferenceIndex = 1),
                           "outside media data" to HeifTestItem(2, "Exif", exif, mediaOffset = -100),
                           "overlapping image" to HeifTestItem(2, "Exif", exif, mediaOffset = 0))
-        for ((name, item) in cases) {
+        for ([name, item] in cases) {
             val input = HeifBuilder(listOf(imageItem(), item)).build()
             assertThrows(name, MalformedFileException::class.java) { harness.inspect(input) }
         }
@@ -293,7 +293,7 @@ class HeifSyntheticFileTest {
         val cases = mapOf("no meta" to ftyp + box("mdat", image),
                           "two metas" to valid + metaBytes,
                           "no ftyp" to box("free", ByteArray(4)) + valid)
-        for ((name, input) in cases) {
+        for ([name, input] in cases) {
             assertThrows(name, MalformedFileException::class.java) { harness.inspect(input) }
         }
 

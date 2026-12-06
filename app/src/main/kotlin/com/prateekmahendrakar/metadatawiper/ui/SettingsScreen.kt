@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +40,6 @@ import com.prateekmahendrakar.metadatawiper.model.Theme
 import com.prateekmahendrakar.metadatawiper.utils.Constants
 import com.prateekmahendrakar.metadatawiper.utils.InstallSource
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(theme: Theme,
                    onThemeChange: (Theme) -> Unit,
@@ -121,7 +119,7 @@ fun SettingsScreen(theme: Theme,
                     }
                 }
             } else {
-                // F-Droid has no ratings, so other installs get the issue tracker instead.
+                // F-Droid has no ratings, so installations from other sources get the issue tracker instead.
                 LinkRow(icon = R.drawable.code_24px, title = R.string.source_code_and_issues) {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Constants.SOURCE_CODE_URL.toUri()))
                 }

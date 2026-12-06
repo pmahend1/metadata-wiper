@@ -3,7 +3,7 @@ package com.prateekmahendrakar.metadatawiper.metadata.io
 import java.io.OutputStream
 
 /*
- * The write half of every size-preserving strip: copy the input to [output], replacing each
+ * The output side of every size-preserving strip: copy the input to [output], replacing each
  * blanked range, and stop at [outputLength]. Ranges must be sorted and must not overlap; one
  * that starts at or past [outputLength] is dropped with the rest of the file.
  */

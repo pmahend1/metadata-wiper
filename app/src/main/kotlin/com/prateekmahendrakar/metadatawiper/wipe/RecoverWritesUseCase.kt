@@ -12,7 +12,7 @@ import java.io.OutputStream
 /*
  * Settles files that a process kill left half-written. An interrupted replacement is finished from its
  * kept copy, and a document the app created but didn't fill is deleted. Blocking, and safe to run
- * again: a kill part-way through leaves the entry for the next launch. Nothing here can be cancelled.
+ * again: a kill part-way through leaves the entry for the next launch. Nothing here can be canceled.
  */
 class RecoverWritesUseCase(private val documentStore: DocumentStore,
                            private val pendingWrites: PendingWrites) {

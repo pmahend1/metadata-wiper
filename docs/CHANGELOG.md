@@ -57,7 +57,7 @@ All notable changes to this project will be documented in this file.
 - **No Quality Loss**: Metadata is removed without re-compressing the image, so the picture itself is unchanged.
 - **Removes More Than EXIF**: Also removes XMP, IPTC, comments, embedded thumbnails, Motion Photo videos and data hidden after the end of the image.
 - **Grouped by Risk**: Metadata is grouped into Location, People, Device, Date and time, Thumbnail and Embedded media, with the riskiest first and readable values instead of raw tags.
-- **Results Screen**: After cleaning, you see what was removed and what was kept for each image. If part of a file isn't recognised, the app says so instead of calling it clean.
+- **Results Screen**: After cleaning, you see what was removed and what was kept for each image. If part of a file isn't recognized, the app says so instead of calling it clean.
 - **Share In and Out**: Share images to the app from your gallery or any other app, and use Clean & share to send cleaned copies straight to another app.
 - **Privacy Settings**: Choose whether to keep the color profile (on by default) and orientation (on by default), and whether to give cleaned files random names (off by default).
 
@@ -70,7 +70,7 @@ All notable changes to this project will be documented in this file.
 
 ## [1.4.0] - 22-Mar-2026
 
-- Updated gradle and packages.
+- Updated Gradle and packages.
 - Switched from OpenJDK 17 to OpenJDK 25 for improved performance and security.
 - App uses minimization to reduce APK size.
 

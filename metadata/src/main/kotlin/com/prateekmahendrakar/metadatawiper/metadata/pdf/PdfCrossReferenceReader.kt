@@ -70,7 +70,7 @@ class PdfCrossReferenceReader(private val input: PdfInput) {
             if (hiddenStream != null) {
                 readStream(hiddenStream, entries)
             }
-            for ((number, entry) in sectionEntries) {
+            for ([number, entry] in sectionEntries) {
                 entries.putIfAbsent(number, entry)
             }
             return trailer

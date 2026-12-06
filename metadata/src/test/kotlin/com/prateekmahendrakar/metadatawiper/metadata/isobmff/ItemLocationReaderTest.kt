@@ -44,7 +44,7 @@ class ItemLocationReaderTest {
                           "field size 2" to fullBox("iloc", 0, 0, u8(0x24), u8(0x00), u16(0)),
                           "item count past end" to fullBox("iloc", 0, 0, u8(0x44), u8(0x00), u16(2),
                                                            u16(1), u16(0), u16(0)) + ByteArray(32))
-        for ((name, iloc) in cases) {
+        for ([name, iloc] in cases) {
             assertThrows(name, MalformedFileException::class.java) { read(iloc) }
         }
     }

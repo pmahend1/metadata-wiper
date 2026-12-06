@@ -38,7 +38,7 @@ class BoxReader(private val reader: BinaryReader) {
 
     fun read(start: Long,
              end: Long): List<Box> {
-        if (start < 0 || start > end || end > reader.size) {
+        if (start !in 0..end || end > reader.size) {
             throw MalformedFileException("Box range $start–$end is outside the file (${reader.size} bytes)")
         }
         val boxes = mutableListOf<Box>()

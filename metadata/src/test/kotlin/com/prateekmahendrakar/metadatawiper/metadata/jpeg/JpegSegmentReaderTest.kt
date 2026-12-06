@@ -79,7 +79,7 @@ class JpegSegmentReaderTest {
                                                2 * chunkSize to 0xFF,
                                                2 * chunkSize + 1 to 0xD0))
 
-        for ((name, scanData) in cases) {
+        for ([name, scanData] in cases) {
             val jpeg = soi + frame + scanHeader + scanData + eoi
             val scan = segments(jpeg).single { it.kind == JpegSegmentKind.Scan }
             assertEquals(name, jpeg.size - 2L, scan.end)
@@ -113,7 +113,7 @@ class JpegSegmentReaderTest {
                   segment(JpegMarker.APP1, ByteArray(0)) to JpegSegmentKind.OtherApplication,
                   segment(JpegMarker.COM, ByteArray(3)) to JpegSegmentKind.Comment)
 
-        for ((segment, expected) in cases) {
+        for ([segment, expected] in cases) {
             val jpeg = soi + segment + frame + scanHeader + eoi
             assertEquals(expected, segments(jpeg)[1].kind)
         }
@@ -134,7 +134,7 @@ class JpegSegmentReaderTest {
                   "no frame" to soi + scanHeader + eoi,
                   "no scan" to soi + frame + eoi)
 
-        for ((name, jpeg) in cases) {
+        for ([name, jpeg] in cases) {
             assertThrows(name, MalformedFileException::class.java) { segments(jpeg) }
         }
     }
@@ -143,7 +143,7 @@ class JpegSegmentReaderTest {
     private fun scanData(length: Int, vararg placed: Pair<Int, Int>): ByteArray {
         val random = Random(length)
         val data = ByteArray(length) { random.nextInt(0, 0xFF).toByte() }
-        placed.forEach { (index, value) -> data[index] = value.toByte() }
+        placed.forEach { [index, value] -> data[index] = value.toByte() }
         return data
     }
 }

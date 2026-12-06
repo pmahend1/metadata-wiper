@@ -6,6 +6,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedReason
 import java.io.ByteArrayOutputStream
 import java.util.zip.DataFormatException
 import java.util.zip.Inflater
+import kotlin.math.abs
 
 /*
  * Inflates the small structural streams the reader needs: cross-reference streams, object
@@ -143,9 +144,9 @@ object FlateDecoder {
                       up: Int,
                       upLeft: Int): Int {
         val estimate = left + up - upLeft
-        val toLeft = Math.abs(estimate - left)
-        val toUp = Math.abs(estimate - up)
-        val toUpLeft = Math.abs(estimate - upLeft)
+        val toLeft = abs(estimate - left)
+        val toUp = abs(estimate - up)
+        val toUpLeft = abs(estimate - upLeft)
         return when {
             toLeft <= toUp && toLeft <= toUpLeft -> left
             toUp <= toUpLeft -> up

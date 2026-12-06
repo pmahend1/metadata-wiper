@@ -15,7 +15,7 @@ import java.util.zip.DeflaterOutputStream
  * numbered 1…n with generation 0, and one cross-reference section. Objects are read from the
  * input again as they're written rather than held since planning, so memory doesn't grow with
  * the document, and stream bytes are copied straight from the input. When the input used
- * object streams, plain objects go into new ones with an xref stream; otherwise a classic
+ * object streams, plain objects go into new ones with a cross-reference stream; otherwise a classic
  * table. /ID is the MD5 of everything before the cross-reference (PdfDocumentId).
  */
 class PdfWriter(private val document: PdfDocument,

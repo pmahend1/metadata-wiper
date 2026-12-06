@@ -58,7 +58,7 @@ class MovieSamplesTest {
     fun removesTelemetryTracksAndZeroesTheirSamples() {
         val built = MovieBuilder(listOf(video(), telemetry())).build()
 
-        val (output, report) = harness.strip(built.bytes)
+        val [output, report] = harness.strip(built.bytes)
         assertTrue(report.removed.contains(MetadataItem(MetadataCategory.Location, "Telemetry track", "gpmd", 24)))
         assertEquals(built.bytes.size, output.size)
         assertEquals(-1, output.indexOf(secret))
@@ -80,9 +80,9 @@ class MovieSamplesTest {
     }
 
     @Test
-    fun recognisesEveryTelemetryFormat() {
+    fun recognizesEveryTelemetryFormat() {
         val formats = listOf("meta" to "gpmd", "camm" to "camm", "meta" to "mebx", "vide" to "rtmd", "vide" to "djmd", "text" to "fdsc")
-        for ((handler, format) in formats) {
+        for ([handler, format] in formats) {
             val built = MovieBuilder(listOf(video(), MovieTestTrack(handler, format, telemetrySamples))).build()
             assertEquals(format, -1, harness.strip(built.bytes).first.indexOf(secret))
         }
@@ -125,7 +125,7 @@ class MovieSamplesTest {
         for (name in listOf("mp4-android.mp4", "mp4-fragmented.mp4")) {
             val input = audioAsTelemetry(harness.fixture(name))
             val chunks = sampleTableChunks(harness.fixture(name))
-            val (output, report) = harness.strip(input)
+            val [output, report] = harness.strip(input)
 
             assertTrue(name, report.removed.any { it.label == "Telemetry track" && it.detail == "gpmd" })
             assertEquals(name, 1, tracks(output).size)
@@ -146,7 +146,7 @@ class MovieSamplesTest {
         val timecode = MovieTestTrack("tmcd", "tmcd", listOf(listOf(frameNumber)), sampleEntryExtras = ByteArray(18) + reelName)
         val built = MovieBuilder(listOf(video(), timecode)).build()
 
-        val (output, report) = harness.strip(built.bytes)
+        val [output, report] = harness.strip(built.bytes)
         assertEquals(4L + reelName.size, report.removed.single { it.label == "Timecode" }.byteSize)
         assertEquals(2, tracks(output).size)
         assertZeroed(output, built.chunkSpans[1])
@@ -173,7 +173,7 @@ class MovieSamplesTest {
         movie.unreferencedMedia = secret
         val built = movie.build()
 
-        val (output, report) = harness.strip(built.bytes)
+        val [output, report] = harness.strip(built.bytes)
         assertTrue(report.removed.contains(MetadataItem(MetadataCategory.Other, "Unreferenced data", "", secret.size.toLong())))
         assertEquals(built.bytes.size, output.size)
         assertEquals(-1, output.indexOf(secret))
@@ -222,7 +222,7 @@ class MovieSamplesTest {
         movie.unreferencedMedia = secret
         val input = movie.build().bytes
 
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
         assertTrue(output.indexOf(secret) >= 0)
         assertFalse(report.removed.any { it.label == "Unreferenced data" })
         assertTrue(report.warnings.contains(MetadataWarning(MetadataWarningKind.UnreferencedDataKept, listOf(secret.size.toString()))))
@@ -259,11 +259,11 @@ class MovieSamplesTest {
 
     private fun assertClean(output: ByteArray) {
         assertEquals(emptyList<MetadataItem>(), harness.inspect(output).items.filter { StripOptions().keeps(it) == false })
-        val (again, _: StripReport) = harness.strip(output)
+        val [again, _: StripReport] = harness.strip(output)
         assertArrayEquals(output, again)
     }
 
-    // The same bytes, relabelled as a telemetry track: real media, with a track ffmpeg can't write from scratch.
+    // The same bytes, relabeled as a telemetry track: real media, with a track ffmpeg can't write from scratch.
     private fun audioAsTelemetry(bytes: ByteArray): ByteArray {
         val patched = bytes.copyOf()
         patched.replaceFirst("soun", "meta")

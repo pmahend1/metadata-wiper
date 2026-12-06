@@ -8,9 +8,12 @@ import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
 
+import androidx.annotation.NonNull;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Objects;
 
 /*
  * Serves files the way a cloud provider does: through a pipe, which can't seek, with the size
@@ -44,7 +47,7 @@ public class PipeProvider extends ContentProvider {
     }
 
     @Override
-    public Cursor query(Uri uri,
+    public Cursor query(@NonNull Uri uri,
                         String[] projection,
                         String selection,
                         String[] selectionArgs,
@@ -55,8 +58,8 @@ public class PipeProvider extends ContentProvider {
     }
 
     @Override
-    public ParcelFileDescriptor openFile(Uri uri,
-                                         String mode) throws java.io.FileNotFoundException {
+    public ParcelFileDescriptor openFile(@NonNull Uri uri,
+                                         @NonNull String mode) throws java.io.FileNotFoundException {
         ParcelFileDescriptor[] pipe;
         try {
             pipe = ParcelFileDescriptor.createPipe();
@@ -85,7 +88,7 @@ public class PipeProvider extends ContentProvider {
                 }
             }
         } catch (IOException ignored) {
-            // The reader closed its end, which is how a cancelled copy looks from here.
+            // The reader closed its end, which is how a canceled copy looks from here.
         }
     }
 
@@ -111,29 +114,29 @@ public class PipeProvider extends ContentProvider {
     }
 
     private InputStream openFixture(Uri uri) throws IOException {
-        return getContext().getAssets().open("fixtures/" + uri.getLastPathSegment());
+        return Objects.requireNonNull(getContext()).getAssets().open("fixtures/" + uri.getLastPathSegment());
     }
 
     @Override
-    public String getType(Uri uri) {
+    public String getType(@NonNull Uri uri) {
         return null;
     }
 
     @Override
-    public Uri insert(Uri uri,
+    public Uri insert(@NonNull Uri uri,
                       ContentValues values) {
         return null;
     }
 
     @Override
-    public int delete(Uri uri,
+    public int delete(@NonNull Uri uri,
                       String selection,
                       String[] selectionArgs) {
         return 0;
     }
 
     @Override
-    public int update(Uri uri,
+    public int update(@NonNull Uri uri,
                       ContentValues values,
                       String selection,
                       String[] selectionArgs) {

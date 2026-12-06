@@ -39,7 +39,7 @@ object ExifDetailReader {
 
     /*
      * ExifInterface invents values the file doesn't have: Orientation 0 ("Undefined"), LightSource 0
-     * ("Unknown"), and width/length copied from the JPEG frame header. Those have no offset in the
+     * ("Unknown"), and width/length copied from the JPEG frame header. Those don't have an offset in the
      * file, so showing them would list metadata that isn't there, e.g. after a wipe.
      */
     private fun isStoredInFile(exif: ExifInterface, tag: String): Boolean {
@@ -60,10 +60,7 @@ private fun Double.formatted(): String {
 
 @SuppressLint("RestrictedApi")
 private fun formattedValue(exif: ExifInterface, tag: String): String {
-    val value = exif.getAttribute(tag)
-    if (value == null) {
-        return ""
-    }
+    val value = exif.getAttribute(tag) ?: return ""
     val textOutput = when (tag) {
         ExifInterface.TAG_IMAGE_LENGTH, ExifInterface.TAG_IMAGE_WIDTH, ExifInterface.TAG_PIXEL_X_DIMENSION, ExifInterface.TAG_PIXEL_Y_DIMENSION -> when (val length =
             value.toIntOrNull()) {

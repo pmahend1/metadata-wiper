@@ -46,7 +46,7 @@ class BoxReaderTest {
                           "cut-off header" to box("ftyp") + ByteArray(5),
                           "cut-off large size" to u32(1) + ascii("mdat") + ByteArray(4),
                           "uuid without user type" to box("uuid", ByteArray(8)))
-        for ((name, bytes) in cases) {
+        for ([name, bytes] in cases) {
             assertThrows(name, MalformedFileException::class.java) { read(bytes) }
         }
     }
@@ -63,7 +63,7 @@ class BoxReaderTest {
         val boxes = box("ftyp", ByteArray(8)) + box("mdat", ByteArray(4))
         val cases = mapOf("binary trailer" to byteArrayOf(0, 0, 0, 9, 1, 2, 3, 4, 5, 6) + ascii("SEFT"),
                           "short tail" to ascii("SEFT"))
-        for ((name, trailer) in cases) {
+        for ([name, trailer] in cases) {
             val layout = readTopLevel(boxes + trailer)
             assertEquals(name, listOf("ftyp", "mdat"), layout.boxes.map { it.type })
             assertEquals(name, FileSpan(boxes.size.toLong(), boxes.size.toLong() + trailer.size), layout.trailing)

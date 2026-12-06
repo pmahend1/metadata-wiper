@@ -61,7 +61,7 @@ class MatroskaTagReader(private val ebml: EbmlReader) {
     // Targets naming a track, edition, chapter or attachment. A Tag without them is about the whole file.
     private val targetUidIds = setOf(EbmlId.TAG_TRACK_UID, EbmlId.TAG_EDITION_UID, EbmlId.TAG_CHAPTER_UID, EbmlId.TAG_ATTACHMENT_UID)
 
-    // Names of people and organisations. These keep the file's own tag name as their label.
+    // Names of people and organizations. These keep the file's own tag name as their label.
     private val peopleTags = setOf("ARRANGER", "CONDUCTOR", "DIRECTOR", "ASSISTANT_DIRECTOR", "DIRECTOR_OF_PHOTOGRAPHY", "ACTOR",
                                    "WRITTEN_BY", "SCREENPLAY_BY", "EDITED_BY", "PRODUCER", "COPRODUCER", "EXECUTIVE_PRODUCER",
                                    "ENCODED_BY", "MIXED_BY", "REMIXED_BY", "PRODUCTION_STUDIO", "PUBLISHER", "THANKS_TO")
@@ -128,9 +128,9 @@ class MatroskaTagReader(private val ebml: EbmlReader) {
 
     private fun keptTargets(targets: EbmlElement): ByteArray {
         val fields = ebml.children(targets).mapNotNull { field ->
-            when {
-                field.id == EbmlId.TARGET_TYPE_VALUE && field.dataLength <= Long.SIZE_BYTES -> EbmlWriter.unsigned(field.id, ebml.readUnsigned(field))
-                field.id == EbmlId.TARGET_TYPE && field.dataLength <= MAX_KEPT_TEXT_SIZE -> EbmlWriter.text(field.id, text(field))
+            when (field.id) {
+                EbmlId.TARGET_TYPE_VALUE if field.dataLength <= Long.SIZE_BYTES -> EbmlWriter.unsigned(field.id, ebml.readUnsigned(field))
+                EbmlId.TARGET_TYPE if field.dataLength <= MAX_KEPT_TEXT_SIZE -> EbmlWriter.text(field.id, text(field))
                 else -> null
             }
         }

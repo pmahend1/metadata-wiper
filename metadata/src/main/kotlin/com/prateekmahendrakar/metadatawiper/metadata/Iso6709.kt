@@ -7,7 +7,7 @@ object Iso6709 {
 
     // region State
 
-    // Degrees only. The minutes and seconds forms ISO 6709 also allows don't appear in video files.
+    // Degrees only. The minutes-and-seconds forms that ISO 6709 also allows doesn't appear in video files.
     private val degrees = Regex("""^([+-]\d{2}(?:\.\d+)?)([+-]\d{3}(?:\.\d+)?)""")
 
     // endregion State

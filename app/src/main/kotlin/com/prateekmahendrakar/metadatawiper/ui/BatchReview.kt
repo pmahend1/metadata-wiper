@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -111,7 +110,6 @@ fun BatchReview(files: List<SelectedFile>,
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BatchSummary(files: List<SelectedFile>,
                          options: StripOptions) {
@@ -121,7 +119,7 @@ private fun BatchSummary(files: List<SelectedFile>,
                               .groupingBy { it }
                               .eachCount()
                               .toList()
-                              .sortedBy { (category, _) -> MetadataGrouping.riskRank(category) }
+                              .sortedBy { [category, _] -> MetadataGrouping.riskRank(category) }
 
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -131,7 +129,7 @@ private fun BatchSummary(files: List<SelectedFile>,
                 Text(text = pluralStringResource(id = R.plurals.files_can_be_cleaned, count = cleanable, cleanable),
                      style = MaterialTheme.typography.bodyMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    categoryCounts.forEach { (category, count) ->
+                    categoryCounts.forEach { [category, count] ->
                         RiskChip(text = stringResource(id = R.string.category_count, stringResource(id = MetadataCategoryResources.label(category)), count),
                                  isHighRisk = MetadataGrouping.isHighRisk(category),
                                  icon = MetadataCategoryResources.icon(category))

@@ -36,7 +36,7 @@ class BinaryReader(private val channel: SeekableByteChannel) {
     // region Methods
 
     fun seek(position: Long) {
-        if (position < 0 || position > size) {
+        if (position !in 0..size) {
             throw MalformedFileException("Offset $position is outside the file ($size bytes)")
         }
         channel.position(position)
@@ -96,7 +96,7 @@ class BinaryReader(private val channel: SeekableByteChannel) {
     }
 
     fun requireRemaining(count: Long) {
-        if (count < 0 || count > remaining) {
+        if (count !in 0..remaining) {
             throw MalformedFileException("Need $count bytes at offset $position, but only $remaining remain")
         }
     }

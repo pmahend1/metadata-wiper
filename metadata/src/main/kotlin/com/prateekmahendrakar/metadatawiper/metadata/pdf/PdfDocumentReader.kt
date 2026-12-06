@@ -51,7 +51,7 @@ class PdfDocumentReader(private val channel: SeekableByteChannel) {
         var trailer = crossReference.trailer
         var reconstructed = fromXref == null
 
-        // An xref that reads cleanly but doesn't lead to a catalog is as good as missing.
+        // A cross-reference that reads cleanly but doesn't lead to a catalog is as good as missing.
         if (hasCatalog(resolver, trailer) == false) {
             if (reconstructed) {
                 throw MalformedFileException("/Root doesn't lead to a document catalog")

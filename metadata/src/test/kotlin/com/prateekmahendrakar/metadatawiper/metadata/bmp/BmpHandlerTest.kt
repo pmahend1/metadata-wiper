@@ -62,7 +62,7 @@ class BmpHandlerTest {
     @Test
     fun stripLeavesPlainFileUnchanged() {
         val input = harness.fixture("bmp-plain.bmp")
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
         assertArrayEquals(input, output)
         assertEquals(StripReport(emptyList(), emptyList(), emptyList()), report)
     }
@@ -70,7 +70,7 @@ class BmpHandlerTest {
     @Test
     fun stripBlanksLinkedPathInPlace() {
         val input = harness.fixture("bmp-linked-profile.bmp")
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
 
         val expected = input.copyOf()
         littleEndian(LCS_SRGB).copyInto(expected, CS_TYPE_POSITION)
@@ -86,11 +86,11 @@ class BmpHandlerTest {
         assertEquals(listOf(MetadataItem(MetadataCategory.ColorProfile, "ICC profile", byteSize = PROFILE_LENGTH.toLong())),
                      harness.inspect(input).items)
 
-        val (kept, keptReport) = harness.strip(input, StripOptions(keepColorProfile = true))
+        val [kept, keptReport] = harness.strip(input, StripOptions(keepColorProfile = true))
         assertArrayEquals(input, kept)
         assertEquals(listOf(MetadataCategory.ColorProfile), keptReport.kept.map { it.category })
 
-        val (removed, removedReport) = harness.strip(input, StripOptions(keepColorProfile = false))
+        val [removed, removedReport] = harness.strip(input, StripOptions(keepColorProfile = false))
         assertEquals(emptyList<MetadataItem>(), harness.inspect(removed).items)
         assertEquals(listOf(MetadataCategory.ColorProfile), removedReport.removed.map { it.category })
     }

@@ -50,9 +50,9 @@ class HeifHandlerTest {
 
     @Test
     fun stripRemovesEverythingButKeptCategories() {
-        for ((name, harness) in fixtures) {
+        for ([name, harness] in fixtures) {
             for (options in optionSets) {
-                val (output, report) = harness.strip(harness.fixture(name), options)
+                val [output, report] = harness.strip(harness.fixture(name), options)
                 harness.assertOnlyKeptCategoriesRemain("$name $options", output)
                 assertTrue(name, report.removed.any { it.category == MetadataCategory.Location })
             }
@@ -62,7 +62,7 @@ class HeifHandlerTest {
     // Size-preserving: only meta box bytes and metadata item payloads may change; image data never does.
     @Test
     fun stripKeepsSizeAndImageData() {
-        for ((name, harness) in fixtures) {
+        for ([name, harness] in fixtures) {
             for (options in optionSets) {
                 val input = harness.fixture(name)
                 val output = harness.strip(input, options).first
@@ -104,12 +104,12 @@ class HeifHandlerTest {
         val input = heif.fixture("heif-thumbnail-icc.heic")
         val before = propertyTypes(input)
 
-        val (kept, keptReport) = heif.strip(input, StripOptions(keepColorProfile = true))
+        val [kept, keptReport] = heif.strip(input, StripOptions(keepColorProfile = true))
         assertEquals(before, propertyTypes(kept))
         assertEquals(listOf(MetadataCategory.ColorProfile), keptReport.kept.map { it.category })
 
         // The ICC `colr` becomes `free` in place, so every later property keeps its index.
-        val (removed, removedReport) = heif.strip(input, StripOptions(keepColorProfile = false))
+        val [removed, removedReport] = heif.strip(input, StripOptions(keepColorProfile = false))
         val iccIndex = before.indexOf("colr")
         assertEquals(before.toMutableList().also { it[iccIndex] = "free" }, propertyTypes(removed))
         assertEquals(emptyList<MetadataCategory>(), removedReport.kept.map { it.category })
@@ -118,7 +118,7 @@ class HeifHandlerTest {
 
     @Test
     fun stripIsIdempotent() {
-        for ((name, harness) in fixtures) {
+        for ([name, harness] in fixtures) {
             for (options in optionSets) {
                 val once = harness.strip(harness.fixture(name), options).first
                 assertArrayEquals(name, once, harness.strip(once, options).first)
@@ -128,7 +128,7 @@ class HeifHandlerTest {
 
     @Test
     fun rejectsEveryTruncation() {
-        for ((name, harness) in fixtures) {
+        for ([name, harness] in fixtures) {
             val input = harness.fixture(name)
             harness.assertRejectsEveryTruncation(name, input, input.size)
         }

@@ -77,7 +77,7 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
         }
         return try {
             withSeekableSource(uri, expectedSize ?: 0L, monitor) { source ->
-                val input = CancellableChannel(source, monitor.isCancelled)
+                val input = CancellableChannel(source, monitor.isCanceled)
                 val format = FormatDetector.detect(input)
                 val handler = handlers.handlerFor(format)
                 var unsupportedReason = if (handler == null) reasonWithoutHandler(format) else null
@@ -121,7 +121,7 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
             }
             withSeekableSource(file.uri, file.byteSize, monitor) { input -> wipe(file, input, destination, created, options, monitor) }
         } catch (_: CancellationException) {
-            FailedResult(WipeFailure.Cancelled)
+            FailedResult(WipeFailure.Canceled)
         } catch (e: InsufficientSpaceException) {
             FailedResult(WipeFailure.InsufficientSpace, e.bytesNeeded)
         } catch (_: MalformedFileException) {
@@ -162,7 +162,7 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
             result
         } catch (_: CancellationException) {
             output.delete()
-            FailedResult(WipeFailure.Cancelled)
+            FailedResult(WipeFailure.Canceled)
         } catch (e: Exception) {
             Log.w(TAG, "Couldn't copy a file to share: ${e.javaClass.simpleName}")
             output.delete()
@@ -176,7 +176,7 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
                      created: PendingWrite?,
                      options: StripOptions,
                      monitor: WipeMonitor): WipeResult {
-        throwIfCancelled(monitor)
+        throwIfCanceled(monitor)
         val format = FormatDetector.detect(input)
         val handler = handlers.handlerFor(format) ?: return UnsupportedResult(format, reasonWithoutHandler(format))
         return try {
@@ -207,7 +207,7 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
             val result = verify(handler, format, input, inspection, cleaned, report, options)
 
             // The last chance to stop: a write over the original can't be abandoned part-way.
-            throwIfCancelled(monitor)
+            throwIfCanceled(monitor)
             if (result is CleanedResult && write(file, cleaned, destination, created, format, monitor) == false) {
                 FailedResult(WipeFailure.WriteFailed)
             } else {
@@ -225,9 +225,9 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
         }
     }
 
-    private fun throwIfCancelled(monitor: WipeMonitor) {
-        if (monitor.isCancelled()) {
-            throw CancellationException("Wipe cancelled")
+    private fun throwIfCanceled(monitor: WipeMonitor) {
+        if (monitor.isCanceled()) {
+            throw CancellationException("Wipe canceled")
         }
     }
 
@@ -235,8 +235,8 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
                                totalBytes: Long,
                                phase: WipePhase,
                                monitor: WipeMonitor,
-                               isCancelled: () -> Boolean = monitor.isCancelled): OutputStream {
-        return ProgressOutputStream(output, totalBytes, isCancelled) { monitor.onProgress(phase, it) }
+                               isCanceled: () -> Boolean = monitor.isCanceled): OutputStream {
+        return ProgressOutputStream(output, totalBytes, isCanceled) { monitor.onProgress(phase, it) }
     }
 
     private fun reasonWithoutHandler(format: FileFormat): UnsupportedReason {
@@ -392,7 +392,7 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
     /*
      * Handlers need random access. Most providers hand back a regular file, but some (cloud
      * providers, mostly) return a pipe, which can't seek; those are copied to a temp file first.
-     * For a cloud file that copy is the download, so it reports progress and can be cancelled.
+     * For a cloud file that copy is the download, so it reports progress and can be canceled.
      */
     private fun <T> withSeekableSource(uri: Uri,
                                        expectedSize: Long,

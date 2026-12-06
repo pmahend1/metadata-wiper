@@ -14,10 +14,7 @@ import com.prateekmahendrakar.metadatawiper.wipe.SelectedFile
 @Composable
 fun fileDetailsText(file: SelectedFile): String {
     val size = Formatter.formatShortFileSize(LocalContext.current, file.byteSize)
-    val pageCount = file.pageCount
-    if (pageCount == null) {
-        return stringResource(id = R.string.file_details, formatName(file.format), size)
-    }
+    val pageCount = file.pageCount ?: return stringResource(id = R.string.file_details, formatName(file.format), size)
     val pages = pluralStringResource(id = R.plurals.page_count, count = pageCount, pageCount)
     return stringResource(id = R.string.file_details_with_pages, formatName(file.format), size, pages)
 }

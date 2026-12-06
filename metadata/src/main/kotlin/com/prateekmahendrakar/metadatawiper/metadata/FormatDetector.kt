@@ -14,7 +14,7 @@ object FormatDetector {
 
     /*
      * Most signatures fit in the first few bytes, and an ISO BMFF `ftyp` brand list in the first
-     * 64. MPEG transport streams are the outlier: they're recognised by the 0x47 sync byte
+     * 64. MPEG transport streams are the outlier: they're recognized by the 0x47 sync byte
      * repeating every 188 bytes (192 for M2TS), which takes 389 bytes to see three times.
      */
     const val HEADER_SIZE = 512
@@ -245,7 +245,7 @@ object FormatDetector {
     private fun readBrands(header: ByteArray): List<String> {
         val boxSize = readUInt32(header, 0, ByteOrder.BIG_ENDIAN)
         val brandsEnd = minOf(boxSize, header.size.toLong()).toInt()
-        val brandOffsets = listOf(FIRST_BRAND_OFFSET) + (COMPATIBLE_BRANDS_OFFSET until brandsEnd step BRAND_SIZE)
+        val brandOffsets = listOf(FIRST_BRAND_OFFSET) + (COMPATIBLE_BRANDS_OFFSET until brandsEnd step BRAND_SIZE).toList().toList()
         return brandOffsets.filter { it + BRAND_SIZE <= brandsEnd }
                            .map { String(header, it, BRAND_SIZE, Charsets.ISO_8859_1) }
     }
@@ -291,9 +291,9 @@ object FormatDetector {
     }
 
     /*
-     * The EBML header's DocType names the flavour. It's a short master element right at the
+     * The EBML header's DocType names the flavor. It's a short master element right at the
      * start, so the whole header fits in what we read; if DocType isn't there, the file isn't
-     * one we recognise.
+     * one we recognize.
      */
     private fun detectMatroska(header: ByteArray): FileFormat {
         var position = ebmlSignature.size
@@ -368,10 +368,8 @@ object FormatDetector {
     }
 
     private fun hasBmpInfoHeader(header: ByteArray): Boolean {
-        if (header.size < BMP_INFO_HEADER_SIZE_OFFSET + 4) {
-            return false
-        }
-        return readUInt32(header, BMP_INFO_HEADER_SIZE_OFFSET, ByteOrder.LITTLE_ENDIAN) in bmpInfoHeaderSizes
+        return header.size >= BMP_INFO_HEADER_SIZE_OFFSET + 4 &&
+               readUInt32(header, BMP_INFO_HEADER_SIZE_OFFSET, ByteOrder.LITTLE_ENDIAN) in bmpInfoHeaderSizes
     }
 
     private fun readUInt32(bytes: ByteArray,
@@ -399,10 +397,7 @@ object FormatDetector {
 
     private fun ByteArray.hasSignature(signature: ByteArray,
                                        offset: Int = 0): Boolean {
-        if (size < offset + signature.size) {
-            return false
-        }
-        return signature.indices.all { this[offset + it] == signature[it] }
+        return size >= offset + signature.size && signature.indices.all { this[offset + it] == signature[it] }
     }
 
     private fun ascii(text: String): ByteArray = text.toByteArray(Charsets.US_ASCII)

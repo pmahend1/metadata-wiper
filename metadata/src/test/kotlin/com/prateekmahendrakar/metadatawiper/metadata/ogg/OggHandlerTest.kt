@@ -70,9 +70,9 @@ class OggHandlerTest {
 
     @Test
     fun removesEveryCommentAndKeepsTheAudioPages() {
-        for ((harness, name) in listOf(vorbisHarness to "ogg-vorbis.ogg", opusHarness to "opus-voice.opus")) {
+        for ([harness, name] in listOf(vorbisHarness to "ogg-vorbis.ogg", opusHarness to "opus-voice.opus")) {
             val input = harness.fixture(name)
-            val (output, report) = harness.strip(input, removeAll)
+            val [output, report] = harness.strip(input, removeAll)
 
             assertEquals(name, emptyList<MetadataItem>(), harness.inspect(output).items)
             assertEquals(name, emptyList<MetadataItem>(), report.kept)
@@ -86,7 +86,7 @@ class OggHandlerTest {
     @Test
     fun keepsSongInfoByDefault() {
         val input = vorbisHarness.fixture("ogg-vorbis.ogg")
-        val (output, report) = vorbisHarness.strip(input)
+        val [output, report] = vorbisHarness.strip(input)
         val remaining = vorbisHarness.inspect(output).items
 
         assertTrue(remaining.toString(), remaining.all { it.category == MetadataCategory.MediaInfo })
@@ -99,7 +99,7 @@ class OggHandlerTest {
 
     @Test
     fun isIdempotent() {
-        for ((harness, name) in listOf(vorbisHarness to "ogg-vorbis.ogg", opusHarness to "opus-voice.opus")) {
+        for ([harness, name] in listOf(vorbisHarness to "ogg-vorbis.ogg", opusHarness to "opus-voice.opus")) {
             for (options in listOf(StripOptions(), removeAll)) {
                 val once = harness.strip(harness.fixture(name), options).first
                 assertArrayEquals("$name $options", once, harness.strip(once, options).first)
@@ -161,7 +161,7 @@ class OggHandlerTest {
         val output = vorbisHarness.strip(input).first
         val pages = pagesOf(output)
         assertEquals(1 + 1 + 20, pages.size)
-        assertEquals((0 until pages.size).toList(), pages.map { it.sequence })
+        assertEquals(pages.indices.toList(), pages.map { it.sequence })
         assertAudioPagesUnchanged("three pages", input, output)
         vorbisHarness.assertNoText("three pages", output, "Notes from Alice")
     }
@@ -218,7 +218,7 @@ class OggHandlerTest {
                           OggPageWriter.page(0, 0, 99, 1, lacing(theora), theora) +
                           vorbis.copyOfRange(secondPageEnd, vorbis.size)
 
-        for ((name, input) in listOf("two beginnings" to twoBeginnings, "interleaved" to interleaved)) {
+        for ([name, input] in listOf("two beginnings" to twoBeginnings, "interleaved" to interleaved)) {
             val error = assertThrows(name, UnsupportedFileException::class.java) { vorbisHarness.inspect(input) }
             assertEquals(name, UnsupportedReason.NotYetSupported, error.reason)
         }
@@ -289,7 +289,7 @@ class OggHandlerTest {
                            "no setup" to noSetup,
                            "shared identification page" to identificationSharesPage,
                            "unexpected continuation" to unexpectedContinuation)
-        for ((name, input) in cases) {
+        for ([name, input] in cases) {
             assertThrows(name, MalformedFileException::class.java) { vorbisHarness.inspect(input) }
         }
     }
@@ -303,7 +303,7 @@ class OggHandlerTest {
         }
         for (length in headersEnd + 1 until input.size) {
             val truncated = input.copyOf(length)
-            val (output, report) = opusHarness.strip(truncated, removeAll)
+            val [output, report] = opusHarness.strip(truncated, removeAll)
             assertTrue("cut at $length", output.size < length)
             assertEquals("cut at $length", 0, pagesOf(output).sumOf { it.bytes.size } - output.size)
             val endsOnAPage = pagesOf(truncated).last().span.end == length.toLong()
@@ -338,7 +338,7 @@ class OggHandlerTest {
 
         assertEquals(name, before.size, after.size)
         assertEquals(name, outputHeadersEnd + after.sumOf { it.bytes.size.toLong() }, output.size.toLong())
-        before.zip(after).forEachIndexed { index, (original, cleaned) ->
+        before.zip(after).forEachIndexed { index, [original, cleaned] ->
             assertArrayEquals(name, lacingAndPayload(original), lacingAndPayload(cleaned))
             assertEquals(name, original.granule, cleaned.granule)
             assertEquals(name, original.serial, cleaned.serial)

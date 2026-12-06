@@ -20,7 +20,7 @@ import java.nio.channels.SeekableByteChannel
  * and stripping it report the same findings. A container that keeps song info somewhere else
  * (FLAC's Vorbis comment) passes keepsTags = false, and then every tag is cut.
  */
-class AudioTagPlanner(private val channel: SeekableByteChannel) {
+class AudioTagPlanner(channel: SeekableByteChannel) {
 
     // region State
 
@@ -53,7 +53,7 @@ class AudioTagPlanner(private val channel: SeekableByteChannel) {
         val warnings = linkedSetOf<MetadataWarning>()
         val splices = mutableListOf<Splice>()
 
-        for ((index, span) in leading.withIndex()) {
+        for ([index, span] in leading.withIndex()) {
             val tag = id3Reader.read(span.start)
             val keepsFrames = keepsTags && index == 0 && tag.isDamaged == false
             val covers = if (keepsFrames) coverContents(span.start, tag.majorVersion) else emptyMap()
@@ -107,10 +107,8 @@ class AudioTagPlanner(private val channel: SeekableByteChannel) {
     private fun isKept(index: Int,
                        frame: Id3Frame,
                        covers: Map<Int, List<MetadataItem>>): Boolean {
-        if (frame.isPlain == false || frame.id !in Id3FrameLabels.mediaInfoFrames) {
-            return false
-        }
-        return if (frame.id == APIC) index in covers else frame.size <= Id3FrameLabels.MAX_KEPT_TEXT_FRAME_SIZE
+        val fitsKeptSize = if (frame.id == APIC) index in covers else frame.size <= Id3FrameLabels.MAX_KEPT_TEXT_FRAME_SIZE
+        return frame.isPlain && frame.id in Id3FrameLabels.mediaInfoFrames && fitsKeptSize
     }
 
     // The metadata inside each cover picture that can be kept, by frame index.

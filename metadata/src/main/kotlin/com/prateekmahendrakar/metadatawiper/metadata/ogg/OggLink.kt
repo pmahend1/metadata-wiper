@@ -17,7 +17,6 @@ class OggLink(identification: OggPage) {
     // region State
 
     private val assembler = OggPacketAssembler()
-    private val packets = mutableListOf<ByteArray>()
 
     val serial = identification.serial
     val identificationSequence = identification.sequence
@@ -26,7 +25,7 @@ class OggLink(identification: OggPage) {
 
     // The comment and, for Vorbis, the setup header, once both are complete.
     val headerPackets: List<ByteArray>
-        get() = packets
+        field = mutableListOf()
 
     // The pages after the identification page that carry the other header packets.
     var headerSpan: FileSpan? = null
@@ -75,15 +74,15 @@ class OggLink(identification: OggPage) {
     }
 
     private fun addHeaderPage(page: OggPage) {
-        packets += assembler.add(page)
+        headerPackets += assembler.add(page)
         val needed = codec.headerPacketCount - 1
-        if (packets.size < needed) {
+        if (headerPackets.size < needed) {
             return
         }
-        if (packets.size > needed || assembler.isOpen) {
+        if (headerPackets.size > needed || assembler.isOpen) {
             throw MalformedFileException("Ogg audio starts on the page that ends the headers, at offset ${page.start}")
         }
-        if (codec.isComment(packets.first()) == false) {
+        if (codec.isComment(headerPackets.first()) == false) {
             throw MalformedFileException("Ogg stream at offset ${page.start} has no comment header")
         }
         headerSpan = FileSpan(identificationEnd, page.span.end)

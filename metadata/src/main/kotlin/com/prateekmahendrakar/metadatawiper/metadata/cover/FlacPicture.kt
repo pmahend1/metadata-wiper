@@ -24,7 +24,7 @@ class FlacPicture private constructor(private val bytes: ByteArray,
     companion object {
         private const val LENGTH_SIZE = 4
 
-        // Width, height, colour depth and the number of indexed colours.
+        // Width, height, color depth and the number of indexed colors.
         private const val DIMENSIONS_SIZE = 16
 
         // Null when the lengths inside don't fit in [bytes].

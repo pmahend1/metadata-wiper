@@ -16,8 +16,6 @@ object PdfSyntax {
 
     fun isDelimiter(byte: Int): Boolean = byte in delimiters
 
-    fun isEndOfLine(byte: Int): Boolean = byte == 0x0A || byte == 0x0D
-
     fun isDigit(byte: Int): Boolean = byte in '0'.code..'9'.code
 
     // -1 for a byte that isn't a hex digit.

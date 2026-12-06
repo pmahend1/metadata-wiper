@@ -38,7 +38,7 @@ class SampleTableReaderTest {
     @Test
     fun readsEveryOffsetAndSizeLayout() {
         val layouts = listOf(32 to false, 16 to true, 8 to false, 4 to true)
-        for ((sizeBits, largeOffsets) in layouts) {
+        for ([sizeBits, largeOffsets] in layouts) {
             // Odd sample counts leave a half-used byte at the end of a 4-bit table.
             val track = MovieTestTrack("meta", "camm", listOf(samples(3, 15, 1), samples(12), samples(5, 6)), sizeBits, largeOffsets)
             val movie = MovieBuilder(listOf(track)).apply { largeMediaData = largeOffsets }.build()
@@ -78,7 +78,7 @@ class SampleTableReaderTest {
                           "size table cut short" to stbl(stco(0), stsc(1L to 2L), fullBox("stsz", 0, 0, u32(0), u32(2), u32(1))),
                           "offset table cut short" to stbl(fullBox("stco", 0, 0, u32(3), u32(0)), stsc(1L to 1L), stsz(constantSize = 1, count = 1)),
                           "12-bit compact sizes" to stbl(stco(0), stsc(1L to 1L), fullBox("stz2", 0, 0, ByteArray(3), u8(12), u32(1), u8(0), u8(0))))
-        for ((name, bytes) in cases) {
+        for ([name, bytes] in cases) {
             assertThrows(name, MalformedFileException::class.java) { read(bytes) }
         }
     }
@@ -89,7 +89,7 @@ class SampleTableReaderTest {
         val cases = mapOf("4 billion constant-size samples" to stbl(stco(0), stsc(1L to 0xFFFFFFFFL), stsz(constantSize = 1, count = 0xFFFFFFFFL)),
                           "4 billion chunks" to stbl(fullBox("stco", 0, 0, u32(0xFFFFFFFFL)), stsc(1L to 1L), stsz(constantSize = 1, count = 1)),
                           "chunk size overflow" to stbl(stco(0), stsc(1L to 40_000_000L), stsz(constantSize = 0xFFFFFFFFL, count = 40_000_000L)))
-        for ((name, bytes) in cases) {
+        for ([name, bytes] in cases) {
             val started = System.nanoTime()
             assertThrows(name, MalformedFileException::class.java) { read(bytes) }
             assertTrue("$name took too long", System.nanoTime() - started < 1_000_000_000L)
@@ -122,7 +122,7 @@ class SampleTableReaderTest {
 
     // (first chunk, samples per chunk)
     private fun stsc(vararg runs: Pair<Long, Long>): ByteArray {
-        val entries = runs.map { (firstChunk, samples) -> concat(u32(firstChunk), u32(samples), u32(1)) }
+        val entries = runs.map { [firstChunk, samples] -> concat(u32(firstChunk), u32(samples), u32(1)) }
         return fullBox("stsc", 0, 0, u32(runs.size.toLong()), *entries.toTypedArray())
     }
 

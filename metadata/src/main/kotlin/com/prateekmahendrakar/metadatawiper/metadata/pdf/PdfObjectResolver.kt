@@ -58,10 +58,7 @@ class PdfObjectResolver(private val input: PdfInput,
 
     // For /Length references: an integer object, read without following its own stream lengths.
     fun lengthOf(reference: PdfReference): Long? {
-        val entry = entries[reference.number] as? PdfInUseEntry
-        if (entry == null) {
-            return (resolveCompressed(reference.number) as? PdfNumber)?.toLongOrNull()
-        }
+        val entry = entries[reference.number] as? PdfInUseEntry ?: return (resolveCompressed(reference.number) as? PdfNumber)?.toLongOrNull()
         return try {
             val found = PdfObjectParser(input).parseIndirectObject(entry.offset) { null }
             if (found.number == reference.number) (found.value as? PdfNumber)?.toLongOrNull() else null
@@ -70,7 +67,7 @@ class PdfObjectResolver(private val input: PdfInput,
         }
     }
 
-    private fun load(number: Int): PdfObject? {
+    private fun load(number: Int): PdfObject {
         cache[number]?.let { return it }
         if (loading.add(number) == false) {
             throw MalformedFileException("Object $number refers to itself while loading")

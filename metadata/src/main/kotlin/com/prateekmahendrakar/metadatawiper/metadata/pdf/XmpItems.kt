@@ -43,7 +43,7 @@ object XmpItems {
         val items = mutableListOf<MetadataItem>()
         val byKey = properties.associateBy { it.namespace to it.name }
         for (property in properties) {
-            val (category, label) = labels[property.namespace to property.name] ?: continue
+            val [category, label] = labels[property.namespace to property.name] ?: continue
             for (value in property.values.distinct()) {
                 items += MetadataItem(category, label, value.take(MAX_DETAIL_LENGTH))
             }

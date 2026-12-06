@@ -103,10 +103,10 @@ class HeifBuilder(private val items: List<HeifTestItem>) {
 
     private fun ipma(): ByteArray {
         val byItem = associations.groupBy { it.first }
-        val entries = byItem.map { (itemId, list) ->
+        val entries = byItem.map { [itemId, list] ->
             concat(u16(itemId),
                    u8(list.size),
-                   *list.map { (_, index, essential) -> u8((if (essential) 0x80 else 0) or index) }.toTypedArray())
+                   *list.map { [_, index, essential] -> u8((if (essential) 0x80 else 0) or index) }.toTypedArray())
         }
         return fullBox("ipma", 0, 0, u32(entries.size.toLong()), *entries.toTypedArray())
     }

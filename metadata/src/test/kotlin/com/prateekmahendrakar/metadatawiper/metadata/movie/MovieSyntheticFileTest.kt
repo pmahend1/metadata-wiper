@@ -57,7 +57,7 @@ class MovieSyntheticFileTest {
         movie.moovExtras = listOf(box("udta", box("©mod", u16(4), u16(0), secret)), box("uuid", ByteArray(16) { 1 }, secret))
         val input = movie.build().bytes
 
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
         harness.assertHas(report.removed, MetadataCategory.Device, "Model", "Jane")
         harness.assertHas(report.removed, MetadataCategory.Other, "Title", "Jane")
         harness.assertHas(report.removed, MetadataCategory.Other, "Unknown box", "uuid")
@@ -76,7 +76,7 @@ class MovieSyntheticFileTest {
         movie.topLevelExtras = listOf(box("skip", secret), box("mfra", ByteArray(8)))
         val input = movie.build().bytes
 
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
         assertEquals(2, report.removed.count { it.label == "Leftover data" })
         assertEquals(input.size, output.size)
         assertEquals(-1, output.indexOf(secret))
@@ -97,7 +97,7 @@ class MovieSyntheticFileTest {
         movie.moovExtras = listOf(box("udta", u32(4096), ascii("©mod"), secret))
         val input = movie.build().bytes
 
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
         harness.assertHas(report.removed, MetadataCategory.Other, "Unknown box", "udta")
         assertEquals(-1, output.indexOf(secret))
     }
@@ -141,7 +141,7 @@ class MovieSyntheticFileTest {
         val built = movie.build()
         val boxesEnd = built.bytes.size - movie.trailing.size
 
-        val (output, report) = harness.strip(built.bytes)
+        val [output, report] = harness.strip(built.bytes)
         assertArrayEquals(built.bytes.copyOf(boxesEnd), output)
         assertTrue(report.removed.any { it.category == MetadataCategory.EmbeddedMedia && it.label == "Embedded data" && it.byteSize == 12L })
         assertArrayEquals(output, harness.strip(output).first)
@@ -151,7 +151,7 @@ class MovieSyntheticFileTest {
     fun namesSamsungTrailers() {
         val movie = MovieBuilder(listOf(video()))
         movie.trailing = ByteArray(4) + ByteArray(4) { 1 } + "SEFHpayload".toByteArray() + "SEFT".toByteArray()
-        val (_, report) = harness.strip(movie.build().bytes)
+        val [_, report] = harness.strip(movie.build().bytes)
         assertTrue(report.removed.any { it.label == "Samsung trailer" })
     }
 
@@ -164,7 +164,7 @@ class MovieSyntheticFileTest {
         val removedBoxes = movie.topLevelExtras.sumOf { it.size }
         val mediaEnd = built.bytes.size - movie.trailing.size - removedBoxes
 
-        val (output, _) = harness.strip(built.bytes)
+        val [output, _] = harness.strip(built.bytes)
         assertArrayEquals(built.bytes.copyOf(mediaEnd), output)
     }
 

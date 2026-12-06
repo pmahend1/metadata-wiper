@@ -31,7 +31,7 @@ object OggPageWriter {
         return pages.mapIndexed { index, page ->
             val lacing = ByteArray(page.size) { page[it].second.length.toByte() }
             val payload = ByteArrayOutputStream()
-            for ((packet, segment) in page) {
+            for ([packet, segment] in page) {
                 payload.write(packet, segment.first, segment.length)
             }
             val endsPacket = page.any { it.second.length < OggPage.MAX_SEGMENT_SIZE }

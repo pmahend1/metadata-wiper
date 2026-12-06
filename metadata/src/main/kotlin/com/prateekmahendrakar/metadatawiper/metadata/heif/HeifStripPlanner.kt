@@ -65,7 +65,7 @@ class HeifStripPlanner(private val reader: BinaryReader,
                                                  "mdft" to (MetadataCategory.DateTime to MetadataLabel.MODIFICATION_TIME),
                                                  "itai" to (MetadataCategory.DateTime to MetadataLabel.TIMESTAMP))
 
-    private val iccColourTypes = setOf("prof", "rICC")
+    private val iccColorTypes = setOf("prof", "rICC")
 
     private val alphaAuxiliaryTypes = setOf("urn:mpeg:mpegB:cicp:systems:auxiliary:alpha", "urn:mpeg:hevc:2015:auxid:1")
 
@@ -378,7 +378,7 @@ class HeifStripPlanner(private val reader: BinaryReader,
         for (property in meta.properties) {
             val box = property.box
             when (box.type) {
-                COLR -> planColour(property, meta)
+                COLR -> planColor(property, meta)
                 in descriptivePropertyItems -> planDescriptive(box)
                 in structuralPropertyTypes -> continue
                 else -> unknownTypes += box.type
@@ -394,9 +394,9 @@ class HeifStripPlanner(private val reader: BinaryReader,
      * `ipma` uses don't shift. A reader would refuse an image whose essential property it
      * doesn't understand, so the essential flag on the profile is cleared too.
      */
-    private fun planColour(property: HeifProperty,
+    private fun planColor(property: HeifProperty,
                            meta: HeifMeta) {
-        if (property.subtype !in iccColourTypes) {
+        if (property.subtype !in iccColorTypes) {
             return
         }
         val box = property.box
@@ -417,7 +417,7 @@ class HeifStripPlanner(private val reader: BinaryReader,
         val range = BlankedRange(FileSpan(boxReader.fullBoxDataStart(box), box.end))
         blanked += range
         if (range.isAlreadyBlank(reader) == false) {
-            val (category, label) = descriptivePropertyItems.getValue(box.type)
+            val [category, label] = descriptivePropertyItems.getValue(box.type)
             items += MetadataItem(category, label, byteSize = range.span.length)
         }
     }
@@ -446,7 +446,7 @@ class HeifStripPlanner(private val reader: BinaryReader,
      */
     private fun checkedBlanked(): List<BlankedRange> {
         val sorted = blanked.filter { it.span.length > 0 }.sortedBy { it.span.start }
-        for ((previous, next) in sorted.zipWithNext()) {
+        for ([previous, next] in sorted.zipWithNext()) {
             if (previous.span.overlaps(next.span)) {
                 throw MalformedFileException("HEIF metadata at offset ${next.span.start} overlaps other metadata")
             }

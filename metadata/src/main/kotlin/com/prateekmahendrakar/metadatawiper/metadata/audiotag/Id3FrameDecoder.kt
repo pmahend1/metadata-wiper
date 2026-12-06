@@ -5,7 +5,7 @@ import java.nio.charset.Charset
 /*
  * Turns the start of a frame's payload into the fields the report shows. It's given at most
  * a preview of the payload, so values may be cut short, and malformed content gives null
- * fields rather than an exception: the tag is removed whether or not it can be listed.
+ * fields rather than an exception: the tag is removed even when it can't be listed.
  */
 object Id3FrameDecoder {
 

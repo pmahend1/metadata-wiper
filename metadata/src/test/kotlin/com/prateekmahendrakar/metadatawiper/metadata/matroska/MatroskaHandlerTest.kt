@@ -71,7 +71,7 @@ class MatroskaHandlerTest {
     fun removesEverythingAndKeepsTheSize() {
         for (name in fixtures) {
             val input = harness.fixture(name)
-            val (output, report) = harness.strip(input, removeAll)
+            val [output, report] = harness.strip(input, removeAll)
 
             assertTrue(name, report.removed.isNotEmpty())
             assertEquals(name, input.size, output.size)
@@ -108,7 +108,7 @@ class MatroskaHandlerTest {
     @Test
     fun keepsTheTitleArtistAndCoverByDefault() {
         val input = harness.fixture("mkv-tags.mkv")
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
 
         assertEquals(input.size, output.size)
         assertEquals(listOf(MetadataLabel.TITLE, MetadataLabel.COVER_ART, MetadataLabel.ARTIST),

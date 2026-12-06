@@ -46,7 +46,7 @@ class AviHandlerTest {
     @Test
     fun removesEverythingAndKeepsTheSize() {
         val input = harness.fixture(fixture)
-        val (output, report) = harness.strip(input, removeAll)
+        val [output, report] = harness.strip(input, removeAll)
 
         assertEquals(6, report.removed.size)
         assertEquals(input.size, output.size)
@@ -61,7 +61,7 @@ class AviHandlerTest {
     @Test
     fun keepsTheTitleAndArtistByDefault() {
         val input = harness.fixture(fixture)
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
 
         assertEquals(input.size, output.size)
         assertEquals(listOf(MetadataLabel.ARTIST, MetadataLabel.TITLE), report.kept.map { it.label })

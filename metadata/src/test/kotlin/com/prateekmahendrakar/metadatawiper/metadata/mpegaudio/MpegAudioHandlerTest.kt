@@ -60,9 +60,9 @@ class MpegAudioHandlerTest {
 
     @Test
     fun removesEveryTagAndKeepsTheFramesByteForByte() {
-        for ((harness, name) in listOf(mp3 to "mp3-id3v24.mp3", mp3 to "mp3-id3v23.mp3", aac to "aac-adts.aac")) {
+        for ([harness, name] in listOf(mp3 to "mp3-id3v24.mp3", mp3 to "mp3-id3v23.mp3", aac to "aac-adts.aac")) {
             val input = harness.fixture(name)
-            val (output, report) = harness.strip(input, removeAll)
+            val [output, report] = harness.strip(input, removeAll)
 
             assertArrayEquals(name, frameSpan(input), output)
             assertEquals(name, emptyList<MetadataItem>(), harness.inspect(output).items)
@@ -74,7 +74,7 @@ class MpegAudioHandlerTest {
     @Test
     fun keepsSongInfoByDefault() {
         val input = mp3.fixture("mp3-id3v24.mp3")
-        val (output, report) = mp3.strip(input)
+        val [output, report] = mp3.strip(input)
         val remaining = mp3.inspect(output).items
 
         assertTrue(remaining.isNotEmpty())
@@ -90,7 +90,7 @@ class MpegAudioHandlerTest {
     @Test
     fun keepsAnId3v1TagWithoutItsYearAndComment() {
         val input = frames + TrailingTagBuilder.id3v1(title = "Song", artist = "Band", year = "1999", comment = "Ripped by Alice", track = 3)
-        val (output, _) = mp3.strip(input)
+        val [output, _] = mp3.strip(input)
 
         val trailing = TrailingTagReader(ByteArrayChannel(output)).read().single()
         assertEquals(listOf("TIT2" to "Song", "TPE1" to "Band", "TRCK" to "3"), trailing.fields.map { it.key to it.value })
@@ -100,7 +100,7 @@ class MpegAudioHandlerTest {
     @Test
     fun cutsAnApeTagEvenWhenKeepingSongInfo() {
         val input = aac.fixture("aac-adts.aac")
-        val (output, _) = aac.strip(input)
+        val [output, _] = aac.strip(input)
 
         assertTrue(TrailingTagReader(ByteArrayChannel(output)).read(Id3v2Reader(ByteArrayChannel(output)).leadingTagSpans().single().end).isEmpty())
         assertTrue(aac.inspect(output).items.all { it.category == MetadataCategory.MediaInfo })
@@ -108,7 +108,7 @@ class MpegAudioHandlerTest {
 
     @Test
     fun isIdempotent() {
-        for ((harness, name) in listOf(mp3 to "mp3-id3v24.mp3", mp3 to "mp3-id3v23.mp3", aac to "aac-adts.aac")) {
+        for ([harness, name] in listOf(mp3 to "mp3-id3v24.mp3", mp3 to "mp3-id3v23.mp3", aac to "aac-adts.aac")) {
             for (options in listOf(StripOptions(), removeAll)) {
                 val once = harness.strip(harness.fixture(name), options).first
                 assertArrayEquals("$name $options", once, harness.strip(once, options).first)
@@ -128,7 +128,7 @@ class MpegAudioHandlerTest {
                              textFrame("TPE1", "Band"),
                              frame("POPM", Id3Builder.latin1("alice@example.com") + byteArrayOf(-1, 0, 0, 0, 1))),
                        padding = 512)
-        val (output, report) = mp3.strip(id3 + frames)
+        val [output, report] = mp3.strip(id3 + frames)
         val kept = Id3v2Reader(ByteArrayChannel(output)).read(0)
 
         assertEquals(listOf("TIT2" to "Title", "TPE1" to "Band"), kept.frames.map { it.id to it.value })
@@ -142,7 +142,7 @@ class MpegAudioHandlerTest {
     @Test
     fun neverGrowsATagWithoutPadding() {
         val input = tag(listOf(textFrame("TIT2", "Title"))) + frames + TrailingTagBuilder.id3v1(title = "Title", year = "1999")
-        val (output, report) = mp3.strip(input)
+        val [output, report] = mp3.strip(input)
 
         assertTrue(report.removed.isNotEmpty())
         assertEquals(input.size, output.size)
@@ -159,7 +159,7 @@ class MpegAudioHandlerTest {
                       unsynchronise = true)
         val iTunes = tag(listOf(frame("TIT2", byteArrayOf(3) + ByteArray(200) { 'a'.code.toByte() }, plainSize = true),
                                 textFrame("TSSE", "iTunes")))
-        for ((name, id3) in listOf("v2.2" to v22, "v2.3 unsynchronised" to v23, "v2.4 plain sizes" to iTunes)) {
+        for ([name, id3] in listOf("v2.2" to v22, "v2.3 unsynchronised" to v23, "v2.4 plain sizes" to iTunes)) {
             val output = mp3.strip(id3 + frames).first
             val kept = Id3v2Reader(ByteArrayChannel(output)).read(0)
 
@@ -188,7 +188,7 @@ class MpegAudioHandlerTest {
         mp3.assertHas(items, MetadataCategory.MediaInfo, MetadataLabel.COVER_ART, "Front")
         mp3.assertHas(items, MetadataCategory.Location, MetadataLabel.GPS, "48.858217, 2.294500")
 
-        val (output, _) = mp3.strip(input)
+        val [output, _] = mp3.strip(input)
         val remaining = mp3.inspect(output).items
         mp3.assertHas(remaining, MetadataCategory.MediaInfo, MetadataLabel.COVER_ART, "Front")
         assertTrue(remaining.toString(), remaining.all { StripOptions().keeps(it) })
@@ -237,7 +237,7 @@ class MpegAudioHandlerTest {
     fun keepsJunkBetweenFramesWithAWarning() {
         val junk = ByteArray(37) { 0x55 }
         val audio = AudioFrames.mp3Stream(3) + junk + AudioFrames.mp3Stream(3)
-        val (output, report) = mp3.strip(audio)
+        val [output, report] = mp3.strip(audio)
 
         assertArrayEquals(audio, output)
         assertEquals(listOf(MetadataWarning(MetadataWarningKind.UnreferencedDataKept, listOf("37"))), report.warnings)

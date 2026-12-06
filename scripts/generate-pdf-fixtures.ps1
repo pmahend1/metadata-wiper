@@ -7,7 +7,7 @@ regenerating PDFs never rewrites their fixtures.
 All metadata is fake: no fixture may contain personal data.
 
 The base document is a two-page text PDF written here with a standard font (nothing
-embedded), then normalised by qpdf. Layouts these tools won't write on request (hybrid
+embedded), then normalized by qpdf. Layouts these tools won't write on request (hybrid
 xref, broken xref, annotations, attachments, images with EXIF) are built in the tests by
 PdfBuilder.
 #>

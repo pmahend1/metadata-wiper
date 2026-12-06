@@ -149,10 +149,8 @@ class PdfStripPlanner(private val document: PdfDocument) {
 
     private fun startsWithJp2Signature(newNumber: Int): Boolean {
         val stream = document.resolve(PdfReference(sources[newNumber], 0)) as? PdfStream ?: return false
-        if (stream.data.length < jp2Signature.size) {
-            return false
-        }
-        return document.input.readBytes(stream.data.start, jp2Signature.size).contentEquals(jp2Signature)
+        return stream.data.length >= jp2Signature.size &&
+               document.input.readBytes(stream.data.start, jp2Signature.size).contentEquals(jp2Signature)
     }
 
     private fun filtersOf(dictionary: PdfDictionary): List<String> {

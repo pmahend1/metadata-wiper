@@ -47,7 +47,7 @@ class SeiBlankerTest {
     @Test
     fun blanksEncoderSettingsAndKeepsTheUuid() {
         val input = sei(VideoCodec.H264, userData(x264Uuid, SeiTestData.X264_SETTINGS.toByteArray()))
-        val (output, items) = blank(VideoCodec.H264, input)
+        val [output, items] = blank(VideoCodec.H264, input)
 
         assertEquals(input.size, output.size)
         val message = SeiReader.messages(Rbsp.unescape(output, 1)).single()
@@ -61,7 +61,7 @@ class SeiBlankerTest {
     fun blanksEscapedMdpmBesideOtherMessagesWithoutMovingThem() {
         val input = sei(VideoCodec.H264, bufferingPeriod, pictureTiming, userData(mdpmUuid, cameraMdpm))
         assertTrue("Fixture must need escapes", input.size > Rbsp.unescape(input, 1).size + 1)
-        val (output, items) = blank(VideoCodec.H264, input)
+        val [output, items] = blank(VideoCodec.H264, input)
 
         assertEquals(input.size, output.size)
         assertEquals(input[0], output[0])
@@ -80,7 +80,7 @@ class SeiBlankerTest {
     @Test
     fun blanksEveryUserDataMessageInAUnit() {
         val input = sei(VideoCodec.Hevc, userData(vendorUuid, "serial 0042".toByteArray()), pictureTiming, userData(mdpmUuid, cameraMdpm))
-        val (output, items) = blank(VideoCodec.Hevc, input)
+        val [output, items] = blank(VideoCodec.Hevc, input)
 
         assertEquals(input.size, output.size)
         assertEquals(-1, output.indexOf("serial".toByteArray()))
@@ -91,9 +91,9 @@ class SeiBlankerTest {
 
     @Test
     fun makesAUnitOfOnlyUserDataUnspecifiedWhenItCantBeRewritten() {
-        for ((codec, header) in listOf(VideoCodec.H264 to bytes(0x00), VideoCodec.Hevc to bytes(0x60, 0x01))) {
+        for ([codec, header] in listOf(VideoCodec.H264 to bytes(0x00), VideoCodec.Hevc to bytes(0x60, 0x01))) {
             val input = sei(codec, userData(vendorUuid, denseData))
-            val (output, items) = blank(codec, input)
+            val [output, items] = blank(codec, input)
 
             assertEquals(input.size, output.size)
             assertArrayEquals(header, output.copyOf(codec.headerSize))

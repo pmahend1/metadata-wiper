@@ -129,7 +129,7 @@ class MediaDecodeVerifierTest {
         }
     }
 
-    // Deletes the original afterwards.
+    // Deletes the original afterward.
     private fun strip(original: File,
                       handler: FormatHandler,
                       options: StripOptions = StripOptions(),

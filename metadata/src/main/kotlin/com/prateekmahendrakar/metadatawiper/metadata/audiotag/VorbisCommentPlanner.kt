@@ -61,7 +61,7 @@ object VorbisCommentPlanner {
                                     "UNSYNCEDLYRICS" to (other to MetadataLabel.LYRICS),
                                     LEGACY_COVER_ART to (MetadataCategory.Thumbnail to MetadataLabel.COVER_ART)) + mediaInfoFields
 
-    // Names of people and organisations. These keep the file's own field name as their label.
+    // Names of people and organizations. These keep the file's own field name as their label.
     private val peopleFields = setOf("CONTACT", "ORGANIZATION", "LABEL", "PUBLISHER", "CONDUCTOR", "ARRANGER", "REMIXER",
                                      "PRODUCER", "ENGINEER", "MIXER", "DJMIXER", "WRITER")
 
@@ -71,7 +71,7 @@ object VorbisCommentPlanner {
     // A base64 image with no picture header, which some old taggers wrote. It isn't kept, as it can't be described.
     private const val LEGACY_COVER_ART = "COVERART"
 
-    // A name or title is a line; a longer value is more likely hiding something. Also the most of a value the report shows.
+    // A name or title is a line; a longer value is more likely hiding something. It's also the most of a value the report shows.
     private const val MAX_KEPT_TEXT_SIZE = 4096
 
     // endregion State
