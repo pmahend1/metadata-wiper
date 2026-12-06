@@ -16,6 +16,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.StripReport
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedReason
 import com.prateekmahendrakar.metadatawiper.storage.DocumentStore
+import com.prateekmahendrakar.metadatawiper.storage.PendingWrite
 import com.prateekmahendrakar.metadatawiper.storage.TempFileStore
 import com.prateekmahendrakar.metadatawiper.verify.DecodeCheck
 import com.prateekmahendrakar.metadatawiper.verify.DecodeVerifier
@@ -33,10 +34,12 @@ import kotlin.coroutines.cancellation.CancellationException
 /*
  * Detect → inspect → strip → verify → write, one file at a time. Blocking: callers run it on
  * an I/O dispatcher. Nothing reaches the destination until the stripped temp copy has been
- * verified, and every temp file is deleted before a call returns, whatever the outcome.
+ * verified, and every temp file is deleted before a call returns, whatever the outcome. The one
+ * exception is a replace whose write broke off: its cleaned copy is kept for recovery.
  */
 class WipeFilesUseCase(private val documentStore: DocumentStore,
                        private val tempFileStore: TempFileStore,
+                       private val pendingWrites: PendingWrites,
                        private val decodeVerifier: DecodeVerifier,
                        private val mediaDecodeVerifier: MediaDecodeVerifier,
                        private val pdfVerifier: PdfVerifier,
@@ -110,8 +113,13 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
              destination: WipeDestination,
              options: StripOptions,
              monitor: WipeMonitor): WipeResult {
+        var created: PendingWrite? = null
         val result = try {
-            withSeekableSource(file.uri, file.byteSize, monitor) { input -> wipe(file.uri, input, destination, options, monitor) }
+            if (destination is DocumentDestination) {
+                // The picker has already created this document, so a kill from here on would leave it empty.
+                created = pendingWrites.startCreatedDocument(destination.uri, file.displayName)
+            }
+            withSeekableSource(file.uri, file.byteSize, monitor) { input -> wipe(file, input, destination, created, options, monitor) }
         } catch (_: CancellationException) {
             FailedResult(WipeFailure.Cancelled)
         } catch (e: InsufficientSpaceException) {
@@ -130,6 +138,7 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
         if (destination is DocumentDestination && result !is CleanedResult) {
             documentStore.delete(destination.uri)
         }
+        created?.let { pendingWrites.finish(it) }
         if (destination is LocalFileDestination) {
             return completeLocalFile(file, destination.file, result, monitor)
         }
@@ -161,26 +170,28 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
         }
     }
 
-    private fun wipe(source: Uri,
+    private fun wipe(file: SelectedFile,
                      input: SeekableByteChannel,
                      destination: WipeDestination,
+                     created: PendingWrite?,
                      options: StripOptions,
                      monitor: WipeMonitor): WipeResult {
         throwIfCancelled(monitor)
         val format = FormatDetector.detect(input)
         val handler = handlers.handlerFor(format) ?: return UnsupportedResult(format, reasonWithoutHandler(format))
         return try {
-            clean(source, input, format, handler, destination, options, monitor)
+            clean(file, input, format, handler, destination, created, options, monitor)
         } catch (e: UnsupportedFileException) {
             UnsupportedResult(format, e.reason)
         }
     }
 
-    private fun clean(source: Uri,
+    private fun clean(file: SelectedFile,
                       input: SeekableByteChannel,
                       format: FileFormat,
                       handler: FormatHandler,
                       destination: WipeDestination,
+                      created: PendingWrite?,
                       options: StripOptions,
                       monitor: WipeMonitor): WipeResult {
         val inspection = handler.inspect(input)
@@ -197,7 +208,7 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
 
             // The last chance to stop: a write over the original can't be abandoned part-way.
             throwIfCancelled(monitor)
-            if (result is CleanedResult && write(source, cleaned, destination, format, monitor) == false) {
+            if (result is CleanedResult && write(file, cleaned, destination, created, format, monitor) == false) {
                 FailedResult(WipeFailure.WriteFailed)
             } else {
                 result
@@ -267,35 +278,80 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
         }
     }
 
-    private fun write(source: Uri,
+    private fun write(file: SelectedFile,
                       cleaned: File,
                       destination: WipeDestination,
+                      created: PendingWrite?,
                       format: FileFormat,
                       monitor: WipeMonitor): Boolean {
         val total = cleaned.length()
         val progress = { output: OutputStream -> progressStream(output, total, WipePhase.Writing, monitor) }
-        var created: Uri? = null
         return try {
             when (destination) {
-                // Truncating the original has already happened by the first write, so nothing here may cancel it.
-                OverwriteDestination -> documentStore.writeDocument(source, cleaned) { progressStream(it, total, WipePhase.Writing, monitor) { false } }
-                is DocumentDestination -> documentStore.writeDocument(destination.uri, cleaned, progress)
-                is FolderDestination -> {
-                    val mimeType = OutputMimeType.of(destination.displayName, format)
-                    created = documentStore.createInFolder(destination.treeUri, mimeType, destination.displayName)
-                    documentStore.writeDocument(created, cleaned, progress)
+                OverwriteDestination -> replace(file, cleaned, format, monitor)
+                is DocumentDestination -> {
+                    // With the length known, a document that reached it before a kill is kept.
+                    created?.let { pendingWrites.expect(it, total) }
+                    documentStore.writeDocument(destination.uri, cleaned, progress)
                 }
+                is FolderDestination -> writeToFolder(destination, file.displayName, cleaned, format, progress)
                 is LocalFileDestination -> moveTo(destination.file, cleaned)
             }
             true
         } catch (e: CancellationException) {
-            created?.let { documentStore.delete(it) }
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Couldn't write a cleaned file: ${e.javaClass.simpleName}")
-            created?.let { documentStore.delete(it) }
             false
         }
+    }
+
+    /* The verified copy is kept and journaled before the original is truncated, so a kill mid-copy
+       is finished on the next launch. A failure once the original was opened keeps the copy too, for
+       the user to save elsewhere; a failure before that leaves the original untouched. */
+    private fun replace(file: SelectedFile,
+                        cleaned: File,
+                        format: FileFormat,
+                        monitor: WipeMonitor) {
+        val entry = pendingWrites.startReplace(file.uri, file.displayName, OutputMimeType.of(file.displayName, format), cleaned)
+        val keptCopy = File(checkNotNull(entry.keptCopy))
+        var isOriginalOpened = false
+        try {
+            // Truncating the original has already happened by the first write, so nothing here may cancel it.
+            documentStore.writeDocument(file.uri, keptCopy) { output ->
+                isOriginalOpened = true
+                progressStream(output, keptCopy.length(), WipePhase.Writing, monitor) { false }
+            }
+        } catch (e: Exception) {
+            if (isOriginalOpened == false) {
+                pendingWrites.finish(entry)
+            }
+            throw e
+        }
+        pendingWrites.finish(entry)
+    }
+
+    private fun writeToFolder(destination: FolderDestination,
+                              sourceName: String,
+                              cleaned: File,
+                              format: FileFormat,
+                              wrapOutput: (OutputStream) -> OutputStream) {
+        val mimeType = OutputMimeType.of(destination.displayName, format)
+        val created = documentStore.createInFolder(destination.treeUri, mimeType, destination.displayName)
+        val entry = try {
+            pendingWrites.startCreatedDocument(created, sourceName, cleaned.length(), grantUri = destination.treeUri)
+        } catch (e: Exception) {
+            documentStore.delete(created)
+            throw e
+        }
+        try {
+            documentStore.writeDocument(created, cleaned, wrapOutput)
+        } catch (e: Exception) {
+            documentStore.delete(created)
+            pendingWrites.finish(entry)
+            throw e
+        }
+        pendingWrites.finish(entry)
     }
 
     // Both live in the app's cache, so a rename avoids holding a second copy of a large video.

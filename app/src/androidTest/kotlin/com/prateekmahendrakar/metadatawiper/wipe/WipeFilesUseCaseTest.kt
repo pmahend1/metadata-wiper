@@ -12,7 +12,9 @@ import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedReason
 import com.prateekmahendrakar.metadatawiper.metadata.movie.IsoMediaHandler
 import com.prateekmahendrakar.metadatawiper.metadata.pdf.PdfHandler
 import com.prateekmahendrakar.metadatawiper.storage.DocumentStore
+import com.prateekmahendrakar.metadatawiper.storage.RecoveryStore
 import com.prateekmahendrakar.metadatawiper.storage.TempFileStore
+import com.prateekmahendrakar.metadatawiper.storage.WipeJournal
 import com.prateekmahendrakar.metadatawiper.verify.DecodeVerifier
 import com.prateekmahendrakar.metadatawiper.verify.MediaDecodeVerifier
 import com.prateekmahendrakar.metadatawiper.verify.PdfVerifier
@@ -186,8 +188,10 @@ class WipeFilesUseCaseTest {
     }
 
     private fun useCase(freeSpace: Long = Long.MAX_VALUE): WipeFilesUseCase {
-        return WipeFilesUseCase(DocumentStore(context.contentResolver),
+        val documentStore = DocumentStore(context.contentResolver)
+        return WipeFilesUseCase(documentStore,
                                 TempFileStore(tempDirectory, measureFreeSpace = { freeSpace }),
+                                PendingWrites(documentStore, WipeJournal(workDirectory), RecoveryStore(workDirectory)),
                                 DecodeVerifier(),
                                 MediaDecodeVerifier(),
                                 PdfVerifier(),

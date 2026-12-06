@@ -1,6 +1,7 @@
 package com.prateekmahendrakar.metadatawiper.storage
 
 import android.content.ContentResolver
+import android.content.Intent
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
@@ -19,6 +20,7 @@ class DocumentStore(private val contentResolver: ContentResolver) {
         // Plain "w" isn't guaranteed to truncate, which would leave the tail of the original behind.
         const val TRUNCATING_WRITE_MODE = "wt"
         const val COPY_BUFFER_SIZE = 1024 * 1024
+        const val READ_WRITE_FLAGS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
     }
 
     // endregion State
@@ -86,6 +88,28 @@ class DocumentStore(private val contentResolver: ContentResolver) {
         try {
             DocumentsContract.deleteDocument(contentResolver, uri)
         } catch (_: Exception) {
+        }
+    }
+
+    /* Best effort, so a write that a reboot interrupted can still be finished afterwards. False when
+       none was taken: the picker didn't offer one, or the app already holds it, in which case it
+       isn't this write's to release. */
+    fun holdPermission(uri: Uri): Boolean {
+        if (contentResolver.persistedUriPermissions.any { it.uri == uri && it.isWritePermission }) {
+            return false
+        }
+        return try {
+            contentResolver.takePersistableUriPermission(uri, READ_WRITE_FLAGS)
+            true
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+    fun releasePermission(uri: Uri) {
+        try {
+            contentResolver.releasePersistableUriPermission(uri, READ_WRITE_FLAGS)
+        } catch (_: SecurityException) {
         }
     }
 

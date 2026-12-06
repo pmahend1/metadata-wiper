@@ -304,6 +304,18 @@
     <string name="progress_saving">Guardando</string>
     <string name="progress_keep_open">Mantén la app abierta hasta que termine.</string>
     <string name="progress_replacing">No se puede cancelar mientras se reemplaza el original.</string>
+
+    <string name="recovery_replacing">Terminando un reemplazo que se interrumpió</string>
+    <string name="recovery_saving">Guardando la copia limpia</string>
+    <string name="recovery_finished">Se terminó de reemplazar %s después de que se cerrara la app.</string>
+    <string name="recovery_lost">El reemplazo de %s se interrumpió y no se pudo terminar.</string>
+    <string name="recovery_saved">Se guardó la copia limpia de %s.</string>
+    <string name="recovery_save_failed">No se pudo guardar la copia limpia de %s. Prueba otra ubicación.</string>
+    <string name="recovery_unfinished_title">No se pudo reemplazar %s</string>
+    <string name="recovery_unfinished_body">Puede que el original esté incompleto. Su copia limpia se conserva hasta que la guardes en otro sitio o la descartes.</string>
+    <string name="recovery_save_copy">Guardar copia limpia</string>
+    <string name="recovery_discard">Descartar</string>
+    <string name="recovery_dismiss">Cerrar</string>
     <string name="add_more">Añadir más</string>
     <string name="remove_file">Quitar %s</string>
     <string name="cancel">Cancelar</string>
