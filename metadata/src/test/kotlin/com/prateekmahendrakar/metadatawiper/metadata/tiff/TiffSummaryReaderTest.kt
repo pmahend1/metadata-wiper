@@ -104,7 +104,7 @@ class TiffSummaryReaderTest {
     @Test
     fun throwsOnlyMalformedFileExceptionWhenTruncated() {
         val tiff = cameraPhoto(TiffBuilder(ByteOrder.LITTLE_ENDIAN))
-        for (length in 0 until tiff.size) {
+        for (length in tiff.indices) {
             try {
                 read(tiff.copyOf(length))
             } catch (_: MalformedFileException) {

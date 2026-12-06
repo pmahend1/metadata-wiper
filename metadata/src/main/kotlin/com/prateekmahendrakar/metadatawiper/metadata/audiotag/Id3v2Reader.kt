@@ -95,7 +95,7 @@ class Id3v2Reader(private val channel: SeekableByteChannel) {
 
         val majorVersion = opened.header.majorVersion
         val frames = ByteArrayOutputStream()
-        for ((index, walked) in walk.frames.withIndex()) {
+        for ([index, walked] in walk.frames.withIndex()) {
             if (walked.frame.isPlain == false) {
                 continue
             }

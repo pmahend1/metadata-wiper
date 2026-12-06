@@ -16,7 +16,6 @@ data class ItemLocation(val itemId: Long,
     companion object {
         const val FILE_OFFSET = 0
         const val IDAT_OFFSET = 1
-        const val ITEM_OFFSET = 2
     }
 
     // endregion State

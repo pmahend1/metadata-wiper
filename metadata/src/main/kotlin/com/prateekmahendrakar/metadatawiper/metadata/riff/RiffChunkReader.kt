@@ -69,7 +69,7 @@ class RiffChunkReader(private val reader: BinaryReader) {
         return reader.readAscii(FOURCC_SIZE) == formType
     }
 
-    // The form type of a `RIFF` or the list type of a `LIST`: the four bytes its children follow.
+    // A `RIFF` chunk's form type or a `LIST` chunk's list type: the four bytes its children follow.
     fun listType(list: RiffChunk): String {
         if (list.dataLength < FOURCC_SIZE) {
             throw MalformedFileException("'${list.fourCc}' chunk at offset ${list.start} is too short for a list type")

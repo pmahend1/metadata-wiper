@@ -20,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -41,11 +40,10 @@ import com.prateekmahendrakar.metadatawiper.ui.theme.MetaDataWiperTheme
 import com.prateekmahendrakar.metadatawiper.utils.Constants
 import com.prateekmahendrakar.metadatawiper.wipe.LoadingProgress
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(isBusy: Boolean,
                loading: LoadingProgress?,
-               isCancelling: Boolean,
+               isCanceling: Boolean,
                onCancelLoading: () -> Unit,
                onFilesSelected: (List<Uri>) -> Unit,
                onOpenSettings: () -> Unit,
@@ -70,7 +68,7 @@ fun HomeScreen(isBusy: Boolean,
         Column(modifier = Modifier
             .padding(padding)
             .fillMaxSize()) {
-            // Centred when it fits, scrollable when large text makes it taller than the screen.
+            // Centered when it fits, scrollable when large text makes it taller than the screen.
             BoxWithConstraints(modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()) {
@@ -111,7 +109,7 @@ fun HomeScreen(isBusy: Boolean,
                              textAlign = TextAlign.Center)
                     }
                     if (loading != null) {
-                        LoadingCard(loading, isCancelling, onCancelLoading)
+                        LoadingCard(loading, isCanceling, onCancelLoading)
                     } else if (isBusy) {
                         LinearProgressIndicator(modifier = Modifier.width(160.dp))
                     }
@@ -132,7 +130,7 @@ private fun SupportedTypes() {
                        R.drawable.music_note_24px to R.string.home_type_audio,
                        R.drawable.description_24px to R.string.home_type_pdfs)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        for ((icon, label) in types) {
+        for ([icon, label] in types) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(painter = painterResource(id = icon),
                      contentDescription = null,
@@ -149,6 +147,6 @@ private fun SupportedTypes() {
 @Composable
 fun HomeScreenPreview() {
     MetaDataWiperTheme {
-        HomeScreen(isBusy = false, loading = null, isCancelling = false, onCancelLoading = {}, onFilesSelected = {}, onOpenSettings = {})
+        HomeScreen(isBusy = false, loading = null, isCanceling = false, onCancelLoading = {}, onFilesSelected = {}, onOpenSettings = {})
     }
 }

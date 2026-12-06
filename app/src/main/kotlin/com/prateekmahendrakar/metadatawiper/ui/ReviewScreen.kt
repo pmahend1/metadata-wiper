@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -38,7 +37,6 @@ import com.prateekmahendrakar.metadatawiper.wipe.SelectedFile
 import com.prateekmahendrakar.metadatawiper.wipe.WipeAction
 import com.prateekmahendrakar.metadatawiper.wipe.WipeUiState
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReviewScreen(state: WipeUiState,
                  settings: PrivacySettings,
@@ -117,7 +115,7 @@ fun ReviewScreen(state: WipeUiState,
             val loading = state.loading
             if (loading != null) {
                 LoadingCard(loading = loading,
-                            isCancelling = state.isCancelling,
+                            isCanceling = state.isCanceling,
                             onCancel = onCancelLoading,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             } else if (state.isBusy) {

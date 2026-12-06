@@ -189,7 +189,7 @@ class TiffSummaryReader(private val reader: BinaryReader,
         if (value.type != TiffTag.TYPE_RATIONAL || value.count != 3L) {
             return null
         }
-        val (degrees, minutes, seconds) = readRationals(value)
+        val [degrees, minutes, seconds] = readRationals(value)
         val decimal = degrees + minutes / 60 + seconds / 3600
         if (decimal.isFinite() == false) {
             return null

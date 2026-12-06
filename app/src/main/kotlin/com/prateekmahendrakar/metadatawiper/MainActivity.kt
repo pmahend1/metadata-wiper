@@ -152,7 +152,7 @@ class MainActivity : ComponentActivity() {
 
                     else -> HomeScreen(isBusy = wipeState.isBusy,
                                        loading = wipeState.loading,
-                                       isCancelling = wipeState.isCancelling,
+                                       isCanceling = wipeState.isCanceling,
                                        onCancelLoading = { wipeViewModel.cancel() },
                                        onFilesSelected = { wipeViewModel.select(it) },
                                        onOpenSettings = { showSettings = true },

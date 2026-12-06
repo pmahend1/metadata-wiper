@@ -10,7 +10,7 @@ import java.nio.channels.SeekableByteChannel
 /*
  * Follows MP3 or ADTS frame headers from the first frame to the end of the audio. Every frame
  * length is checked against the bytes left, so a corrupt header can't send the walk past the
- * end. After bytes that aren't a frame, the walk resynchronises on the next header that's
+ * end. After bytes that aren't a frame, the walk resynchronizes on the next header that's
  * followed by another one (or by the end of the audio), the same test detection uses.
  */
 class AudioFrameWalker(private val channel: SeekableByteChannel,

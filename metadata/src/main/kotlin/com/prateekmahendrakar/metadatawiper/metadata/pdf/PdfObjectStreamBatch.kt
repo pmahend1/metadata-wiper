@@ -4,7 +4,7 @@ import java.io.ByteArrayOutputStream
 import java.util.zip.Deflater
 import java.util.zip.DeflaterOutputStream
 
-// Up to MAX_OBJECTS serialised objects, written together as one Flate-compressed `/Type /ObjStm` numbered [number].
+// Up to MAX_OBJECTS serialized objects, written together as one Flate-compressed `/Type /ObjStm` numbered [number].
 class PdfObjectStreamBatch(val number: Int) {
 
     // region State

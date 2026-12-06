@@ -13,7 +13,6 @@ import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedReason
 import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
-import com.prateekmahendrakar.metadatawiper.metadata.isobmff.TestBoxes.concat
 import com.prateekmahendrakar.metadatawiper.metadata.nal.SeiTestData
 import com.prateekmahendrakar.metadatawiper.metadata.nal.SeiTestData.accessUnitDelimiter
 import com.prateekmahendrakar.metadatawiper.metadata.nal.SeiTestData.annexB
@@ -102,7 +101,7 @@ class TransportStreamHandlerTest {
             val input = TransportStreamBuilder(layout).build(listOf(cameraUnit(0x41), cameraUnit(0x42)))
             assertEquals(layout.name, -1, input.indexOf(cameraSei))
 
-            val (_, report) = harness.strip(input)
+            val [_, report] = harness.strip(input)
             assertEquals(layout.name, cameraMdpm.size * 2L, report.removed.single { it.label == MetadataLabel.RECORDING_DATA }.byteSize)
             val output = assertCleaned(layout.name, input)
             val changed = input.indices.count { input[it] != output[it] }
@@ -192,7 +191,7 @@ class TransportStreamHandlerTest {
     // The Phase 2 contract: removed items are gone, nothing moved, nothing else changed, and a second strip changes nothing.
     private fun assertCleaned(name: String,
                               input: ByteArray): ByteArray {
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
         assertTrue(name, report.removed.isNotEmpty())
         assertEquals(name, input.size, output.size)
         harness.assertOnlyKeptCategoriesRemain(name, output)

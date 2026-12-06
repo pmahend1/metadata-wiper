@@ -4,15 +4,15 @@ import java.nio.ByteBuffer
 import java.nio.channels.SeekableByteChannel
 import kotlin.coroutines.cancellation.CancellationException
 
-// Stops a read of a large file once [isCancelled] turns true, without handlers knowing about it.
+// Stops a read of a large file once [isCanceled] turns true, without handlers knowing about it.
 class CancellableChannel(private val channel: SeekableByteChannel,
-                         private val isCancelled: () -> Boolean) : SeekableByteChannel by channel {
+                         private val isCanceled: () -> Boolean) : SeekableByteChannel by channel {
 
     // region Methods
 
     override fun read(destination: ByteBuffer): Int {
-        if (isCancelled()) {
-            throw CancellationException("Read cancelled")
+        if (isCanceled()) {
+            throw CancellationException("Read canceled")
         }
         return channel.read(destination)
     }

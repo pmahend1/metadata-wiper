@@ -30,7 +30,7 @@ class TiffBuilder(private val order: ByteOrder) {
     fun rationals(tag: Int,
                   vararg values: Pair<Long, Long>): TiffTestEntry {
         val buffer = buffer(values.size * 8)
-        values.forEach { (numerator, denominator) -> buffer.putInt(numerator.toInt()).putInt(denominator.toInt()) }
+        values.forEach { [numerator, denominator] -> buffer.putInt(numerator.toInt()).putInt(denominator.toInt()) }
         return TiffTestEntry(tag, TiffTag.TYPE_RATIONAL, values.size.toLong(), buffer.array())
     }
 

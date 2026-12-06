@@ -4,7 +4,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.MediaKind
 
 /*
  * Images, video and audio come out no larger than they went in (bar a minimal EXIF, which the
- * headroom covers). A cleaned PDF is written afresh, and re-serialised dictionaries and
+ * headroom covers). A cleaned PDF is written afresh, and re-serialized dictionaries and
  * recompressed object streams can make it a little larger than the original.
  */
 object WipeSpace {

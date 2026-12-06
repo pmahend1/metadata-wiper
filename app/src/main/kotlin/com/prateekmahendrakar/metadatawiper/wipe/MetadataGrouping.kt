@@ -37,7 +37,7 @@ object MetadataGrouping {
            exifDetails: Map<String, String>): List<MetadataGroup> {
         val structuralRows = items.map { it.category to MetadataRow(it.label, it.detail, it.byteSize, isStructural = true) }
         val exifRows = exifDetails.entries.sortedBy { it.key }
-                                          .map { (tag, value) -> ExifTagCategory.of(tag) to MetadataRow(tag, value) }
+                                          .map { [tag, value] -> ExifTagCategory.of(tag) to MetadataRow(tag, value) }
         val rowsByCategory = (structuralRows + exifRows).groupBy({ it.first }, { it.second })
         return riskOrder.mapNotNull { category ->
             rowsByCategory[category]?.let { MetadataGroup(category, it) }

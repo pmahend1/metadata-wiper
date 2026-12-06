@@ -28,7 +28,7 @@ class AdtsFrameHeaderTest {
                           "frame shorter than its header" to AudioFrames.adts(frameLength = 7).copyOf(7),
                           "too short" to valid.copyOf(6))
 
-        for ((name, bytes) in cases) {
+        for ([name, bytes] in cases) {
             assertNull(name, AdtsFrameHeader.parse(bytes))
         }
     }

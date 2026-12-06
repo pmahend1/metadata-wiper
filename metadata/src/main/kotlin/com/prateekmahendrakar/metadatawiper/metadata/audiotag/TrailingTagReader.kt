@@ -354,10 +354,7 @@ class TrailingTagReader(private val channel: SeekableByteChannel) {
     }
 
     private fun ByteArray.startsWith(signature: String): Boolean {
-        if (size < signature.length) {
-            return false
-        }
-        return signature.indices.all { this[it] == signature[it].code.toByte() }
+        return size >= signature.length && signature.indices.all { this[it] == signature[it].code.toByte() }
     }
 
     // endregion Methods

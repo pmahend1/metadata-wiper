@@ -65,7 +65,7 @@ class MovieFragmentTest {
     private fun fragment(vararg samples: Pair<Long, ByteArray>): ByteArray {
         fun moof(dataStart: Long): ByteArray {
             var position = dataStart
-            val trafs = samples.map { (trackId, data) ->
+            val trafs = samples.map { [trackId, data] ->
                 val traf = box("traf", fullBox("tfhd", 0, BASE_IS_MOOF, u32(trackId)), trun(listOf(data.size), position))
                 position += data.size
                 traf
@@ -98,7 +98,7 @@ class MovieFragmentTest {
     fun zeroesTelemetrySamplesInFragments() {
         val input = fragmented(fragment(videoId to frame, telemetryId to secret), fragment(telemetryId to secret, videoId to frame)).build().bytes
 
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
         assertTrue(report.removed.contains(MetadataItem(MetadataCategory.Location, "Telemetry track", "gpmd", 16)))
         assertEquals(input.size, output.size)
         assertEquals(-1, output.indexOf(secret))
@@ -125,7 +125,7 @@ class MovieFragmentTest {
         val stale = fragment(videoId to frame) + box("mdat", secret)
         val input = fragmented(stale).build().bytes
 
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
         assertTrue(report.removed.any { it.label == "Unreferenced data" })
         assertEquals(-1, output.indexOf(secret))
         assertTrue(output.indexOf(frame) >= 0)
@@ -231,7 +231,7 @@ class MovieFragmentTest {
         movie.trailing = ByteArray(4) + byteArrayOf(1, 2, 3, 4) + secret
         val input = movie.build().bytes
 
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
         assertEquals(input.size - movie.trailing.size, output.size)
         assertTrue(report.removed.any { it.label == "Embedded data" })
     }
@@ -259,7 +259,7 @@ class MovieFragmentTest {
         val producerTime = fullBox("prft", 0, 0, u32(videoId), ntpTime, u32(0))
         val input = fragmented(producerTime, fragment(videoId to frame)).build().bytes
 
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
         harness.assertHas(report.removed, MetadataCategory.DateTime, "Timestamp")
         assertEquals(input.size, output.size)
         assertEquals(-1, output.indexOf(ntpTime))

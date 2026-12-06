@@ -182,7 +182,7 @@ class MovieMetadataReader(private val reader: BinaryReader,
         if (entry.type != COVR) {
             return bytes(entry.start, entry.end, entry.end - entry.start)
         }
-        val pictures = coverImages(entry).mapNotNull { (header, image) ->
+        val pictures = coverImages(entry).mapNotNull { [header, image] ->
             CoverArt.clean(image, options)?.let { box(DATA, header + it) }
         }
         if (pictures.isEmpty()) {
@@ -245,17 +245,17 @@ class MovieMetadataReader(private val reader: BinaryReader,
         val firstMeta = children.firstOrNull { it.type == META }
         return children.flatMap { child ->
             val type = child.type
-            when {
-                type == META -> readMeta(child, keepsMediaInfo && child == firstMeta)
-                type == FREE || type == SKIP -> padding(child)
-                type == GPS_POINT -> listOf(gps(child, Iso6709.coordinates(quickTimeText(child))))
-                type == LOCATION -> listOf(gps(child, locationCoordinates(child)))
-                type == GOOGLE_DATE -> listOf(item(child, dates to MetadataLabel.DATE_TIME_ORIGINAL, text(child.dataStart, child.end)))
-                type == YEAR -> listOf(item(child, dates to MetadataLabel.DATE_TIME_ORIGINAL, year(child)))
-                type == NAME -> listOf(item(child, other to MetadataLabel.TITLE, text(child.dataStart, child.end)))
-                type in quickTimeTags -> listOf(item(child, quickTimeTags.getValue(type), quickTimeText(child)))
-                type in threeGppTags -> listOf(item(child, threeGppTags.getValue(type), threeGppText(child)))
-                type in vendorBoxes -> listOf(item(child, device to MetadataLabel.VENDOR_DATA, type))
+            when (type) {
+                META -> readMeta(child, keepsMediaInfo && child == firstMeta)
+                FREE, SKIP -> padding(child)
+                GPS_POINT -> listOf(gps(child, Iso6709.coordinates(quickTimeText(child))))
+                LOCATION -> listOf(gps(child, locationCoordinates(child)))
+                GOOGLE_DATE -> listOf(item(child, dates to MetadataLabel.DATE_TIME_ORIGINAL, text(child.dataStart, child.end)))
+                YEAR -> listOf(item(child, dates to MetadataLabel.DATE_TIME_ORIGINAL, year(child)))
+                NAME -> listOf(item(child, other to MetadataLabel.TITLE, text(child.dataStart, child.end)))
+                in quickTimeTags -> listOf(item(child, quickTimeTags.getValue(type), quickTimeText(child)))
+                in threeGppTags -> listOf(item(child, threeGppTags.getValue(type), threeGppText(child)))
+                in vendorBoxes -> listOf(item(child, device to MetadataLabel.VENDOR_DATA, type))
                 else -> listOf(unknown(child, type))
             }
         }

@@ -51,7 +51,7 @@ class PdfReconstructor(private val input: PdfInput) {
         val lengthOf = { reference: PdfReference -> lengthFromOffsets(reference, plain) }
         var streamTrailer: PdfDictionary? = null
 
-        for ((number, entry) in plain.entries.sortedBy { it.value.offset }) {
+        for ([number, entry] in plain.entries.sortedBy { it.value.offset }) {
             val value = try {
                 parser.parseIndirectObject(entry.offset, lengthOf).value
             } catch (_: MalformedFileException) {

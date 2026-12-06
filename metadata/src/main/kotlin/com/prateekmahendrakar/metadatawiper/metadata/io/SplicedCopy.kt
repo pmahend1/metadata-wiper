@@ -3,7 +3,7 @@ package com.prateekmahendrakar.metadatawiper.metadata.io
 import java.io.OutputStream
 
 /*
- * The write half of every strip that cuts: copy the input to [output], applying each splice.
+ * The output side of every strip that cuts: copy the input to [output], applying each splice.
  * Audio containers hold no absolute offsets, so nothing has to stay in place and cover art
  * can leave the file for real. Splices must be sorted and must not overlap.
  */

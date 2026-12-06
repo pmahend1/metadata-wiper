@@ -191,8 +191,7 @@ class AviStripPlanner(private val reader: BinaryReader,
     }
 
     private fun planList(list: RiffChunk) {
-        val listType = riff.listType(list)
-        when (listType) {
+        when (val listType = riff.listType(list)) {
             INFO -> planInfo(list)
             in vendorLists -> blank(list, MetadataCategory.Device, MetadataLabel.VENDOR_DATA, listType.trim())
             else -> blank(list, other, MetadataLabel.UNKNOWN_CHUNK, listType.trim())
@@ -230,10 +229,8 @@ class AviStripPlanner(private val reader: BinaryReader,
         reader.seek(junk.dataStart)
         val header = reader.readBytes(PLACEHOLDER_HEADER_SIZE)
         val prefix = header.copyOf(EMPTY_INDEX_PREFIX.size)
-        if (prefix.contentEquals(EMPTY_INDEX_PREFIX) == false && prefix.contentEquals(EMPTY_ODML_PREFIX) == false) {
-            return false
-        }
-        return BlankedRange(FileSpan(junk.dataStart + PLACEHOLDER_HEADER_SIZE, junk.end)).isAlreadyBlank(reader)
+        return (prefix.contentEquals(EMPTY_INDEX_PREFIX) || prefix.contentEquals(EMPTY_ODML_PREFIX)) &&
+               BlankedRange(FileSpan(junk.dataStart + PLACEHOLDER_HEADER_SIZE, junk.end)).isAlreadyBlank(reader)
     }
 
     // A second RIFF of another type is still data after the movie, so it's cut off with the rest.

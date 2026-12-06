@@ -4,7 +4,7 @@ import java.nio.ByteBuffer
 import java.nio.channels.NonWritableChannelException
 import java.nio.channels.SeekableByteChannel
 
-// Read-only channel over bytes already in memory: a detection header, an unsynchronised ID3 tag, test input.
+// Read-only channel over bytes already in memory: a detection header, an ID3 tag with its unsynchronisation reversed, test input.
 class ByteArrayChannel(private val bytes: ByteArray) : SeekableByteChannel {
 
     // region State

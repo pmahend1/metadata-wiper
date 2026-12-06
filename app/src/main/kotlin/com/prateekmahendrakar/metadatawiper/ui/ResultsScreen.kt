@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -55,7 +54,6 @@ import com.prateekmahendrakar.metadatawiper.wipe.WipeResult
 import com.prateekmahendrakar.metadatawiper.wipe.WipeUiState
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ResultsScreen(state: WipeUiState,
                   onCancel: () -> Unit,
@@ -88,7 +86,7 @@ fun ResultsScreen(state: WipeUiState,
             item {
                 val progress = state.progress
                 if (progress != null) {
-                    WipeProgressCard(progress, state.isCancelling, onCancel)
+                    WipeProgressCard(progress, state.isCanceling, onCancel)
                 } else {
                     ResultsHeader(state)
                 }
@@ -214,7 +212,7 @@ private fun ReportSection(titleId: Int,
     SectionTitle(titleId)
     items.groupBy { it.category }
          .toSortedMap(compareBy { MetadataGrouping.riskRank(it) })
-         .forEach { (category, categoryItems) ->
+         .forEach { [category, categoryItems] ->
              Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                  Text(text = stringResource(id = MetadataCategoryResources.label(category)),
                       style = MaterialTheme.typography.bodyMedium,
@@ -250,7 +248,7 @@ private fun SectionTitle(titleId: Int) {
 
 @Composable
 private fun StatusPill(result: WipeResult) {
-    val (container, content) = when (result) {
+    val [container, content] = when (result) {
         is CleanedResult -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
         is FailedResult -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
         NothingToRemoveResult, is UnsupportedResult -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
@@ -284,7 +282,7 @@ private fun statusLabel(result: WipeResult): Int {
         is CleanedResult -> R.string.status_cleaned
         NothingToRemoveResult -> R.string.status_nothing_to_remove
         is UnsupportedResult -> R.string.status_unsupported
-        is FailedResult -> if (result.failure == WipeFailure.Cancelled) R.string.status_cancelled else R.string.status_failed
+        is FailedResult -> if (result.failure == WipeFailure.Canceled) R.string.status_canceled else R.string.status_failed
     }
 }
 
@@ -298,7 +296,7 @@ private fun failureMessage(failure: WipeFailure): Int {
         WipeFailure.DecodeFailed -> R.string.failure_decode_failed
         WipeFailure.WriteFailed -> R.string.failure_write_failed
         WipeFailure.InsufficientSpace -> R.string.failure_insufficient_space
-        WipeFailure.Cancelled -> R.string.failure_cancelled
+        WipeFailure.Canceled -> R.string.failure_canceled
         WipeFailure.Unexpected -> R.string.failure_unexpected
     }
 }

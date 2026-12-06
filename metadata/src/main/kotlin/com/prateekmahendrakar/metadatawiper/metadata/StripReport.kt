@@ -13,7 +13,7 @@ data class StripReport(val removed: List<MetadataItem>,
                warnings: List<MetadataWarning>,
                options: StripOptions,
                orientationWritten: Boolean): StripReport {
-            val (kept, removed) = items.partition {
+            val [kept, removed] = items.partition {
                 if (it.category == MetadataCategory.Orientation) orientationWritten else options.keeps(it)
             }
             return StripReport(removed, kept, warnings)

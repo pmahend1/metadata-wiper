@@ -69,7 +69,7 @@ class RiffInfoList(private val reader: BinaryReader,
             if (value.isEmpty()) {
                 return@mapNotNull null
             }
-            val (category, label) = tag(child.fourCc)
+            val [category, label] = tag(child.fourCc)
             val isKept = keepsMediaInfo && isMediaInfo(child)
             MetadataItem(if (isKept) MetadataCategory.MediaInfo else category, label, value, child.dataLength)
         }
@@ -79,7 +79,7 @@ class RiffInfoList(private val reader: BinaryReader,
      * The list rewritten in place with only its song and movie info, each value up to its first
      * zero, then a `JUNK` chunk of zeros to its old end, so nothing after it moves. A gap too
      * small for a chunk header lengthens the last value with zeros instead, where readers stop.
-     * Null when nothing in it is kept or it can't be parsed.
+     * Null when nothing in it is kept, or it can't be parsed.
      */
     fun rebuild(info: RiffChunk): BlankedRange? {
         val kept = keptValues(info)
@@ -98,7 +98,7 @@ class RiffInfoList(private val reader: BinaryReader,
         val output = ByteArrayOutputStream()
         output.write(header(RiffChunkReader.LIST, info.dataLength))
         output.write(INFO.toByteArray(Charsets.US_ASCII))
-        for ((index, chunk) in kept.withIndex()) {
+        for ([index, chunk] in kept.withIndex()) {
             val extra = if (lengthensLastValue && index == kept.lastIndex) spare.toInt() else 0
             writeChunk(output, chunk.first, chunk.second, extra)
         }
@@ -122,7 +122,7 @@ class RiffInfoList(private val reader: BinaryReader,
         val dataLength = RiffChunkReader.FOURCC_SIZE + kept.sumOf { chunkLength(it.second, 0) }
         output.write(header(RiffChunkReader.LIST, dataLength))
         output.write(INFO.toByteArray(Charsets.US_ASCII))
-        for ((fourCc, text) in kept) {
+        for ([fourCc, text] in kept) {
             writeChunk(output, fourCc, text, 0)
         }
         return output.toByteArray().takeIf { it.size <= info.end - info.start }

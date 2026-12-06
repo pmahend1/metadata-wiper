@@ -27,7 +27,7 @@ data class Id3v2Header(val majorVersion: Int,
     val isCompressed: Boolean
         get() = majorVersion == 2 && flags and FLAG_V22_COMPRESSION != 0
 
-    // Undefined flags mean a revision we don't know, which may lay frames out differently.
+    // Undefined flags mean a revision we don't know, and it may lay frames out differently.
     val hasUnknownFlags: Boolean
         get() = flags and knownFlags(majorVersion).inv() and 0xFF != 0
 

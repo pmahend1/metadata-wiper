@@ -103,7 +103,7 @@ class FlacStripPlanner(private val input: SeekableByteChannel,
         items += MetadataItem(category, MetadataLabel.COVER_ART, picture?.description.orEmpty(), block.dataLength)
         coverItems?.let { items += it }
 
-        val cleaned = if (coverItems != null && options.keepMediaInfo) picture?.cleaned(options) else null
+        val cleaned = if (coverItems != null && options.keepMediaInfo) picture.cleaned(options) else null
         return rewritten(block, cleaned)
     }
 

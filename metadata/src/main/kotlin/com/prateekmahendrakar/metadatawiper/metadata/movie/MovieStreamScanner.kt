@@ -62,7 +62,7 @@ class MovieStreamScanner(private val reader: BinaryReader) {
     fun items(): List<MetadataItem> = userData.items()
 
     /*
-     * Null when the track isn't H.264 or HEVC. Also null for an H.264 or HEVC entry without its
+     * Null when the track isn't H.264 or HEVC. It's also null for an H.264 or HEVC entry without its
      * decoder configuration: without it no decoder can play the track, and its samples can't be
      * split into NAL units either. A track mixing formats can't be split reliably, so it fails.
      */

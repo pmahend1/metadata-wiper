@@ -130,7 +130,7 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
     fun selectShared(uris: List<Uri>) = select(uris, canOverwrite = false)
 
     /* Appends to the current selection, so files from different folders can be cleaned together.
-       Files already selected are skipped, and cancelling keeps what was selected before. Overwrite
+       Files already selected are skipped, and canceling keeps what was selected before. Overwrite
        stays as it was: picked files can be replaced, but shared ones can't. */
     fun add(uris: List<Uri>) {
         val selected = _uiState.value.files.map { it.uri }.toSet()
@@ -162,8 +162,8 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
 
     fun share(settings: PrivacySettings) {
         runExclusively {
-            val (results, pendingShare) = shareFiles(_uiState.value.files, settings, ::showResult)
-            finish(results, if (wasCancelled(results)) null else WipeAction.Shared, pendingShare)
+            val [results, pendingShare] = shareFiles(_uiState.value.files, settings, ::showResult)
+            finish(results, if (wasCanceled(results)) null else WipeAction.Shared, pendingShare)
         }
     }
 
@@ -172,7 +172,7 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
         runExclusively {
             val files = _uiState.value.results.filter { it.result is CleanedResult || it.result is NothingToRemoveResult }
                                               .map { it.file }
-            val (_, pendingShare) = shareFiles(files, settings) { }
+            val [_, pendingShare] = shareFiles(files, settings) { }
             _uiState.update { it.copy(pendingShare = pendingShare) }
         }
     }
@@ -222,7 +222,7 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
 
     fun cancel() {
         isCancelRequested.set(true)
-        _uiState.update { it.copy(isCancelling = true) }
+        _uiState.update { it.copy(isCanceling = true) }
     }
 
     fun clear() {
@@ -272,10 +272,10 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
                 isDownloading = true
                 show(fraction)
             }
-            val file = wipeFiles.inspect(uri, WipeMonitor(isCancelled = { isCancelRequested.get() }, onProgress = report))
+            val file = wipeFiles.inspect(uri, WipeMonitor(isCanceled = { isCancelRequested.get() }, onProgress = report))
             // A file can finish loading after Cancel was tapped; it still mustn't show.
             if (isCancelRequested.get()) {
-                throw CancellationException("Loading cancelled")
+                throw CancellationException("Loading canceled")
             }
             file
         }
@@ -311,13 +311,13 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
         val outputs = files.mapIndexed { index, file -> sharedFileStore.fileFor(index, outputName(file, settings)) }
         val results = wipeEach(files, settings, onWiped) { index, _ -> LocalFileDestination(outputs[index]) }
 
-        // Cancelling means the user no longer wants these sent anywhere.
-        if (wasCancelled(results)) {
+        // Canceling means the user no longer wants these sent anywhere.
+        if (wasCanceled(results)) {
             sharedFileStore.clear()
             return results to null
         }
         val shared = results.zip(outputs)
-                            .filter { (wiped, _) -> wiped.result is CleanedResult || wiped.result is NothingToRemoveResult }
+                            .filter { [wiped, _] -> wiped.result is CleanedResult || wiped.result is NothingToRemoveResult }
         return results to pendingShareOf(shared)
     }
 
@@ -338,7 +338,7 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
                 _uiState.update { it.copy(progress = progress) }
             }
             report(WipePhase.Stripping, null)
-            val monitor = WipeMonitor(isCancelled = { isCancelRequested.get() }, onProgress = report)
+            val monitor = WipeMonitor(isCanceled = { isCancelRequested.get() }, onProgress = report)
             FileWipeResult(file, wipeFiles.wipe(file, target, settings.stripOptions, monitor)).also(onWiped)
         }
     }
@@ -347,8 +347,8 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
         _uiState.update { it.copy(results = it.results + wiped) }
     }
 
-    private fun wasCancelled(results: List<FileWipeResult>): Boolean {
-        return results.any { (it.result as? FailedResult)?.failure == WipeFailure.Cancelled }
+    private fun wasCanceled(results: List<FileWipeResult>): Boolean {
+        return results.any { (it.result as? FailedResult)?.failure == WipeFailure.Canceled }
     }
 
     // Failed files stay selected so the user can retry them.
@@ -364,8 +364,8 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
         if (shared.isEmpty()) {
             return null
         }
-        return PendingShare(uris = shared.map { (_, output) -> sharedFileStore.uriFor(output) },
-                            mimeType = ShareMimeType.commonTo(shared.map { (wiped, _) -> wiped.file.format.mimeType }))
+        return PendingShare(uris = shared.map { [_, output] -> sharedFileStore.uriFor(output) },
+                            mimeType = ShareMimeType.commonTo(shared.map { [wiped, _] -> wiped.file.format.mimeType }))
     }
 
     private fun outputName(file: SelectedFile,
@@ -383,7 +383,7 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
                 startupCleanup.join()
                 work()
             } finally {
-                _uiState.update { it.copy(isBusy = false, progress = null, isCancelling = false) }
+                _uiState.update { it.copy(isBusy = false, progress = null, isCanceling = false) }
             }
         }
     }

@@ -32,7 +32,7 @@ class PdfObjectStream(private val numbers: IntArray,
                 throw MalformedFileException("Object stream at ${stream.data.start} has no /N or /First")
             }
             val decoded = PdfStreamDecoder.decode(input, stream, resolve)
-            // Each pair takes at least four bytes ("1 2 "), which bounds /N by the data.
+            // Each pair takes at least four bytes (`1 2 ` is the shortest), which bounds /N by the data.
             if (count !in 0..decoded.size / 4L || first !in 0..decoded.size.toLong()) {
                 throw MalformedFileException("Object stream at ${stream.data.start} has /N or /First out of range")
             }

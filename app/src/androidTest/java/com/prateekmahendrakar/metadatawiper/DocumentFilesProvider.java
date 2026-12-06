@@ -5,12 +5,16 @@ import android.content.ContentValues;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
 
+import androidx.annotation.NonNull;
+
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.util.Objects;
 
 /*
  * Stands in for a documents provider: files that can be queried for their size, opened for
@@ -46,7 +50,7 @@ public class DocumentFilesProvider extends ContentProvider {
 
     // A missing document has no row, which is how a test sees that it was deleted.
     @Override
-    public Cursor query(Uri uri,
+    public Cursor query(@NonNull Uri uri,
                         String[] projection,
                         String selection,
                         String[] selectionArgs,
@@ -60,44 +64,47 @@ public class DocumentFilesProvider extends ContentProvider {
     }
 
     @Override
-    public ParcelFileDescriptor openFile(Uri uri,
-                                         String mode) throws FileNotFoundException {
+    public ParcelFileDescriptor openFile(@NonNull Uri uri,
+                                         @NonNull String mode) throws FileNotFoundException {
         return ParcelFileDescriptor.open(fileFor(uri), ParcelFileDescriptor.parseMode(mode));
     }
 
     @Override
-    public Bundle call(String method,
+    @SuppressWarnings("deprecation")
+    public Bundle call(@NonNull String method,
                        String arg,
                        Bundle extras) {
         if (METHOD_DELETE_DOCUMENT.equals(method) && extras != null) {
-            Uri uri = extras.getParcelable(EXTRA_URI);
-            if (uri != null) {
-                fileFor(uri).delete();
+            Uri uri = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ? extras.getParcelable(EXTRA_URI, Uri.class)
+                                                                            : extras.getParcelable(EXTRA_URI);
+            File file = uri == null ? null : fileFor(uri);
+            if (file != null && file.exists() && file.delete() == false) {
+                throw new IllegalStateException("Couldn't delete " + file.getName());
             }
         }
         return null;
     }
 
     @Override
-    public String getType(Uri uri) {
+    public String getType(@NonNull Uri uri) {
         return "application/octet-stream";
     }
 
     @Override
-    public Uri insert(Uri uri,
+    public Uri insert(@NonNull Uri uri,
                       ContentValues values) {
         throw new UnsupportedOperationException();
     }
 
     @Override
-    public int delete(Uri uri,
+    public int delete(@NonNull Uri uri,
                       String selection,
                       String[] selectionArgs) {
         throw new UnsupportedOperationException();
     }
 
     @Override
-    public int update(Uri uri,
+    public int update(@NonNull Uri uri,
                       ContentValues values,
                       String selection,
                       String[] selectionArgs) {
@@ -105,9 +112,11 @@ public class DocumentFilesProvider extends ContentProvider {
     }
 
     private File fileFor(Uri uri) {
-        File directory = new File(getContext().getFilesDir(), "documents");
-        directory.mkdirs();
-        return new File(directory, uri.getLastPathSegment());
+        File directory = new File(Objects.requireNonNull(getContext()).getFilesDir(), "documents");
+        if (directory.isDirectory() == false && directory.mkdirs() == false) {
+            throw new IllegalStateException("Couldn't create " + directory);
+        }
+        return new File(directory, Objects.requireNonNull(uri.getLastPathSegment()));
     }
 
     // endregion Methods

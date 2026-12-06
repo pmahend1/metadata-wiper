@@ -15,7 +15,6 @@ import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
 import com.prateekmahendrakar.metadatawiper.metadata.jpeg.JpegHandler
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.zip.CRC32
@@ -68,7 +67,7 @@ class MatroskaMediaInfoTest {
     @Test
     fun keepsWholeFileSongTagsAndRemovesTheRest() {
         val input = file(EbmlBuilder.master(EbmlId.TAGS, albumTag, trackTag), leftoverTags)
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
 
         assertEquals(input.size, output.size)
         assertEquals(listOf("Title" to "Fixture Album", "Artist" to "Jane Band", "Album" to "Fixture Album", "Genre" to "Folk", "Track number" to "3"),
@@ -108,7 +107,7 @@ class MatroskaMediaInfoTest {
     @Test
     fun voidsTagsWithNothingToKeep() {
         val input = file(EbmlBuilder.master(EbmlId.TAGS, trackTag))
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
 
         assertEquals(emptyList<MetadataItem>(), report.kept)
         val tagsStart = indexOf(input, EbmlBuilder.id(EbmlId.TAGS))
@@ -118,7 +117,7 @@ class MatroskaMediaInfoTest {
     @Test
     fun removesSongInfoWhenAskedTo() {
         val input = file(EbmlBuilder.master(EbmlId.TAGS, albumTag), title = "Fixture Movie")
-        val (output, report) = harness.strip(input, removeAll)
+        val [output, report] = harness.strip(input, removeAll)
 
         assertEquals(emptyList<MetadataItem>(), report.kept)
         assertTrue(report.removed.any { it.category == MetadataCategory.MediaInfo && it.label == "Title" && it.detail == "Fixture Movie" })
@@ -131,7 +130,7 @@ class MatroskaMediaInfoTest {
     @Test
     fun keepsTheSegmentTitleWithoutWhatFollowsItsEnd() {
         val input = file(title = "Fixture Movie\u0000Jane's draft title")
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
 
         harness.assertHas(report.kept, MetadataCategory.MediaInfo, "Title", "Fixture Movie")
         assertTrue(String(output, Charsets.ISO_8859_1).contains("Fixture Movie"))
@@ -152,7 +151,7 @@ class MatroskaMediaInfoTest {
         harness.assertHas(inspected, MetadataCategory.MediaInfo, MetadataLabel.COVER_ART, "cover.jpg")
         harness.assertHas(inspected, MetadataCategory.Thumbnail, MetadataLabel.THUMBNAIL, "holiday.jpg")
 
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
         assertEquals(input.size, output.size)
         assertEquals(listOf(MetadataLabel.COVER_ART), report.kept.filter { it.category == MetadataCategory.MediaInfo }.map { it.label })
         assertTrue(report.removed.any { it.category == MetadataCategory.Location })
@@ -177,7 +176,7 @@ class MatroskaMediaInfoTest {
         val attachments = EbmlBuilder.master(EbmlId.ATTACHMENTS,
                                              attachment("cover.png", "image/png", "not a picture".toByteArray(), ""),
                                              attachment("Jane cover.jpg", "image/jpeg", photo, ""))
-        val (output, report) = harness.strip(file(attachments = attachments))
+        val [output, report] = harness.strip(file(attachments = attachments))
 
         assertEquals(emptyList<MetadataItem>(), report.kept)
         assertTrue(report.removed.all { it.category == MetadataCategory.Thumbnail })
@@ -188,7 +187,7 @@ class MatroskaMediaInfoTest {
     fun removesTheCoverWhenAskedTo() {
         val attachments = EbmlBuilder.master(EbmlId.ATTACHMENTS, attachment("cover.jpg", "image/jpeg", harness.fixture("jpeg-camera.jpg"), ""))
         val input = file(attachments = attachments)
-        val (output, report) = harness.strip(input, removeAll)
+        val [output, report] = harness.strip(input, removeAll)
 
         assertTrue(report.removed.any { it.category == MetadataCategory.MediaInfo && it.label == MetadataLabel.COVER_ART })
         assertEquals(emptyList<MetadataItem>(), harness.inspect(output).items)

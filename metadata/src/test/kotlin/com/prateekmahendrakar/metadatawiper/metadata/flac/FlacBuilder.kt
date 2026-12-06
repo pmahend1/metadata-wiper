@@ -22,7 +22,7 @@ object FlacBuilder {
     // The blocks in order, the last one flagged, then [audio].
     fun flac(blocks: List<Pair<Int, ByteArray>>,
              audio: ByteArray = frames): ByteArray {
-        val body = blocks.mapIndexed { index, (type, data) -> block(type, data, isLast = index == blocks.lastIndex) }
+        val body = blocks.mapIndexed { index, [type, data] -> block(type, data, isLast = index == blocks.lastIndex) }
         return "fLaC".toByteArray() + body.fold(ByteArray(0)) { all, block -> all + block } + audio
     }
 

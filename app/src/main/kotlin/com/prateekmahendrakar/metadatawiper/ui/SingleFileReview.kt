@@ -2,7 +2,6 @@ package com.prateekmahendrakar.metadatawiper.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,7 +23,6 @@ import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.wipe.MetadataGrouping
 import com.prateekmahendrakar.metadatawiper.wipe.SelectedFile
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SingleFileReview(file: SelectedFile,
                      options: StripOptions,

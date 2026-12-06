@@ -14,15 +14,15 @@ class CancellableChannelTest {
     // region Methods
 
     @Test
-    fun readsUntilCancelled() {
+    fun readsUntilCanceled() {
         withChannel(byteArrayOf(1, 2, 3, 4)) { file ->
-            var isCancelled = false
-            val channel = CancellableChannel(file) { isCancelled }
+            var isCanceled = false
+            val channel = CancellableChannel(file) { isCanceled }
             val buffer = ByteBuffer.allocate(2)
             assertEquals(2, channel.read(buffer))
             assertEquals(2L, channel.position())
 
-            isCancelled = true
+            isCanceled = true
             assertThrows(CancellationException::class.java) { channel.read(ByteBuffer.allocate(2)) }
         }
     }

@@ -59,7 +59,7 @@ class PdfHandlerTest {
     fun fixturesMeetTheContract() {
         for (name in fixtures) {
             val original = harness.fixture(name)
-            val (output, _) = harness.strip(original)
+            val [output, _] = harness.strip(original)
             assertCleanCopy(name, original, output)
         }
     }
@@ -68,7 +68,7 @@ class PdfHandlerTest {
     @Test
     fun earlierRevisionsAreGone() {
         val original = harness.fixture("pdf-info-revised.pdf")
-        val (output, report) = harness.strip(original)
+        val [output, report] = harness.strip(original)
         assertNoText("pdf-info-revised.pdf", output, "Alice", "Bob", "Fixture Writer", "Fixture PDF Library", "Fixture Report", "D:2026")
         assertEquals(MetadataLabel.EARLIER_VERSIONS, report.removed.first().label)
         harness.assertHas(report.removed, MetadataCategory.People, MetadataLabel.AUTHOR, "Bob")
@@ -82,7 +82,7 @@ class PdfHandlerTest {
             builder.set(20, "<< /Author (Alice Author) /Producer (Fixture Writer) >>")
             builder.set(21, "<< /AIPrivateData1 (Alice artwork) >>")
             val original = builder.build("$root /Info 20 0 R /ID [<0A1B2C> <0A1B2C>]", layout)
-            val (output, _) = harness.strip(original)
+            val [output, _] = harness.strip(original)
             assertCleanCopy(layout.name, original, output)
             assertNoText(layout.name, output, "Alice", "Fixture", "0A1B2C")
         }
@@ -106,7 +106,7 @@ class PdfHandlerTest {
     fun renumbersObjectsFromOne() {
         val builder = PdfSamples.document()
         builder.set(40, "<< /Author (Alice) >>")
-        val (output, _) = harness.strip(builder.build("$root /Info 40 0 R"))
+        val [output, _] = harness.strip(builder.build("$root /Info 40 0 R"))
         val numbers = Regex("(?m)^(\\d+) 0 obj").findAll(String(output, Charsets.ISO_8859_1)).map { it.groupValues[1].toInt() }.toList()
         assertEquals((1..numbers.size).toList(), numbers)
         assertTrue(contains(output, "trailer\n<< /Size ${numbers.size + 1} /Root 1 0 R /ID ["))
@@ -115,7 +115,7 @@ class PdfHandlerTest {
     // The /ID is the MD5 of the body: it carries nothing over, and the reader doesn't list it.
     @Test
     fun setsTheDocumentIdFromTheContent() {
-        val (output, _) = harness.strip(PdfSamples.document().build("$root /ID [<0A1B2C> <0D1E2F>]"))
+        val [output, _] = harness.strip(PdfSamples.document().build("$root /ID [<0A1B2C> <0D1E2F>]"))
         val text = String(output, Charsets.ISO_8859_1)
         val body = output.copyOf(text.lastIndexOf("\nxref\n") + 1)
         val md5 = MessageDigest.getInstance("MD5").digest(body).joinToString("") { "%02X".format(it.toInt() and 0xFF) }
@@ -132,7 +132,7 @@ class PdfHandlerTest {
                         "/NM (uuid-1234) /CreationDate (D:20260911) /Contents (Fix this) >>")
         builder.set(21, "<< /Type /Annot /Subtype /Widget /FT /Tx /Rect [0 0 10 10] /T (customer_name) /V (Acme) >>")
         val original = builder.build(root)
-        val (output, report) = harness.strip(original)
+        val [output, report] = harness.strip(original)
         assertCleanCopy("annotations", original, output)
         assertNoText("annotations", output, "Alice", "D:2026091", "uuid-1234")
         assertTrue(contains(output, "(Fix this)"))
@@ -154,7 +154,7 @@ class PdfHandlerTest {
         builder.set(23, "<< /Type /Annot /Subtype /FileAttachment /Rect [0 0 10 10] /T (Alice) /M (D:20260903) " +
                         "/FS << /Type /Filespec /F (data.csv) /EF << /F 22 0 R >> >> >>")
         val original = builder.build(root)
-        val (output, report) = harness.strip(original)
+        val [output, report] = harness.strip(original)
         assertCleanCopy("attachments", original, output)
         assertNoText("attachments", output, "Alice", "D:2026090")
         assertTrue(contains(output, "secret note"))
@@ -175,7 +175,7 @@ class PdfHandlerTest {
         builder.set(21, "<< /AIPrivateData1 (Alice artwork) >>")
         builder.addStream("/Type /Metadata /Subtype /XML", latin1(xmp), number = 22)
         val original = builder.build(root)
-        val (output, _) = harness.strip(original)
+        val [output, _] = harness.strip(original)
         assertCleanCopy("page metadata", original, output)
         assertNoText("page metadata", output, "Alice", "D:20260914", "Bob Example", "/Thumb", "/PieceInfo", "/Metadata")
     }
@@ -187,7 +187,7 @@ class PdfHandlerTest {
         val builder = PdfSamples.document(pageCount = 1, pageEntries = "/Resources << /XObject << /Im1 20 0 R >> >>")
         builder.addStream("$imageEntries /Filter /DCTDecode", jpeg, number = 20)
         val original = builder.build(root)
-        val (output, report) = harness.strip(original)
+        val [output, report] = harness.strip(original)
         assertCleanCopy("jpeg", original, output)
         harness.assertHas(report.removed, MetadataCategory.Location, MetadataLabel.GPS, "48.858217, 2.294500")
         assertEquals(emptyList<MetadataWarning>(), report.warnings)
@@ -222,7 +222,7 @@ class PdfHandlerTest {
         builder.addStream("$imageEntries /Filter /DCTDecode", truncated, number = 20)
         builder.addStream("$imageEntries /Filter [/DCTDecode]", latin1("not a JPEG"), number = 21)
         val original = builder.build(root)
-        val (output, report) = harness.strip(original)
+        val [output, report] = harness.strip(original)
         assertCleanCopy("damaged jpeg", original, output)
         assertEquals(listOf(MetadataWarning(MetadataWarningKind.ImageMetadataNotChecked, listOf("2"))), report.warnings)
         assertTrue(contains(output, "not a JPEG"))
@@ -240,7 +240,7 @@ class PdfHandlerTest {
         builder.addStream("$imageEntries /Filter /JPXDecode", codestream, number = 21)
         builder.addStream("$imageEntries /Filter [/FlateDecode /DCTDecode]", latin1("chain"), number = 22)
         builder.addStream("$imageEntries /Filter /FlateDecode", PdfTestBytes.deflate(ByteArray(192)), number = 23)
-        val (output, report) = harness.strip(builder.build(root))
+        val [output, report] = harness.strip(builder.build(root))
         assertEquals(listOf(MetadataWarning(MetadataWarningKind.ImageMetadataNotChecked, listOf("2"))), report.warnings)
         assertTrue(contains(output, "rest of the file"))
     }
@@ -252,7 +252,7 @@ class PdfHandlerTest {
         builder.addStream("/Type /Metadata /Subtype /XML", latin1(xmp), number = 20)
         builder.set(21, "<< /Type /OutputIntent /S /GTS_PDFA1 /OutputConditionIdentifier (sRGB) >>")
         val original = builder.build(root)
-        val (output, _) = harness.strip(original)
+        val [output, _] = harness.strip(original)
         assertNoText("pdf/a", output, "Bob Example", "Fixture Office")
         assertTrue(contains(output, "<pdfaid:part>2</pdfaid:part>"))
         assertTrue(contains(output, "<pdfaid:conformance>B</pdfaid:conformance>"))
@@ -266,7 +266,7 @@ class PdfHandlerTest {
     fun warnsThatAnXfaFormWasKept() {
         val builder = PdfSamples.document(catalogEntries = "/AcroForm << /Fields [] /XFA 20 0 R >>")
         builder.addStream("", latin1("<xdp:xdp/>"), number = 20)
-        val (output, report) = harness.strip(builder.build(root))
+        val [output, report] = harness.strip(builder.build(root))
         assertEquals(listOf(MetadataWarning(MetadataWarningKind.XfaFormKept)), report.warnings)
         assertTrue(contains(output, "<xdp:xdp/>"))
     }
@@ -276,7 +276,7 @@ class PdfHandlerTest {
     fun dropsUsageRights() {
         val builder = PdfSamples.document(catalogEntries = "/Perms << /UR3 20 0 R >>")
         builder.set(20, "<< /Type /Sig /Name (Usage Rights Server) /ByteRange [0 1 2 3] /Contents <00> >>")
-        val (output, _) = harness.strip(builder.build(root))
+        val [output, _] = harness.strip(builder.build(root))
         assertNoText("perms", output, "Usage Rights Server", "/Perms")
     }
 
@@ -288,7 +288,7 @@ class PdfHandlerTest {
         val refused = mapOf(builder.build(root) to UnsupportedReason.Signed,
                             harness.fixture("pdf-encrypted.pdf") to UnsupportedReason.Encrypted,
                             harness.fixture("pdf-owner-only.pdf") to UnsupportedReason.Encrypted)
-        for ((bytes, reason) in refused) {
+        for ([bytes, reason] in refused) {
             val output = ByteArrayOutputStream()
             val exception = assertThrows(UnsupportedFileException::class.java) {
                 handler.strip(ByteArrayChannel(bytes), output, StripOptions())
@@ -309,8 +309,8 @@ class PdfHandlerTest {
         builder.addStream("", content, length = "7", number = PdfSamples.pageNumber(1) + 1)
         val wrong = builder.build(root)
         // PDFBox takes the line end before `endstream` as data when /Length is wrong, so it can't be the reference there.
-        for ((name, original) in listOf("indirect" to indirect, "wrong" to wrong)) {
-            val (output, _) = harness.strip(original)
+        for ([name, original] in listOf("indirect" to indirect, "wrong" to wrong)) {
+            val [output, _] = harness.strip(original)
             assertCleanCopy(name, original, output, compareContentStreams = name == "indirect")
             assertTrue(contains(output, "/Length ${content.size} >>\nstream\nBT /F1 24 Tf 72 720 Td (Hello) Tj ET\nendstream"))
         }
@@ -319,14 +319,14 @@ class PdfHandlerTest {
     // A reference to an object the file doesn't have means null, and is written as one.
     @Test
     fun writesMissingObjectsAsNull() {
-        val (output, _) = harness.strip(PdfSamples.document(catalogEntries = "/OpenAction 99 0 R").build(root))
+        val [output, _] = harness.strip(PdfSamples.document(catalogEntries = "/OpenAction 99 0 R").build(root))
         assertTrue(contains(output, "/OpenAction null"))
     }
 
     @Test
     fun dropsDataAfterTheEnd() {
         val original = PdfSamples.document().build(root) + latin1("appended by Alice")
-        val (output, report) = harness.strip(original)
+        val [output, report] = harness.strip(original)
         assertNoText("trailing", output, "Alice")
         harness.assertHas(report.removed, MetadataCategory.EmbeddedMedia, MetadataLabel.END_OF_FILE_DATA)
     }
@@ -352,7 +352,7 @@ class PdfHandlerTest {
     /*
      * A 1 GB image stream that only exists as a channel. Copying must stream it: holding it
      * would need more heap than the test JVM has. Its bytes are zeros, so the output is checked
-     * by size and by the parts around it.
+     * by size and by the surrounding parts.
      */
     @Test
     fun cleansALargeFileWithBoundedMemory() {

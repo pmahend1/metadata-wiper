@@ -59,7 +59,7 @@ class MovieBuilder(private val tracks: List<MovieTestTrack>) {
         var position = mediaDataStart
         // Round-robin by chunk index, the way muxers interleave audio and video.
         for (chunk in 0 until (tracks.maxOfOrNull { it.chunks.size } ?: 0)) {
-            for ((index, track) in tracks.withIndex()) {
+            for ([index, track] in tracks.withIndex()) {
                 if (chunk >= track.chunks.size) {
                     continue
                 }
@@ -124,7 +124,7 @@ class MovieBuilder(private val tracks: List<MovieTestTrack>) {
     private fun stsc(track: MovieTestTrack): ByteArray {
         val entries = mutableListOf<ByteArray>()
         var previous = -1
-        for ((index, chunk) in track.chunks.withIndex()) {
+        for ([index, chunk] in track.chunks.withIndex()) {
             if (chunk.size != previous) {
                 entries += concat(u32(index + 1L), u32(chunk.size.toLong()), u32(1))
                 previous = chunk.size

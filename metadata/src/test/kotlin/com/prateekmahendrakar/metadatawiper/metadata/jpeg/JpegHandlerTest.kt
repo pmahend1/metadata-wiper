@@ -90,14 +90,14 @@ class JpegHandlerTest {
     @Test
     fun stripLeavesCleanFileUnchanged() {
         val input = fixture("jpeg-clean.jpg")
-        val (output, report) = strip(input)
+        val [output, report] = strip(input)
         assertArrayEquals(input, output)
         assertEquals(StripReport(emptyList(), emptyList(), emptyList()), report)
     }
 
     @Test
     fun stripReplacesExifWithMinimalOrientation() {
-        val (output, report) = strip(fixture("jpeg-camera.jpg"))
+        val [output, report] = strip(fixture("jpeg-camera.jpg"))
 
         val exif = segments(output).filter { it.kind == JpegSegmentKind.Exif }
         assertEquals(1, exif.size)
@@ -109,7 +109,7 @@ class JpegHandlerTest {
 
     @Test
     fun stripDropsExifWhenOrientationNotKept() {
-        val (output, report) = strip(fixture("jpeg-camera.jpg"), StripOptions(keepOrientation = false))
+        val [output, report] = strip(fixture("jpeg-camera.jpg"), StripOptions(keepOrientation = false))
         assertTrue(segments(output).none { it.kind == JpegSegmentKind.Exif })
         assertEquals(emptyList<MetadataItem>(), inspect(output).items)
         assertTrue(report.removed.any { it.category == MetadataCategory.Orientation })
@@ -162,11 +162,11 @@ class JpegHandlerTest {
         assertEquals(listOf(MetadataItem(MetadataCategory.ColorProfile, "ICC profile", byteSize = 150)),
                      inspect(input).items)
 
-        val (kept, keptReport) = strip(input, StripOptions(keepColorProfile = true))
+        val [kept, keptReport] = strip(input, StripOptions(keepColorProfile = true))
         assertArrayEquals(input, kept)
         assertEquals(listOf(MetadataCategory.ColorProfile), keptReport.kept.map { it.category })
 
-        val (removed, removedReport) = strip(input, StripOptions(keepColorProfile = false))
+        val [removed, removedReport] = strip(input, StripOptions(keepColorProfile = false))
         assertArrayEquals(fixture("jpeg-clean.jpg"), removed)
         assertEquals(listOf(MetadataCategory.ColorProfile), removedReport.removed.map { it.category })
     }
@@ -196,7 +196,7 @@ class JpegHandlerTest {
                                  applicationSegment(JpegMarker.APP15, "", ByteArray(20)),
                                  segment(JpegMarker.COM, "Jane's phone".toByteArray()))
 
-        val (output, report) = strip(input)
+        val [output, report] = strip(input)
 
         assertArrayEquals(fixture("jpeg-clean.jpg"), output)
         assertEquals(listOf("JFIF extension thumbnail",
@@ -219,7 +219,7 @@ class JpegHandlerTest {
         assertEquals(listOf("EXIF block"), inspection.items.map { it.label })
         assertEquals(1, inspection.warnings.size)
 
-        val (output, report) = strip(input)
+        val [output, report] = strip(input)
         assertArrayEquals(fixture("jpeg-clean.jpg"), output)
         assertEquals(1, report.warnings.size)
     }

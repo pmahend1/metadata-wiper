@@ -37,7 +37,7 @@ class MatroskaHandler(override val format: FileFormat) : FormatHandler {
         val plan = MatroskaStripPlanner(reader, options).plan()
         BlankedCopy.write(reader, output, plan.blanked, plan.outputLength)
 
-        // Rotation and colour live in the kept track entries, so no orientation item is ever reported or written.
+        // Rotation and color live in the kept track entries, so no orientation item is ever reported or written.
         return StripReport.of(plan.items, plan.warnings, options, orientationWritten = false)
     }
 

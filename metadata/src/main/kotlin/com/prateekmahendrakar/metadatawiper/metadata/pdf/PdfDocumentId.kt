@@ -9,7 +9,7 @@ import java.security.MessageDigest
  * The trailer's /ID as PdfWriter sets it: both halves the MD5 of everything before the
  * cross-reference section. It comes from the cleaned content alone, so it carries nothing from
  * the original's ID, time or path, and cleaning twice gives the same bytes. The reader
- * recognises it, so a cleaned file doesn't list its own ID as metadata.
+ * recognizes it, so a cleaned file doesn't list its own ID as metadata.
  */
 object PdfDocumentId {
 

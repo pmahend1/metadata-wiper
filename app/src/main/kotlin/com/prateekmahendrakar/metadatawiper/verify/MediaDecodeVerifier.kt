@@ -131,7 +131,7 @@ class MediaDecodeVerifier(private val logsTimings: Boolean = false) {
             return false
         }
         val isAudioOnly = originals.none { it.isVideo }
-        return originals.zip(cleaned).all { (original, kept) ->
+        return originals.zip(cleaned).all { [original, kept] ->
             val tolerance = if (isAudioOnly) DURATION_TOLERANCE_US + RemovedAudioDuration.allowanceUs(original.mimeType, original.bitrate, removedBytes) else DURATION_TOLERANCE_US
             isSameTrack(original, kept, tolerance)
         }

@@ -66,7 +66,7 @@ class FlacHandlerTest {
     @Test
     fun removesEveryBlockButTheStreamInfoAndKeepsTheFrames() {
         val input = harness.fixture("flac-tags.flac")
-        val (output, report) = harness.strip(input, removeAll)
+        val [output, report] = harness.strip(input, removeAll)
 
         val blocks = FlacBlockReader(BinaryReader(ByteArrayChannel(output))).read(0)
         assertEquals(listOf(streamInfoType), blocks.map { it.type })
@@ -81,7 +81,7 @@ class FlacHandlerTest {
     @Test
     fun keepsSongInfoAndCoverByDefault() {
         val input = harness.fixture("flac-tags.flac")
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
         val remaining = harness.inspect(output).items
 
         assertTrue(remaining.toString(), remaining.all { it.category == MetadataCategory.MediaInfo })
@@ -247,7 +247,7 @@ class FlacHandlerTest {
                     TrailingTagBuilder.id3v1(title = "Title", year = "1999")
         assertEquals(FileFormat.Flac, FormatDetector.detect(ByteArrayChannel(input)))
 
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
         assertArrayEquals(audio, output)
         assertEquals(emptyList<MetadataItem>(), report.kept)
         harness.assertHas(report.removed, MetadataCategory.Other, MetadataLabel.TITLE, "Title")
@@ -264,7 +264,7 @@ class FlacHandlerTest {
         val pastTheEnd = "fLaC".toByteArray() + FlacBlockReader.header(streamInfoType, 34, isLast = true) + info.copyOf(20)
         val noFrames = flac(listOf(streamInfoType to info), audio = ByteArray(10))
         val invalidType = flac(listOf(streamInfoType to info, 127 to ByteArray(4)))
-        for ((name, input) in listOf("no STREAMINFO" to noStreamInfo, "past the end" to pastTheEnd, "no frames" to noFrames, "type 127" to invalidType)) {
+        for ([name, input] in listOf("no STREAMINFO" to noStreamInfo, "past the end" to pastTheEnd, "no frames" to noFrames, "type 127" to invalidType)) {
             assertThrows(name, MalformedFileException::class.java) { harness.inspect(input) }
             assertThrows(name, MalformedFileException::class.java) { harness.strip(input) }
         }

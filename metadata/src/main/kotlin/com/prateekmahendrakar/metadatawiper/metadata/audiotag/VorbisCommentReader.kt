@@ -7,7 +7,7 @@ import java.nio.ByteOrder
  * Parses a Vorbis comment body: what follows the `\x03vorbis` or `OpusTags` prefix in Ogg,
  * and the whole of a FLAC VORBIS_COMMENT block. Lengths are checked against the bytes given,
  * and a comment that doesn't add up comes back damaged rather than as an exception: it's
- * removed whether or not it can be listed.
+ * removed even when it can't be listed.
  */
 object VorbisCommentReader {
 

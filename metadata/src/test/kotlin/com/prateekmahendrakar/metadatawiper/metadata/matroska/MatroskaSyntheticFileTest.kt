@@ -51,7 +51,7 @@ class MatroskaSyntheticFileTest {
                                                  cluster,
                                                  EbmlBuilder.unknownSize(EbmlId.CLUSTER, block)))
 
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
 
         harness.assertHas(report.removed, MetadataCategory.Software, "Software", "Chrome")
         assertEquals(input.size, output.size)
@@ -88,7 +88,7 @@ class MatroskaSyntheticFileTest {
         val segment = EbmlBuilder.master(EbmlId.SEGMENT, info, EbmlBuilder.master(EbmlId.CLUSTER, block))
         val input = file(segment) + "appended by some tool".toByteArray()
 
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
 
         assertTrue(report.removed.any { it.label == "Embedded data" && it.byteSize == 21L })
         assertEquals(input.size - 21, output.size)
@@ -134,7 +134,7 @@ class MatroskaSyntheticFileTest {
         val cleanVoid = EbmlBuilder.element(EbmlId.VOID, ByteArray(6))
         val input = EbmlBuilder.header("webm") + cleanVoid + file(EbmlBuilder.master(EbmlId.SEGMENT, info, staleVoid)).drop(EbmlBuilder.header("webm").size).toByteArray()
 
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
 
         assertEquals(1, report.removed.count { it.label == "Leftover data" })
         assertEquals(-1, String(output, Charsets.ISO_8859_1).indexOf("old title"))

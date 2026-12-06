@@ -21,7 +21,7 @@ import com.prateekmahendrakar.metadatawiper.wipe.LoadingProgress
 // One file is named; a batch is counted, because its names would flick past too fast to read.
 @Composable
 fun LoadingCard(loading: LoadingProgress,
-                isCancelling: Boolean,
+                isCanceling: Boolean,
                 onCancel: () -> Unit,
                 modifier: Modifier = Modifier) {
     OutlinedCard(modifier = modifier.fillMaxWidth()) {
@@ -47,8 +47,8 @@ fun LoadingCard(loading: LoadingProgress,
                      style = MaterialTheme.typography.bodySmall,
                      color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            OutlinedButton(onClick = onCancel, enabled = isCancelling == false) {
-                Text(text = stringResource(id = if (isCancelling) R.string.cancelling else R.string.cancel))
+            OutlinedButton(onClick = onCancel, enabled = isCanceling == false) {
+                Text(text = stringResource(id = if (isCanceling) R.string.canceling else R.string.cancel))
             }
         }
     }

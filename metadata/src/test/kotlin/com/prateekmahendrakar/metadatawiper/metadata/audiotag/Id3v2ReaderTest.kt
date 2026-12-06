@@ -180,7 +180,7 @@ class Id3v2ReaderTest {
                           "revision 0xFF" to valid.copyOf().also { it[4] = 0xFF.toByte() },
                           "no signature" to valid.copyOf().also { it[0] = 'X'.code.toByte() })
 
-        for ((name, bytes) in cases) {
+        for ([name, bytes] in cases) {
             assertNull(name, Id3v2Reader(ByteArrayChannel(bytes)).headerAt(0))
             assertThrows(name, MalformedFileException::class.java) { read(bytes) }
         }

@@ -266,7 +266,7 @@ class MovieStripPlanner(private val reader: BinaryReader,
             planTrack(track, chunks, chapterTargets, removedIds)
         }
         trackExtends.filter { it.trackId in removedIds }.forEach { blanked += FreedBox.ranges(it.box) }
-        fragments.forEach { (moof, trackFragments) -> planFragment(moof, trackFragments, removedIds) }
+        fragments.forEach { [moof, trackFragments] -> planFragment(moof, trackFragments, removedIds) }
         movieChildren.filter { it.type == UDTA }.forEachIndexed { index, udta -> planUserData(udta, isFirst = index == 0) }
         planChildren(movieChildren.filter { it.type != UDTA }, keptMovieTypes)
         planZeroedChunks(mediaData)
@@ -275,7 +275,7 @@ class MovieStripPlanner(private val reader: BinaryReader,
     /*
      * Whether the song info can be kept decides how it's reported, so it's worked out whatever
      * the options say; the options only decide whether it is. Track and later `udta` boxes,
-     * and the movie's when it holds no song info, are freed whole.
+     * and the movie-level one when it holds no song info, are freed whole.
      */
     private fun planUserData(udta: Box,
                              isFirst: Boolean) {
@@ -331,7 +331,7 @@ class MovieStripPlanner(private val reader: BinaryReader,
     private fun planFragment(moof: Box,
                              fragments: List<TrackFragment>,
                              removedIds: Set<Long>) {
-        for ((previous, next) in fragments.zipWithNext()) {
+        for ([previous, next] in fragments.zipWithNext()) {
             if (previous.trackId in removedIds && next.trackId !in removedIds && next.followsPreviousFragment) {
                 throw UnsupportedFileException(UnsupportedReason.NotYetSupported, "Track ${next.trackId}'s fragment depends on a removed one")
             }
@@ -624,7 +624,7 @@ class MovieStripPlanner(private val reader: BinaryReader,
     // Overlapping overwrites would depend on order, and overwriting a sample would corrupt the video.
     private fun checkedBlanked(): List<BlankedRange> {
         val sorted = blanked.filter { it.span.length > 0 }.sortedBy { it.span.start }
-        for ((previous, next) in sorted.zipWithNext()) {
+        for ([previous, next] in sorted.zipWithNext()) {
             if (previous.span.overlaps(next.span)) {
                 throw MalformedFileException("Movie metadata at offset ${next.span.start} overlaps other metadata")
             }
@@ -640,7 +640,7 @@ class MovieStripPlanner(private val reader: BinaryReader,
     // Two video tracks sharing a chunk would blank its user data twice.
     private fun checkedSampleBlanked(structural: List<BlankedRange>): List<BlankedRange> {
         val sorted = streamScanner.blanked.sortedBy { it.span.start }
-        for ((previous, next) in sorted.zipWithNext()) {
+        for ([previous, next] in sorted.zipWithNext()) {
             if (previous.span.overlaps(next.span)) {
                 throw MalformedFileException("Video stream user data at offset ${next.span.start} is in two tracks")
             }

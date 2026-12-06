@@ -15,7 +15,5 @@ data class PdfNumber(val text: String) : PdfObject {
     // Null for reals and for integers too large for a Long.
     fun toLongOrNull(): Long? = if (isInteger) text.toLongOrNull() else null
 
-    fun toDouble(): Double = text.toDoubleOrNull() ?: 0.0
-
     // endregion Methods
 }

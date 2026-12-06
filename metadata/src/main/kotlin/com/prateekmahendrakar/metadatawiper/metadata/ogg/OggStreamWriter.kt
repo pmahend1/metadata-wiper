@@ -5,7 +5,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
 import java.io.OutputStream
 
 /*
- * The write half of an Ogg strip. Each link's identification page is copied, its new header
+ * The output side of an Ogg strip. Each link's identification page is copied, its new header
  * pages written, and its later pages copied with their sequence numbers moved, one page in
  * memory at a time. A link whose header page count didn't change is copied as it is.
  */

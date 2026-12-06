@@ -34,7 +34,7 @@ class TransportStreamBuilder(private val layout: PacketLayout = PacketLayout.Ts)
 
     fun build(accessUnits: List<ByteArray>): ByteArray {
         val packets = mutableListOf(section(0, programAssociation()), section(PMT_PID, programMap()))
-        for ((index, unit) in accessUnits.withIndex()) {
+        for ([index, unit] in accessUnits.withIndex()) {
             packets += pes(unit)
             repeat(nullPacketsAfter[index] ?: 0) { packets += packet(NULL_PID, ByteArray(PAYLOAD_SIZE) { 0xFF.toByte() }, false) }
         }
@@ -49,7 +49,7 @@ class TransportStreamBuilder(private val layout: PacketLayout = PacketLayout.Ts)
 
     private fun programMap(): ByteArray {
         val video = stream(videoStreamType, VIDEO_PID, ByteArray(0))
-        val extras = extraStreams.mapIndexed { index, (type, descriptors) -> stream(type, VIDEO_PID + 1 + index, descriptors) }
+        val extras = extraStreams.mapIndexed { index, [type, descriptors] -> stream(type, VIDEO_PID + 1 + index, descriptors) }
         val body = concat(u16(1), byteArrayOf(0xC1.toByte(), 0, 0), u16(0xE000 or VIDEO_PID), u16(0xF000), video, *extras.toTypedArray())
         return table(0x02, body)
     }

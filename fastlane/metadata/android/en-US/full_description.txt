@@ -25,7 +25,7 @@ AUDIO AND PDFS
 
 KNOW WHAT CHANGED
 • After cleaning you see what was removed and what was kept for each file
-• If part of a file isn't recognised, the app tells you rather than calling it clean
+• If part of a file isn't recognized, the app tells you rather than calling it clean
 • If a video can't be cleaned, such as an MPEG program stream (.mpg) or an encrypted video, it's skipped and the app says why
 
 SUPPORTED FORMATS
@@ -48,4 +48,4 @@ PRIVATE BY DESIGN
 • Temporary copies are deleted as soon as cleaning finishes
 • Open source under the MIT license
 
-Light and dark themes, Material You colors, and available in English and Spanish.
+Light and dark themes, Material You dynamic color, and available in English and Spanish.

@@ -124,7 +124,7 @@ class HeifMetaReader(private val reader: BinaryReader,
     private fun readProperties(ipco: Box): List<HeifProperty> {
         return boxReader.readChildren(ipco).mapIndexed { position, box ->
             val subtype = when (box.type) {
-                COLR -> readColourType(box)
+                COLR -> readColorType(box)
                 AUXC -> readAuxiliaryType(box)
                 else -> ""
             }
@@ -132,9 +132,9 @@ class HeifMetaReader(private val reader: BinaryReader,
         }
     }
 
-    private fun readColourType(colr: Box): String {
+    private fun readColorType(colr: Box): String {
         if (colr.end - colr.dataStart < TYPE_SIZE) {
-            throw MalformedFileException("HEIF colour property at offset ${colr.start} is too short")
+            throw MalformedFileException("HEIF color property at offset ${colr.start} is too short")
         }
         reader.seek(colr.dataStart)
         return readType()

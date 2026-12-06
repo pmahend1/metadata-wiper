@@ -19,10 +19,10 @@ A simple, private, and modern Android application to see and remove metadata fro
 * **See What's Inside:** Metadata is grouped by risk (Location, People, Device, Date and time, Thumbnail and Embedded media) with readable values.
 * **Clean & Save, Share or Replace:** Save a cleaned copy and leave the original untouched, share cleaned copies straight to another app, or replace the original if you turn that on.
 * **Share to the App:** Share photos, videos, audio and PDFs from your gallery or any other app to clean them.
-* **Know What Changed:** See what was removed and what was kept for each file. If part of a file isn't recognised, the app says so instead of calling it clean.
+* **Know What Changed:** See what was removed and what was kept for each file. If part of a file isn't recognized, the app says so instead of calling it clean.
 * **Privacy Settings:** Choose whether to keep the color profile, orientation, and song and movie info (title, artist, album, cover art), and whether to give cleaned files random names.
 * **No Permissions:** The app requests no permissions at all. It uses the Android file picker and share sheet, which give access to only the files you choose.
-* **Dark Theme Support:** Choose between a Light, Dark, or System default theme, with Material You colors.
+* **Dark Theme Support:** Choose between a Light, Dark, or System default theme, with Material You dynamic color.
 * **Languages:** Available in English and Spanish.
 
 > [!NOTE]

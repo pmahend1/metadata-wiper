@@ -67,7 +67,7 @@ class FormatDetectorTest {
                           AudioFrames.mp3Stream(2) to FileFormat.Mp3,
                           AudioFrames.adtsStream(2) to FileFormat.Aac)
 
-        for ((header, expected) in cases) {
+        for ([header, expected] in cases) {
             assertEquals(expected, FormatDetector.detect(header))
         }
     }
@@ -125,7 +125,7 @@ class FormatDetectorTest {
                           id3 + AudioFrames.adtsStream(2) to FileFormat.Aac,
                           id3 + ascii("fLaC") + bytes(0x00, 0x00, 0x00, 0x22) to FileFormat.Flac)
 
-        for ((bytes, expected) in cases) {
+        for ([bytes, expected] in cases) {
             assertEquals(expected, FormatDetector.detect(ByteArrayChannel(bytes)))
         }
     }
@@ -151,7 +151,7 @@ class FormatDetectorTest {
                           "a tag past the end" to id3.copyOf(id3.size - 1),
                           "nine stacked tags" to nineTags + AudioFrames.mp3Stream(2))
 
-        for ((name, bytes) in cases) {
+        for ([name, bytes] in cases) {
             assertEquals(name, FileFormat.Unknown, FormatDetector.detect(ByteArrayChannel(bytes)))
         }
     }

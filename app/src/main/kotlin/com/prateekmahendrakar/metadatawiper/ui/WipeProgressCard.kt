@@ -20,7 +20,7 @@ import com.prateekmahendrakar.metadatawiper.wipe.WipeProgress
 
 @Composable
 fun WipeProgressCard(progress: WipeProgress,
-                     isCancelling: Boolean,
+                     isCanceling: Boolean,
                      onCancel: () -> Unit) {
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -40,8 +40,8 @@ fun WipeProgressCard(progress: WipeProgress,
             Text(text = stringResource(id = if (progress.canCancel) R.string.progress_keep_open else R.string.progress_replacing),
                  style = MaterialTheme.typography.bodySmall,
                  color = MaterialTheme.colorScheme.onSurfaceVariant)
-            OutlinedButton(onClick = onCancel, enabled = progress.canCancel && isCancelling == false) {
-                Text(text = stringResource(id = if (isCancelling) R.string.cancelling else R.string.cancel))
+            OutlinedButton(onClick = onCancel, enabled = progress.canCancel && isCanceling == false) {
+                Text(text = stringResource(id = if (isCanceling) R.string.canceling else R.string.cancel))
             }
         }
     }

@@ -4,13 +4,13 @@ import java.io.OutputStream
 import kotlin.coroutines.cancellation.CancellationException
 
 /*
- * Counts bytes against [totalBytes] and stops the copy once [isCancelled] turns true, which is
- * how a wipe is cancelled without handlers knowing about it. Progress is reported once per
+ * Counts bytes against [totalBytes] and stops the copy once [isCanceled] turns true, which is
+ * how a wipe is canceled without handlers knowing about it. Progress is reported once per
  * percent, so a multi-gigabyte copy doesn't flood the UI with updates.
  */
 class ProgressOutputStream(private val output: OutputStream,
                            private val totalBytes: Long,
-                           private val isCancelled: () -> Boolean,
+                           private val isCanceled: () -> Boolean,
                            private val onProgress: (Float) -> Unit) : OutputStream() {
 
     // region State
@@ -23,7 +23,7 @@ class ProgressOutputStream(private val output: OutputStream,
     // region Methods
 
     override fun write(byte: Int) {
-        throwIfCancelled()
+        throwIfCanceled()
         output.write(byte)
         advance(1)
     }
@@ -31,7 +31,7 @@ class ProgressOutputStream(private val output: OutputStream,
     override fun write(bytes: ByteArray,
                        offset: Int,
                        length: Int) {
-        throwIfCancelled()
+        throwIfCanceled()
         output.write(bytes, offset, length)
         advance(length)
     }
@@ -40,9 +40,9 @@ class ProgressOutputStream(private val output: OutputStream,
 
     override fun close() = output.close()
 
-    private fun throwIfCancelled() {
-        if (isCancelled()) {
-            throw CancellationException("Wipe cancelled")
+    private fun throwIfCanceled() {
+        if (isCanceled()) {
+            throw CancellationException("Wipe canceled")
         }
     }
 

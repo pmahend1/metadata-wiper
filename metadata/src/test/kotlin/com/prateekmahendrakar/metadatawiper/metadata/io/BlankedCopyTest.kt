@@ -1,6 +1,5 @@
 package com.prateekmahendrakar.metadatawiper.metadata.io
 
-import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -35,7 +34,7 @@ class BlankedCopyTest {
         val cases = mapOf("unsorted" to listOf(BlankedRange(FileSpan(8, 10)), BlankedRange(FileSpan(2, 4))),
                           "overlapping" to listOf(BlankedRange(FileSpan(2, 6)), BlankedRange(FileSpan(5, 8))),
                           "straddles the cut" to listOf(BlankedRange(FileSpan(10, 14))))
-        for ((name, blanked) in cases) {
+        for ([name, blanked] in cases) {
             assertThrows(name, IllegalArgumentException::class.java) { copy(blanked, outputLength = 12) }
         }
     }

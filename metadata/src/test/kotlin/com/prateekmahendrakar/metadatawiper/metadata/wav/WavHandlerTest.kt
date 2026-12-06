@@ -66,7 +66,7 @@ class WavHandlerTest {
     @Test
     fun removesEveryChunkButTheFormatAndAudio() {
         val input = harness.fixture("wav-bwf.wav")
-        val (output, report) = harness.strip(input, removeAll)
+        val [output, report] = harness.strip(input, removeAll)
 
         assertArrayEquals(riff("WAVE", chunkOf(input, "fmt "), chunkOf(input, "data")), output)
         assertEquals(emptyList<MetadataItem>(), harness.inspect(output).items)
@@ -77,7 +77,7 @@ class WavHandlerTest {
     @Test
     fun keepsSongInfoByDefault() {
         val input = harness.fixture("wav-bwf.wav")
-        val (output, report) = harness.strip(input)
+        val [output, report] = harness.strip(input)
         val remaining = harness.inspect(output).items
 
         assertEquals(listOf(MetadataLabel.ARTIST, MetadataLabel.TITLE, MetadataLabel.ALBUM), remaining.map { it.label })
@@ -191,7 +191,7 @@ class WavHandlerTest {
     @Test
     fun keepsAudioThatRunsToTheEndOfAnUnfinishedRecording() {
         val info = list("INFO", chunk("ICMT", text("Recorded by Alice")))
-        for ((riffSize, dataSize) in listOf(0L to 0L, 0xFFFFFFFFL to 0xFFFFFFFFL, 4L + format.size + info.size + 8 to 0L)) {
+        for ([riffSize, dataSize] in listOf(0L to 0L, 0xFFFFFFFFL to 0xFFFFFFFFL, 4L + format.size + info.size + 8 to 0L)) {
             val input = header("RIFF", riffSize) + format + info + ascii("data") + u32(dataSize) + samples
             val output = harness.strip(input).first
 
@@ -224,7 +224,7 @@ class WavHandlerTest {
                            "chunk past the end" to chunkPastTheEnd,
                            "RF64 without ds64" to noDs64,
                            "not WAVE" to riff("AVI ", format, data))
-        for ((name, input) in cases) {
+        for ([name, input] in cases) {
             assertThrows(name, MalformedFileException::class.java) { harness.inspect(input) }
             assertThrows(name, MalformedFileException::class.java) { harness.strip(input) }
         }
@@ -233,7 +233,7 @@ class WavHandlerTest {
     @Test
     fun handlesEveryTruncationOfTheFixture() {
         val input = harness.fixture("wav-bwf.wav")
-        for (length in 0 until input.size step 13) {
+        for (length in input.indices step 13) {
             try {
                 val output = harness.strip(input.copyOf(length)).first
                 assertTrue(output.size <= length)
