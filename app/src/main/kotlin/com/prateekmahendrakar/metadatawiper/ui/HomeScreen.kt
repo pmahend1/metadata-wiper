@@ -48,7 +48,8 @@ fun HomeScreen(isBusy: Boolean,
                isCancelling: Boolean,
                onCancelLoading: () -> Unit,
                onFilesSelected: (List<Uri>) -> Unit,
-               onOpenSettings: () -> Unit) {
+               onOpenSettings: () -> Unit,
+               recovery: (@Composable () -> Unit)? = null) {
     val openFilesLauncher = rememberLauncherForActivityResult(contract = ActivityResultContracts.OpenMultipleDocuments(),
                                                               onResult = onFilesSelected)
 
@@ -80,6 +81,7 @@ fun HomeScreen(isBusy: Boolean,
                     .padding(horizontal = 32.dp),
                        horizontalAlignment = Alignment.CenterHorizontally,
                        verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)) {
+                    recovery?.invoke()
                     Box(modifier = Modifier
                         .size(112.dp)
                         .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(32.dp)),

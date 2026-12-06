@@ -4,5 +4,8 @@
         <provider android:name="com.prateekmahendrakar.metadatawiper.PipeProvider"
                   android:authorities="com.prateekmahendrakar.metadatawiper.test.pipes"
                   android:exported="true" />
+        <provider android:name="com.prateekmahendrakar.metadatawiper.DocumentFilesProvider"
+                  android:authorities="com.prateekmahendrakar.metadatawiper.test.documents"
+                  android:exported="true" />
     </application>
 </manifest>

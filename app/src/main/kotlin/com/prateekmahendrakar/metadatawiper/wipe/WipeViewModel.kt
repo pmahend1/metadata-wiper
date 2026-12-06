@@ -3,6 +3,7 @@ package com.prateekmahendrakar.metadatawiper.wipe
 import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.storage.StorageManager
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
@@ -32,8 +33,11 @@ import com.prateekmahendrakar.metadatawiper.share.PendingShare
 import com.prateekmahendrakar.metadatawiper.share.ShareMimeType
 import com.prateekmahendrakar.metadatawiper.storage.CacheSpace
 import com.prateekmahendrakar.metadatawiper.storage.DocumentStore
+import com.prateekmahendrakar.metadatawiper.storage.PendingWrite
+import com.prateekmahendrakar.metadatawiper.storage.RecoveryStore
 import com.prateekmahendrakar.metadatawiper.storage.SharedFileStore
 import com.prateekmahendrakar.metadatawiper.storage.TempFileStore
+import com.prateekmahendrakar.metadatawiper.storage.WipeJournal
 import com.prateekmahendrakar.metadatawiper.verify.DecodeVerifier
 import com.prateekmahendrakar.metadatawiper.verify.MediaDecodeVerifier
 import com.prateekmahendrakar.metadatawiper.verify.PdfVerifier
@@ -49,6 +53,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.cancellation.CancellationException
 
 class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
+                    private val recoverWrites: RecoverWritesUseCase,
                     private val tempFileStore: TempFileStore,
                     private val sharedFileStore: SharedFileStore) : ViewModel() {
 
@@ -57,23 +62,32 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
     private val _uiState = MutableStateFlow(WipeUiState())
     val uiState: StateFlow<WipeUiState> = _uiState.asStateFlow()
 
+    private val _recoveryState = MutableStateFlow(RecoveryUiState())
+    val recoveryState: StateFlow<RecoveryUiState> = _recoveryState.asStateFlow()
+
     private val isCancelRequested = AtomicBoolean(false)
 
-    // Leftovers from a crash are cleared before any new work creates temp files.
+    // Files a process kill left half-written are settled, and leftovers cleared, before any new work starts.
     private val startupCleanup: Job = viewModelScope.launch(Dispatchers.IO) {
+        recoverInterruptedWrites()
         tempFileStore.clear()
         sharedFileStore.clear()
     }
 
     companion object {
+        private const val TAG = "WipeViewModel"
+
         val Factory = viewModelFactory {
             initializer {
                 val application = checkNotNull(this[APPLICATION_KEY])
                 val cacheSpace = CacheSpace(checkNotNull(application.getSystemService(StorageManager::class.java)), application.cacheDir)
                 val tempFileStore = TempFileStore(application.cacheDir, cacheSpace::allocatable, cacheSpace::reserve)
                 val isDebuggable = (application.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-                val useCase = WipeFilesUseCase(DocumentStore(application.contentResolver),
+                val documentStore = DocumentStore(application.contentResolver)
+                val pendingWrites = PendingWrites(documentStore, WipeJournal(application.filesDir), RecoveryStore(application.filesDir))
+                val useCase = WipeFilesUseCase(documentStore,
                                                tempFileStore,
+                                               pendingWrites,
                                                DecodeVerifier(),
                                                MediaDecodeVerifier(logsTimings = isDebuggable),
                                                PdfVerifier(),
@@ -102,7 +116,7 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
                                                                             AmrHandler(FileFormat.Amr),
                                                                             AmrHandler(FileFormat.AmrWb),
                                                                             PdfHandler())))
-                WipeViewModel(useCase, tempFileStore, SharedFileStore(application))
+                WipeViewModel(useCase, RecoverWritesUseCase(documentStore, pendingWrites), tempFileStore, SharedFileStore(application))
             }
         }
     }
@@ -180,6 +194,32 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
         _uiState.update { it.copy(pendingShare = null) }
     }
 
+    fun saveKeptCopy(entry: PendingWrite,
+                     documentUri: Uri) {
+        runExclusively {
+            val isSaved = try {
+                recoverWrites.saveKeptCopy(entry, documentUri) { fraction ->
+                    _recoveryState.update { it.copy(progress = RecoveryProgress(entry.displayName, fraction, isReplacing = false)) }
+                }
+            } finally {
+                _recoveryState.update { it.copy(progress = null) }
+            }
+            val notice = RecoveryNotice(if (isSaved) RecoveryNoticeKind.Saved else RecoveryNoticeKind.SaveFailed, entry.displayName)
+            _recoveryState.update { it.copy(notices = it.notices + notice, unfinishedReplacements = recoverWrites.unfinishedReplacements()) }
+        }
+    }
+
+    fun discardKeptCopy(entry: PendingWrite) {
+        runExclusively {
+            recoverWrites.discard(entry)
+            _recoveryState.update { it.copy(unfinishedReplacements = recoverWrites.unfinishedReplacements()) }
+        }
+    }
+
+    fun dismissNotice(notice: RecoveryNotice) {
+        _recoveryState.update { it.copy(notices = it.notices - notice) }
+    }
+
     fun cancel() {
         isCancelRequested.set(true)
         _uiState.update { it.copy(isCancelling = true) }
@@ -246,7 +286,22 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
                         destination: (Int, SelectedFile) -> WipeDestination) {
         runExclusively {
             finish(wipeEach(_uiState.value.files, settings, ::showResult, destination), action, pendingShare = null)
+            // A replacement that broke off part-way keeps its cleaned copy for the user to save.
+            _recoveryState.update { it.copy(unfinishedReplacements = recoverWrites.unfinishedReplacements()) }
         }
+    }
+
+    // A failure here mustn't stop the cache from being cleared; whatever is left is retried next launch.
+    private fun recoverInterruptedWrites() {
+        val notices = try {
+            recoverWrites.recover { entry, fraction ->
+                _recoveryState.update { it.copy(progress = RecoveryProgress(entry.displayName, fraction, isReplacing = true)) }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't recover interrupted writes: ${e.javaClass.simpleName}")
+            emptyList()
+        }
+        _recoveryState.update { it.copy(progress = null, notices = it.notices + notices, unfinishedReplacements = recoverWrites.unfinishedReplacements()) }
     }
 
     private fun shareFiles(files: List<SelectedFile>,

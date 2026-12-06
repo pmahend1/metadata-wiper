@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -28,6 +29,7 @@ import coil.decode.VideoFrameDecoder
 import com.prateekmahendrakar.metadatawiper.model.Theme
 import com.prateekmahendrakar.metadatawiper.share.ShareIntents
 import com.prateekmahendrakar.metadatawiper.ui.HomeScreen
+import com.prateekmahendrakar.metadatawiper.ui.RecoverySection
 import com.prateekmahendrakar.metadatawiper.ui.ResultsScreen
 import com.prateekmahendrakar.metadatawiper.ui.ReviewScreen
 import com.prateekmahendrakar.metadatawiper.ui.SettingsScreen
@@ -55,6 +57,7 @@ class MainActivity : ComponentActivity() {
             val overwriteOriginal by settingsViewModel.overwriteOriginal.collectAsState()
             val privacy by settingsViewModel.privacy.collectAsState()
             val wipeState by wipeViewModel.uiState.collectAsState()
+            val recoveryState by wipeViewModel.recoveryState.collectAsState()
             val useDarkTheme = when (theme) {
                 Theme.System -> isSystemInDarkTheme()
                 Theme.Light -> false
@@ -75,7 +78,7 @@ class MainActivity : ComponentActivity() {
             // A long wipe has no foreground service, so a sleeping screen could end it.
             val view = LocalView.current
             val isWiping = wipeState.progress != null
-            val keepsScreenOn = isWiping || wipeState.loading != null
+            val keepsScreenOn = isWiping || wipeState.loading != null || recoveryState.progress != null
             DisposableEffect(view, keepsScreenOn) {
                 view.keepScreenOn = keepsScreenOn
                 onDispose { view.keepScreenOn = false }
@@ -93,6 +96,18 @@ class MainActivity : ComponentActivity() {
                         context.startActivity(ShareIntents.chooserFor(pendingShare, shareTitle))
                         wipeViewModel.onShareLaunched()
                     }
+                }
+
+                val recovery: (@Composable () -> Unit)? = if (recoveryState.hasContent) {
+                    {
+                        RecoverySection(state = recoveryState,
+                                        isBusy = wipeState.isBusy,
+                                        onSaveKeptCopy = { entry, uri -> wipeViewModel.saveKeptCopy(entry, uri) },
+                                        onDiscardKeptCopy = { wipeViewModel.discardKeptCopy(it) },
+                                        onDismissNotice = { wipeViewModel.dismissNotice(it) })
+                    }
+                } else {
+                    null
                 }
 
                 when {
@@ -116,7 +131,8 @@ class MainActivity : ComponentActivity() {
                         ResultsScreen(state = wipeState,
                                       onCancel = { wipeViewModel.cancel() },
                                       onShare = { wipeViewModel.shareCleaned(privacy) },
-                                      onDone = { wipeViewModel.clear() })
+                                      onDone = { wipeViewModel.clear() },
+                                      recovery = recovery)
                     }
 
                     wipeState.files.isNotEmpty() -> {
@@ -139,7 +155,8 @@ class MainActivity : ComponentActivity() {
                                        isCancelling = wipeState.isCancelling,
                                        onCancelLoading = { wipeViewModel.cancel() },
                                        onFilesSelected = { wipeViewModel.select(it) },
-                                       onOpenSettings = { showSettings = true })
+                                       onOpenSettings = { showSettings = true },
+                                       recovery = recovery)
                 }
             }
         }

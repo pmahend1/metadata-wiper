@@ -60,7 +60,8 @@ import java.util.Locale
 fun ResultsScreen(state: WipeUiState,
                   onCancel: () -> Unit,
                   onShare: () -> Unit,
-                  onDone: () -> Unit) {
+                  onDone: () -> Unit,
+                  recovery: (@Composable () -> Unit)? = null) {
     Scaffold(topBar = {
         Column {
             TopAppBar(title = { Text(stringResource(id = R.string.results_title)) })
@@ -91,6 +92,9 @@ fun ResultsScreen(state: WipeUiState,
                 } else {
                     ResultsHeader(state)
                 }
+            }
+            if (recovery != null) {
+                item { recovery() }
             }
             // The index is part of the key because the same file can be picked twice.
             itemsIndexed(state.results, key = { index, wiped -> "$index:${wiped.file.uri}" }) { _, wiped ->

@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.jetbrains.kotlin.jvm)
+    alias(libs.plugins.kotlinx.kover)
 }
 
 kotlin {
@@ -11,4 +12,13 @@ dependencies {
 
     // An independent PDF parser to check our reader and writer against. Tests only, never shipped.
     testImplementation(libs.apache.pdfbox)
+}
+
+// The app's "unit" coverage variant merges this one, so one report covers both modules.
+kover {
+    currentProject {
+        createVariant("unit") {
+            add("jvm")
+        }
+    }
 }
