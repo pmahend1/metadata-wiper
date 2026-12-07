@@ -122,10 +122,10 @@ class WipeFilesUseCaseTest {
             var isCanceled = false
             val monitor = WipeMonitor(isCanceled = { isCanceled }, onProgress = { phase, _ -> isCanceled = phase == WipePhase.Writing })
             val useCase = useCase()
-            val result = useCase.wipe(useCase.inspect(Uri.fromFile(fixture)), OverwriteDestination, StripOptions(), monitor)
+            val result = useCase.wipe(useCase.inspect(Uri.fromFile(fixture), id = 0), OverwriteDestination, StripOptions(), monitor)
 
             assertTrue("$result", result is CleanedResult)
-            assertEquals(false, useCase.inspect(Uri.fromFile(fixture)).hasRemovableMetadata(StripOptions()))
+            assertEquals(false, useCase.inspect(Uri.fromFile(fixture), id = 0).hasRemovableMetadata(StripOptions()))
         } finally {
             fixture.delete()
         }
@@ -134,7 +134,7 @@ class WipeFilesUseCaseTest {
     @Test
     fun aFileWithoutAHandlerSaysWhy() {
         val text = File(workDirectory, "notes.txt").apply { writeText("not a video") }
-        val file = useCase().inspect(Uri.fromFile(text))
+        val file = useCase().inspect(Uri.fromFile(text), id = 0)
 
         assertEquals(FileFormat.Unknown, file.format)
         assertEquals(UnsupportedReason.UnknownFormat, file.unsupportedReason)
@@ -143,7 +143,7 @@ class WipeFilesUseCaseTest {
     @Test
     fun readsAFileThatCannotSeekAndReportsProgress() {
         val fractions = mutableListOf<Float?>()
-        val file = useCase().inspect(PipeProvider.uriFor("fixtures/mp4-android.mp4"), WipeMonitor(onProgress = { phase, fraction ->
+        val file = useCase().inspect(PipeProvider.uriFor("fixtures/mp4-android.mp4"), id = 0, WipeMonitor(onProgress = { phase, fraction ->
             assertEquals(WipePhase.Reading, phase)
             fractions += fraction
         }))
@@ -160,14 +160,15 @@ class WipeFilesUseCaseTest {
         val monitor = WipeMonitor(isCanceled = { isCanceled }, onProgress = { _, fraction -> isCanceled = (fraction ?: 0f) > 0f })
         val started = System.nanoTime()
 
-        assertThrows(CancellationException::class.java) { useCase().inspect(PipeProvider.uriFor("endless"), monitor) }
+        assertThrows(CancellationException::class.java) { useCase().inspect(PipeProvider.uriFor("endless"), id = 0, monitor) }
         assertTrue(System.nanoTime() - started < 10_000_000_000L)
         assertTrue(tempFiles.isEmpty())
     }
 
     @Test
     fun cancelingAWipeWhileReadingStopsAtOnce() {
-        val endless = SelectedFile(uri = PipeProvider.uriFor("endless"),
+        val endless = SelectedFile(id = 0,
+                                   uri = PipeProvider.uriFor("endless"),
                                    displayName = "endless",
                                    format = FileFormat.Mp4,
                                    byteSize = PipeProvider.ENDLESS_SIZE,
@@ -184,7 +185,7 @@ class WipeFilesUseCaseTest {
 
     private fun selected(name: String): SelectedFile {
         val file = MediaFixtures.copyToCache(name).copyTo(File(workDirectory, name), overwrite = true)
-        return useCase().inspect(Uri.fromFile(file))
+        return useCase().inspect(Uri.fromFile(file), id = 0)
     }
 
     private fun useCase(freeSpace: Long = Long.MAX_VALUE): WipeFilesUseCase {

@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -94,8 +94,7 @@ fun ResultsScreen(state: WipeUiState,
             if (recovery != null) {
                 item { recovery() }
             }
-            // The index is part of the key because the same file can be picked twice.
-            itemsIndexed(state.results, key = { index, wiped -> "$index:${wiped.file.uri}" }) { _, wiped ->
+            items(state.results, key = { it.file.id }) { wiped ->
                 ResultCard(wiped)
             }
         }

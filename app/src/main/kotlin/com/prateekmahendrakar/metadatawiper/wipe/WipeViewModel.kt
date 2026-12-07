@@ -50,6 +50,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.cancellation.CancellationException
 
 class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
@@ -66,6 +67,8 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
     val recoveryState: StateFlow<RecoveryUiState> = _recoveryState.asStateFlow()
 
     private val isCancelRequested = AtomicBoolean(false)
+
+    private val nextFileId = AtomicLong(0)
 
     // Files a process kill left half-written are settled, and leftovers cleared, before any new work starts.
     private val startupCleanup: Job = viewModelScope.launch(Dispatchers.IO) {
@@ -177,17 +180,11 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
         }
     }
 
-    /* By identity, because a file shared in twice is selected twice under the same URI and equal
-       fields. Not by position: a second tap that lands before the grid recomposes still carries the
-       old index, which by then points at the next file. */
     fun remove(file: SelectedFile) {
         if (_uiState.value.isBusy) {
             return
         }
-        _uiState.update { state ->
-            val index = state.files.indexOfFirst { it === file }
-            if (index == -1) state else state.copy(files = state.files.filterIndexed { i, _ -> i != index })
-        }
+        _uiState.update { it.withoutFile(file.id) }
     }
 
     fun onShareLaunched() {
@@ -272,7 +269,7 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
                 isDownloading = true
                 show(fraction)
             }
-            val file = wipeFiles.inspect(uri, WipeMonitor(isCanceled = { isCancelRequested.get() }, onProgress = report))
+            val file = wipeFiles.inspect(uri, nextFileId.getAndIncrement(), WipeMonitor(isCanceled = { isCancelRequested.get() }, onProgress = report))
             // A file can finish loading after Cancel was tapped; it still mustn't show.
             if (isCancelRequested.get()) {
                 throw CancellationException("Loading canceled")

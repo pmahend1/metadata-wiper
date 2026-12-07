@@ -8,8 +8,10 @@ import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedReason
 
-// A picked file, inspected once at selection so composables never touch the file. unsupportedReason is null for a damaged file.
-data class SelectedFile(val uri: Uri,
+/* A picked file, inspected once at selection so composables never touch the file. The id is unique
+   per selection, so the same URI picked twice stays two files. unsupportedReason is null for a damaged file. */
+data class SelectedFile(val id: Long,
+                        val uri: Uri,
                         val displayName: String,
                         val format: FileFormat,
                         val byteSize: Long,
