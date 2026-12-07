@@ -68,6 +68,7 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
 
     // Throws CancellationException when the monitor cancels; anything else gives an uncleanable file.
     fun inspect(uri: Uri,
+                id: Long,
                 monitor: WipeMonitor = WipeMonitor()): SelectedFile {
         val displayName = displayName(uri)
         val expectedSize = try {
@@ -88,7 +89,8 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
                     null
                 }
                 val groups = MetadataGrouping.of(inspection?.items.orEmpty(), readExifDetails(format, input))
-                SelectedFile(uri = uri,
+                SelectedFile(id = id,
+                             uri = uri,
                              displayName = displayName,
                              format = format,
                              byteSize = input.size(),
@@ -100,7 +102,8 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Couldn't read a selected file: ${e.javaClass.simpleName}")
-            SelectedFile(uri = uri,
+            SelectedFile(id = id,
+                         uri = uri,
                          displayName = displayName,
                          format = FileFormat.Unknown,
                          byteSize = 0,

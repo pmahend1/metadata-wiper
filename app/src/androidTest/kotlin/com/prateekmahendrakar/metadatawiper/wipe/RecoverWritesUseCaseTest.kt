@@ -72,7 +72,7 @@ class RecoverWritesUseCaseTest {
     fun anOverwriteLeavesNoEntryOrCopyBehind() {
         val original = fixture()
         val wipeFiles = wipeFiles()
-        val result = wipeFiles.wipe(wipeFiles.inspect(Uri.fromFile(original)), OverwriteDestination, StripOptions(), WipeMonitor())
+        val result = wipeFiles.wipe(wipeFiles.inspect(Uri.fromFile(original), id = 0), OverwriteDestination, StripOptions(), WipeMonitor())
 
         assertTrue("$result", result is CleanedResult)
         assertTrue(journal.entries().isEmpty())
@@ -83,7 +83,7 @@ class RecoverWritesUseCaseTest {
     fun anOverwriteKilledMidWriteIsFinishedOnTheNextLaunch() {
         val original = fixture()
         val wipeFiles = wipeFiles()
-        val file = wipeFiles.inspect(Uri.fromFile(original))
+        val file = wipeFiles.inspect(Uri.fromFile(original), id = 0)
 
         assertThrows(SimulatedKill::class.java) { wipeFiles.wipe(file, OverwriteDestination, StripOptions(), killedIn(WipePhase.Writing)) }
         // The fixture is written in one call, so cut it off by hand: a kill can land anywhere in the copy.
@@ -93,7 +93,7 @@ class RecoverWritesUseCaseTest {
 
         assertEquals(listOf(RecoveryNotice(RecoveryNoticeKind.Finished, file.displayName)), notices)
         assertArrayEquals(cleaned, original.readBytes())
-        assertEquals(false, wipeFiles.inspect(Uri.fromFile(original)).hasRemovableMetadata(StripOptions()))
+        assertEquals(false, wipeFiles.inspect(Uri.fromFile(original), id = 0).hasRemovableMetadata(StripOptions()))
         assertTrue(journal.entries().isEmpty())
         assertTrue(keptCopies.isEmpty())
     }
@@ -103,7 +103,7 @@ class RecoverWritesUseCaseTest {
         val original = fixture()
         val wipeFiles = wipeFiles()
         val failing = WipeMonitor(onProgress = { phase, _ -> if (phase == WipePhase.Writing) throw IllegalStateException("Disk error") })
-        val result = wipeFiles.wipe(wipeFiles.inspect(Uri.fromFile(original)), OverwriteDestination, StripOptions(), failing)
+        val result = wipeFiles.wipe(wipeFiles.inspect(Uri.fromFile(original), id = 0), OverwriteDestination, StripOptions(), failing)
 
         assertEquals(FailedResult(WipeFailure.WriteFailed), result)
         val entry = recoverWrites().unfinishedReplacements().single()
@@ -115,7 +115,7 @@ class RecoverWritesUseCaseTest {
         val original = fixture()
         val before = original.readBytes()
         val wipeFiles = wipeFiles()
-        val file = wipeFiles.inspect(Uri.fromFile(original))
+        val file = wipeFiles.inspect(Uri.fromFile(original), id = 0)
         original.setWritable(false)
         val result = wipeFiles.wipe(file, OverwriteDestination, StripOptions(), WipeMonitor())
 
@@ -213,7 +213,7 @@ class RecoverWritesUseCaseTest {
     private fun wipeTo(document: Uri,
                        monitor: WipeMonitor) {
         val wipeFiles = wipeFiles()
-        wipeFiles.wipe(wipeFiles.inspect(Uri.fromFile(fixture())), DocumentDestination(document), StripOptions(), monitor)
+        wipeFiles.wipe(wipeFiles.inspect(Uri.fromFile(fixture()), id = 0), DocumentDestination(document), StripOptions(), monitor)
     }
 
     // The picker creates the document before the app writes anything to it.

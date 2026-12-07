@@ -34,6 +34,8 @@ data class WipeUiState(val files: List<SelectedFile> = emptyList(),
 
     // region Methods
 
+    fun withoutFile(id: Long): WipeUiState = copy(files = files.filter { it.id != id })
+
     fun hasRemovableMetadata(options: StripOptions): Boolean = files.any { it.hasRemovableMetadata(options) }
 
     fun fileCount(action: WipeAction,

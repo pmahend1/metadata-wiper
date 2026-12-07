@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -75,8 +75,7 @@ fun BatchReview(files: List<SelectedFile>,
                  color = MaterialTheme.colorScheme.onSurfaceVariant,
                  modifier = Modifier.padding(vertical = 8.dp))
         }
-        // The index is part of the key because the same file can be picked twice.
-        itemsIndexed(files, key = { index, file -> "$index:${file.uri}" }) { _, file ->
+        items(files, key = { it.id }) { file ->
             Thumbnail(file = file,
                       hasLocation = MetadataCategory.Location in file.removableCategories(options),
                       canRemove = canRemove,
