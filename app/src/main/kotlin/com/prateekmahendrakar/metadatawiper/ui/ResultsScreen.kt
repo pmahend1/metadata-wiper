@@ -54,6 +54,8 @@ import com.prateekmahendrakar.metadatawiper.wipe.WipeResult
 import com.prateekmahendrakar.metadatawiper.wipe.WipeUiState
 import java.util.Locale
 
+private const val MAX_SKIP_GROUPS = 3
+
 @Composable
 fun ResultsScreen(state: WipeUiState,
                   onCancel: () -> Unit,
@@ -91,6 +93,9 @@ fun ResultsScreen(state: WipeUiState,
                     ResultsHeader(state)
                 }
             }
+            if (state.isBusy == false && state.showsBackupTip) {
+                item { BackupTipCard() }
+            }
             if (recovery != null) {
                 item { recovery() }
             }
@@ -109,7 +114,7 @@ private fun ResultsHeader(state: WipeUiState) {
     } else {
         stringResource(id = R.string.results_none_cleaned)
     }
-    val skipped = summary.unsupported + summary.failed
+    val skipped = summary.skipped
     val action = when (state.lastAction) {
         WipeAction.Saved -> R.plurals.results_saved
         WipeAction.Replaced -> R.string.results_replaced
@@ -125,7 +130,10 @@ private fun ResultsHeader(state: WipeUiState) {
                                 if (summary.nothingToRemove > 0) pluralStringResource(id = R.plurals.results_already_clean,
                                                                                      count = summary.nothingToRemove,
                                                                                      summary.nothingToRemove) else null,
-                                if (skipped > 0) pluralStringResource(id = R.plurals.results_skipped, count = skipped, skipped) else null)
+                                if (skipped > 0) pluralStringResource(id = R.plurals.results_skipped,
+                                                                      count = skipped,
+                                                                      skipped,
+                                                                      skipReasonsText(summary.skipReasons, MAX_SKIP_GROUPS)) else null)
 
     Row(modifier = Modifier.padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -146,6 +154,21 @@ private fun ResultsHeader(state: WipeUiState) {
                      style = MaterialTheme.typography.bodyMedium,
                      color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+    }
+}
+
+@Composable
+private fun BackupTipCard() {
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(painter = painterResource(id = R.drawable.info_24px),
+                 contentDescription = null,
+                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                 modifier = Modifier.size(16.dp))
+            Text(text = stringResource(id = R.string.backup_tip),
+                 style = MaterialTheme.typography.bodySmall,
+                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

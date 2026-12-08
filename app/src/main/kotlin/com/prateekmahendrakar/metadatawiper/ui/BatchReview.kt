@@ -45,6 +45,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.wipe.MetadataGrouping
 import com.prateekmahendrakar.metadatawiper.wipe.SelectedFile
+import com.prateekmahendrakar.metadatawiper.wipe.SkipReason
 
 /*
  * The metadata sheet is hosted here, once, rather than inside a grid cell: a sheet owned by a
@@ -53,6 +54,7 @@ import com.prateekmahendrakar.metadatawiper.wipe.SelectedFile
  */
 @Composable
 fun BatchReview(files: List<SelectedFile>,
+                skipReasons: Map<SkipReason, Int>,
                 options: StripOptions,
                 canRemove: Boolean,
                 onRemove: (SelectedFile) -> Unit,
@@ -67,7 +69,7 @@ fun BatchReview(files: List<SelectedFile>,
                      horizontalArrangement = Arrangement.spacedBy(6.dp),
                      verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            BatchSummary(files, options)
+            BatchSummary(files, skipReasons, options)
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Text(text = stringResource(id = R.string.tap_to_inspect),
@@ -111,6 +113,7 @@ fun BatchReview(files: List<SelectedFile>,
 
 @Composable
 private fun BatchSummary(files: List<SelectedFile>,
+                         skipReasons: Map<SkipReason, Int>,
                          options: StripOptions) {
     val cleanable = files.count { it.canBeCleaned }
     val uncleanable = files.size - cleanable
@@ -142,7 +145,7 @@ private fun BatchSummary(files: List<SelectedFile>,
                          contentDescription = null,
                          tint = MaterialTheme.colorScheme.onSurfaceVariant,
                          modifier = Modifier.size(16.dp))
-                    Text(text = pluralStringResource(id = R.plurals.files_cannot_be_cleaned, count = uncleanable, uncleanable),
+                    Text(text = pluralStringResource(id = R.plurals.files_cannot_be_cleaned, count = uncleanable, uncleanable, skipReasonsText(skipReasons)),
                          style = MaterialTheme.typography.bodySmall,
                          color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

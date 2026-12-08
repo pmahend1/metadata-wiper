@@ -29,6 +29,9 @@ data class SelectedFile(val id: Long,
     val isAudio: Boolean
         get() = format.kind == MediaKind.Audio || (format.kind == MediaKind.Video && displayName.substringAfterLast('.', "").lowercase() in audioExtensions)
 
+    val isPhotoOrVideo: Boolean
+        get() = format.kind == MediaKind.Image || (format.kind == MediaKind.Video && isAudio == false)
+
     val maxOutputSize: Long
         get() = WipeSpace.maxOutputSize(format.kind, byteSize)
 

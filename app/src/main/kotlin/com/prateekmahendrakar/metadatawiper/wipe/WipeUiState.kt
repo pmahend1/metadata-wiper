@@ -20,11 +20,18 @@ data class WipeUiState(val files: List<SelectedFile> = emptyList(),
     val uncleanableCount: Int
         get() = files.count { it.canBeCleaned == false }
 
+    val skipReasons: Map<SkipReason, Int>
+        get() = SkipReason.counts(files.filter { it.canBeCleaned == false }.map { SkipReason.of(it.unsupportedReason) })
+
     val spaceToShare: Long
         get() = WipeSpace.neededToShare(files.filter { it.canBeCleaned }.map { it.maxOutputSize })
 
     val summary: WipeSummary
         get() = WipeSummary.of(results.map { it.result })
+
+    // Google Photos backs up images and video, so it may already hold the original of one just replaced.
+    val showsBackupTip: Boolean
+        get() = lastAction == WipeAction.Replaced && results.any { it.result is CleanedResult && it.file.isPhotoOrVideo }
 
     // Files with nothing to remove are shared as they are, so they count as shareable too.
     val shareableResults: List<FileWipeResult>

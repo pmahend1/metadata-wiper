@@ -53,9 +53,9 @@
     <string name="metadata_unreadable">No se pueden leer los metadatos de este archivo: su formato aún no es compatible o está dañado.</string>
     <string name="shared_files_saved_elsewhere">Los archivos compartidos desde otra app no se pueden sobrescribir, así que elegirás dónde guardar las copias limpias.</string>
     <plurals name="files_cannot_be_cleaned">
-        <item quantity="one">%d archivo no se puede limpiar: su formato aún no es compatible o está dañado. Se omitirá.</item>
-        <item quantity="many">%d archivos no se pueden limpiar: su formato aún no es compatible o están dañados. Se omitirán.</item>
-        <item quantity="other">%d archivos no se pueden limpiar: su formato aún no es compatible o están dañados. Se omitirán.</item>
+        <item quantity="one">Se omitirá %1$d archivo: %2$s.</item>
+        <item quantity="many">Se omitirán %1$d archivos: %2$s.</item>
+        <item quantity="other">Se omitirán %1$d archivos: %2$s.</item>
     </plurals>
     <plurals name="files_will_be_skipped">
         <item quantity="one">%d archivo no se puede limpiar y se omitirá.</item>
@@ -260,9 +260,87 @@
         <item quantity="other">%d ya estaban limpios</item>
     </plurals>
     <plurals name="results_skipped">
-        <item quantity="one">%d omitido</item>
-        <item quantity="many">%d omitidos</item>
-        <item quantity="other">%d omitidos</item>
+        <item quantity="one">%1$d omitido: %2$s</item>
+        <item quantity="many">%1$d omitidos: %2$s</item>
+        <item quantity="other">%1$d omitidos: %2$s</item>
+    </plurals>
+    <string name="backup_tip">Si Google Fotos hace copias de seguridad de este dispositivo, puede que ya haya subido el original con sus metadatos. Limpia las fotos y los vídeos antes de que se haga la copia, o elimina el original guardado en Google Fotos.</string>
+
+    <string name="skip_reasons_more">%1$s y %2$d más</string>
+    <plurals name="skip_damaged">
+        <item quantity="one">%d archivo dañado</item>
+        <item quantity="many">%d archivos dañados</item>
+        <item quantity="other">%d archivos dañados</item>
+    </plurals>
+    <plurals name="skip_unknown_format">
+        <item quantity="one">%d archivo no reconocido</item>
+        <item quantity="many">%d archivos no reconocidos</item>
+        <item quantity="other">%d archivos no reconocidos</item>
+    </plurals>
+    <plurals name="skip_not_yet_supported">
+        <item quantity="one">%d archivo no compatible</item>
+        <item quantity="many">%d archivos no compatibles</item>
+        <item quantity="other">%d archivos no compatibles</item>
+    </plurals>
+    <plurals name="skip_in_stream">
+        <item quantity="one">%d vídeo con metadatos en la secuencia de vídeo</item>
+        <item quantity="many">%d vídeos con metadatos en la secuencia de vídeo</item>
+        <item quantity="other">%d vídeos con metadatos en la secuencia de vídeo</item>
+    </plurals>
+    <plurals name="skip_encrypted">
+        <item quantity="one">%d archivo cifrado</item>
+        <item quantity="many">%d archivos cifrados</item>
+        <item quantity="other">%d archivos cifrados</item>
+    </plurals>
+    <plurals name="skip_external_references">
+        <item quantity="one">%d archivo que depende de otros archivos</item>
+        <item quantity="many">%d archivos que dependen de otros archivos</item>
+        <item quantity="other">%d archivos que dependen de otros archivos</item>
+    </plurals>
+    <plurals name="skip_signed">
+        <item quantity="one">%d documento firmado</item>
+        <item quantity="many">%d documentos firmados</item>
+        <item quantity="other">%d documentos firmados</item>
+    </plurals>
+    <plurals name="skip_unreadable">
+        <item quantity="one">%d archivo ilegible</item>
+        <item quantity="many">%d archivos ilegibles</item>
+        <item quantity="other">%d archivos ilegibles</item>
+    </plurals>
+    <plurals name="skip_metadata_remained">
+        <item quantity="one">%d archivo con metadatos que no se pudieron eliminar</item>
+        <item quantity="many">%d archivos con metadatos que no se pudieron eliminar</item>
+        <item quantity="other">%d archivos con metadatos que no se pudieron eliminar</item>
+    </plurals>
+    <plurals name="skip_invalid_output">
+        <item quantity="one">%d archivo que no superó la verificación</item>
+        <item quantity="many">%d archivos que no superaron la verificación</item>
+        <item quantity="other">%d archivos que no superaron la verificación</item>
+    </plurals>
+    <plurals name="skip_decode_failed">
+        <item quantity="one">%d archivo que no se abría tras limpiarlo</item>
+        <item quantity="many">%d archivos que no se abrían tras limpiarlos</item>
+        <item quantity="other">%d archivos que no se abrían tras limpiarlos</item>
+    </plurals>
+    <plurals name="skip_write_failed">
+        <item quantity="one">%d archivo que no se pudo guardar</item>
+        <item quantity="many">%d archivos que no se pudieron guardar</item>
+        <item quantity="other">%d archivos que no se pudieron guardar</item>
+    </plurals>
+    <plurals name="skip_insufficient_space">
+        <item quantity="one">%d archivo sin espacio libre suficiente</item>
+        <item quantity="many">%d archivos sin espacio libre suficiente</item>
+        <item quantity="other">%d archivos sin espacio libre suficiente</item>
+    </plurals>
+    <plurals name="skip_canceled">
+        <item quantity="one">%d archivo cancelado</item>
+        <item quantity="many">%d archivos cancelados</item>
+        <item quantity="other">%d archivos cancelados</item>
+    </plurals>
+    <plurals name="skip_unexpected">
+        <item quantity="one">%d archivo con un error inesperado</item>
+        <item quantity="many">%d archivos con un error inesperado</item>
+        <item quantity="other">%d archivos con un error inesperado</item>
     </plurals>
     <plurals name="removed_count">
         <item quantity="one">Se eliminó %d elemento</item>

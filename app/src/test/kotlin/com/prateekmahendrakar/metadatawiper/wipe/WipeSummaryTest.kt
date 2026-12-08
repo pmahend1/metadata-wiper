@@ -17,7 +17,21 @@ class WipeSummaryTest {
                              NothingToRemoveResult,
                              UnsupportedResult(FileFormat.Png, UnsupportedReason.NotYetSupported),
                              FailedResult(WipeFailure.WriteFailed))
-        assertEquals(WipeSummary(cleaned = 2, nothingToRemove = 1, unsupported = 1, failed = 1), WipeSummary.of(results))
+        val summary = WipeSummary.of(results)
+        assertEquals(listOf(2, 1, 1, 1, 2), listOf(summary.cleaned, summary.nothingToRemove, summary.unsupported, summary.failed, summary.skipped))
+    }
+
+    @Test
+    fun groupsSkippedFilesByReason() {
+        val results = listOf(CleanedResult(StripReport(emptyList(), emptyList(), emptyList())),
+                             UnsupportedResult(FileFormat.Pdf, UnsupportedReason.Encrypted),
+                             FailedResult(WipeFailure.Malformed),
+                             UnsupportedResult(FileFormat.Pdf, UnsupportedReason.Encrypted),
+                             FailedResult(WipeFailure.Canceled))
+        assertEquals(mapOf(SkipReason.Unsupported(UnsupportedReason.Encrypted) to 2,
+                           SkipReason.Damaged to 1,
+                           SkipReason.Failed(WipeFailure.Canceled) to 1),
+                     WipeSummary.of(results).skipReasons)
     }
 
     @Test
