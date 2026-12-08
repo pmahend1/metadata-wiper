@@ -16,6 +16,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.StripReport
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedReason
 import com.prateekmahendrakar.metadatawiper.storage.DocumentStore
+import com.prateekmahendrakar.metadatawiper.storage.DocumentVersion
 import com.prateekmahendrakar.metadatawiper.storage.PendingWrite
 import com.prateekmahendrakar.metadatawiper.storage.TempFileStore
 import com.prateekmahendrakar.metadatawiper.verify.DecodeCheck
@@ -29,13 +30,15 @@ import java.io.OutputStream
 import java.nio.channels.Channels
 import java.nio.channels.FileChannel
 import java.nio.channels.SeekableByteChannel
+import java.nio.file.NoSuchFileException
 import kotlin.coroutines.cancellation.CancellationException
 
 /*
  * Detect → inspect → strip → verify → write, one file at a time. Blocking: callers run it on
  * an I/O dispatcher. Nothing reaches the destination until the stripped temp copy has been
- * verified, and every temp file is deleted before a call returns, whatever the outcome. The one
- * exception is a replacement that broke off part-way: its cleaned copy is kept for recovery.
+ * verified, and every temp file is deleted before a call returns, whatever the outcome. Two
+ * exceptions: inspection hands a cloud file's download to the caller, so cleaning can read it
+ * again, and a replacement that broke off part-way keeps its cleaned copy for recovery.
  */
 class WipeFilesUseCase(private val documentStore: DocumentStore,
                        private val tempFileStore: TempFileStore,
@@ -52,6 +55,7 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
 
         // Room for a minimal EXIF in any container: JPEG APP1 is 36 bytes, PNG eXIf 38, WebP EXIF 34.
         const val MINIMAL_EXIF_ALLOWANCE = 64L
+        const val COPY_BUFFER_SIZE = 1024 * 1024
     }
 
     // endregion State
@@ -69,15 +73,16 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
     // Throws CancellationException when the monitor cancels; anything else gives an uncleanable file.
     fun inspect(uri: Uri,
                 id: Long,
-                monitor: WipeMonitor = WipeMonitor()): SelectedFile {
+                monitor: WipeMonitor = WipeMonitor()): InspectedFile {
         val displayName = displayName(uri)
-        val expectedSize = try {
-            documentStore.size(uri)
+        // Read before the download starts, so a change made while it runs still shows as one later.
+        val version = try {
+            documentStore.version(uri)
         } catch (_: Exception) {
-            null
+            DocumentVersion(size = null, lastModified = null)
         }
         return try {
-            withSeekableSource(uri, expectedSize ?: 0L, monitor) { source ->
+            val [file, download] = readKeepingDownload(uri, version.size ?: 0L, monitor) { source ->
                 val input = CancellableChannel(source, monitor.isCanceled)
                 val format = FormatDetector.detect(input)
                 val handler = handlers.handlerFor(format)
@@ -98,31 +103,48 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
                              metadataGroups = groups,
                              unsupportedReason = unsupportedReason)
             }
+            InspectedFile(file, download?.let { LocalCopy(it, version) })
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Couldn't read a selected file: ${e.javaClass.simpleName}")
-            SelectedFile(id = id,
-                         uri = uri,
-                         displayName = displayName,
-                         format = FileFormat.Unknown,
-                         byteSize = 0,
-                         inspection = null,
-                         metadataGroups = emptyList())
+            InspectedFile(SelectedFile(id = id,
+                                       uri = uri,
+                                       displayName = displayName,
+                                       format = FileFormat.Unknown,
+                                       byteSize = 0,
+                                       inspection = null,
+                                       metadataGroups = emptyList()),
+                          localCopy = null)
         }
     }
 
+    // A failed query, or a provider that reports neither size nor date, counts as a change.
+    fun isUnchanged(uri: Uri,
+                    version: DocumentVersion): Boolean {
+        if (version.isKnown == false) {
+            return false
+        }
+        return try {
+            documentStore.version(uri) == version
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    // localCopy is read instead of the source when given, and left for the caller to delete.
     fun wipe(file: SelectedFile,
              destination: WipeDestination,
              options: StripOptions,
-             monitor: WipeMonitor): WipeResult {
+             monitor: WipeMonitor,
+             localCopy: File? = null): WipeResult {
         var created: PendingWrite? = null
         val result = try {
             if (destination is DocumentDestination) {
                 // The picker has already created this document, so a kill from here on would leave it empty.
                 created = pendingWrites.startCreatedDocument(destination.uri, file.displayName)
             }
-            withSeekableSource(file.uri, file.byteSize, monitor) { input -> wipe(file, input, destination, created, options, monitor) }
+            withSource(file, localCopy, monitor) { input -> wipe(file, input, destination, created, options, monitor) }
         } catch (_: CancellationException) {
             FailedResult(WipeFailure.Canceled)
         } catch (e: InsufficientSpaceException) {
@@ -143,13 +165,14 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
         }
         created?.let { pendingWrites.finish(it) }
         if (destination is LocalFileDestination) {
-            return completeLocalFile(file, destination.file, result, monitor)
+            return completeLocalFile(file, localCopy, destination.file, result, monitor)
         }
         return result
     }
 
     // Sharing needs every file, so one that's already clean is shared as it is.
     private fun completeLocalFile(source: SelectedFile,
+                                  localCopy: File?,
                                   output: File,
                                   result: WipeResult,
                                   monitor: WipeMonitor): WipeResult {
@@ -161,7 +184,10 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
             return result
         }
         return try {
-            documentStore.copyTo(source.uri, output) { progressStream(it, source.byteSize, WipePhase.Writing, monitor) }
+            val input = openLocalCopy(localCopy)?.let { Channels.newInputStream(it) } ?: documentStore.openInputStream(source.uri)
+            input.use { stream ->
+                progressStream(output.outputStream(), source.byteSize, WipePhase.Writing, monitor).use { stream.copyTo(it, COPY_BUFFER_SIZE) }
+            }
             result
         } catch (_: CancellationException) {
             output.delete()
@@ -219,7 +245,7 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
         }
     }
 
-    // A non-seekable source is already copied to a temp file by now, so this covers both copies.
+    // A non-seekable source is on disk by now, downloaded for this wipe or kept from inspection, so free space allows for it.
     private fun requireFreeSpace(kind: MediaKind,
                                  byteSize: Long) {
         val needed = WipeSpace.neededFor(kind, byteSize)
@@ -392,24 +418,62 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
         }
     }
 
-    /*
-     * Handlers need random access. Most providers hand back a regular file, but some (cloud
-     * providers, mostly) return a pipe, which can't seek; those are copied to a temp file first.
-     * For a cloud file that copy is the download, so it reports progress and can be canceled.
-     */
+    private fun <T> withSource(file: SelectedFile,
+                               localCopy: File?,
+                               monitor: WipeMonitor,
+                               block: (SeekableByteChannel) -> T): T {
+        val copy = openLocalCopy(localCopy) ?: return withSeekableSource(file.uri, file.byteSize, monitor, block)
+        return copy.use(block)
+    }
+
+    // Null without a copy, or when the system has cleared it from the cache since inspection.
+    private fun openLocalCopy(localCopy: File?): FileChannel? {
+        if (localCopy == null) {
+            return null
+        }
+        return try {
+            FileChannel.open(localCopy.toPath())
+        } catch (_: NoSuchFileException) {
+            null
+        }
+    }
+
     private fun <T> withSeekableSource(uri: Uri,
                                        expectedSize: Long,
                                        monitor: WipeMonitor,
                                        block: (SeekableByteChannel) -> T): T {
+        val [result, download] = readKeepingDownload(uri, expectedSize, monitor, block)
+        download?.delete()
+        return result
+    }
+
+    /*
+     * Handlers need random access. Most providers hand back a regular file, but some (cloud
+     * providers, mostly) return a pipe, which can't seek; those are copied to a temp file first.
+     * For a cloud file that copy is the download, so it reports progress and can be canceled. It's
+     * returned with the result for the caller to delete, and deleted here if anything throws.
+     */
+    private fun <T> readKeepingDownload(uri: Uri,
+                                        expectedSize: Long,
+                                        monitor: WipeMonitor,
+                                        block: (SeekableByteChannel) -> T): Pair<T, File?> {
         documentStore.openFileDescriptor(uri).use { descriptor ->
             if (descriptor.statSize >= 0) {
-                return FileInputStream(descriptor.fileDescriptor).use { block(it.channel) }
+                return FileInputStream(descriptor.fileDescriptor).use { block(it.channel) } to null
             }
         }
-        return tempFileStore.withTempFile { copy ->
+        val download = tempFileStore.create()
+        var isReturned = false
+        try {
             monitor.onProgress(WipePhase.Reading, null)
-            documentStore.copyTo(uri, copy) { progressStream(it, expectedSize, WipePhase.Reading, monitor) }
-            FileChannel.open(copy.toPath()).use(block)
+            documentStore.copyTo(uri, download) { progressStream(it, expectedSize, WipePhase.Reading, monitor) }
+            val result = FileChannel.open(download.toPath()).use(block)
+            isReturned = true
+            return result to download
+        } finally {
+            if (isReturned == false) {
+                download.delete()
+            }
         }
     }
 

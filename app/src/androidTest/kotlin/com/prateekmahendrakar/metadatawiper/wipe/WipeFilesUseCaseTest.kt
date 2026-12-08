@@ -12,6 +12,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedReason
 import com.prateekmahendrakar.metadatawiper.metadata.movie.IsoMediaHandler
 import com.prateekmahendrakar.metadatawiper.metadata.pdf.PdfHandler
 import com.prateekmahendrakar.metadatawiper.storage.DocumentStore
+import com.prateekmahendrakar.metadatawiper.storage.DocumentVersion
 import com.prateekmahendrakar.metadatawiper.storage.RecoveryStore
 import com.prateekmahendrakar.metadatawiper.storage.TempFileStore
 import com.prateekmahendrakar.metadatawiper.storage.WipeJournal
@@ -21,6 +22,7 @@ import com.prateekmahendrakar.metadatawiper.verify.PdfVerifier
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -122,10 +124,10 @@ class WipeFilesUseCaseTest {
             var isCanceled = false
             val monitor = WipeMonitor(isCanceled = { isCanceled }, onProgress = { phase, _ -> isCanceled = phase == WipePhase.Writing })
             val useCase = useCase()
-            val result = useCase.wipe(useCase.inspect(Uri.fromFile(fixture), id = 0), OverwriteDestination, StripOptions(), monitor)
+            val result = useCase.wipe(useCase.inspect(Uri.fromFile(fixture), id = 0).file, OverwriteDestination, StripOptions(), monitor)
 
             assertTrue("$result", result is CleanedResult)
-            assertEquals(false, useCase.inspect(Uri.fromFile(fixture), id = 0).hasRemovableMetadata(StripOptions()))
+            assertEquals(false, useCase.inspect(Uri.fromFile(fixture), id = 0).file.hasRemovableMetadata(StripOptions()))
         } finally {
             fixture.delete()
         }
@@ -134,16 +136,16 @@ class WipeFilesUseCaseTest {
     @Test
     fun aFileWithoutAHandlerSaysWhy() {
         val text = File(workDirectory, "notes.txt").apply { writeText("not a video") }
-        val file = useCase().inspect(Uri.fromFile(text), id = 0)
+        val file = useCase().inspect(Uri.fromFile(text), id = 0).file
 
         assertEquals(FileFormat.Unknown, file.format)
         assertEquals(UnsupportedReason.UnknownFormat, file.unsupportedReason)
     }
 
     @Test
-    fun readsAFileThatCannotSeekAndReportsProgress() {
+    fun readsAFileThatCannotSeekAndKeepsTheDownload() {
         val fractions = mutableListOf<Float?>()
-        val file = useCase().inspect(PipeProvider.uriFor("fixtures/mp4-android.mp4"), id = 0, WipeMonitor(onProgress = { phase, fraction ->
+        val (file, localCopy) = useCase().inspect(PipeProvider.uriFor("fixtures/mp4-android.mp4"), id = 0, WipeMonitor(onProgress = { phase, fraction ->
             assertEquals(WipePhase.Reading, phase)
             fractions += fraction
         }))
@@ -151,7 +153,57 @@ class WipeFilesUseCaseTest {
         assertEquals(FileFormat.Mp4, file.format)
         assertTrue(file.hasRemovableMetadata(StripOptions()))
         assertEquals(1f, fractions.last())
+        assertEquals(listOf(checkNotNull(localCopy).file), tempFiles.toList())
+        assertEquals(file.byteSize, localCopy.version.size)
+    }
+
+    @Test
+    fun aFileThatCanSeekNeedsNoCopy() {
+        val text = File(workDirectory, "notes.txt").apply { writeText("not a video") }
+
+        assertNull(useCase().inspect(Uri.fromFile(text), id = 0).localCopy)
         assertTrue(tempFiles.isEmpty())
+    }
+
+    @Test
+    fun cleansFromTheKeptDownloadWithoutReadingAgain() {
+        val useCase = useCase()
+        val (file, localCopy) = useCase.inspect(PipeProvider.uriFor("fixtures/mp4-android.mp4"), id = 0)
+        val phases = mutableListOf<WipePhase>()
+        val output = File(workDirectory, "clean.mp4")
+        val monitor = WipeMonitor(onProgress = { phase, _ -> phases += phase })
+        val result = useCase.wipe(file, LocalFileDestination(output), StripOptions(), monitor, checkNotNull(localCopy).file)
+
+        assertTrue("$result", result is CleanedResult)
+        assertFalse(WipePhase.Reading in phases)
+        assertTrue(output.length() > 0)
+        assertEquals(listOf(localCopy.file), tempFiles.toList())
+    }
+
+    @Test
+    fun aClearedDownloadIsReadAgain() {
+        val useCase = useCase()
+        val (file, localCopy) = useCase.inspect(PipeProvider.uriFor("fixtures/mp4-android.mp4"), id = 0)
+        checkNotNull(localCopy).file.delete()
+        val phases = mutableListOf<WipePhase>()
+        val output = File(workDirectory, "clean.mp4")
+        val monitor = WipeMonitor(onProgress = { phase, _ -> phases += phase })
+        val result = useCase.wipe(file, LocalFileDestination(output), StripOptions(), monitor, localCopy.file)
+
+        assertTrue("$result", result is CleanedResult)
+        assertTrue(WipePhase.Reading in phases)
+        assertTrue(tempFiles.isEmpty())
+    }
+
+    @Test
+    fun aChangedFileIsNoLongerTheKeptVersion() {
+        val useCase = useCase()
+        val uri = PipeProvider.uriFor("fixtures/mp4-android.mp4")
+        val version = checkNotNull(useCase.inspect(uri, id = 0).localCopy).version
+
+        assertTrue(useCase.isUnchanged(uri, version))
+        assertFalse(useCase.isUnchanged(uri, version.copy(size = checkNotNull(version.size) + 1)))
+        assertFalse(useCase.isUnchanged(uri, DocumentVersion(size = null, lastModified = null)))
     }
 
     @Test
@@ -185,7 +237,7 @@ class WipeFilesUseCaseTest {
 
     private fun selected(name: String): SelectedFile {
         val file = MediaFixtures.copyToCache(name).copyTo(File(workDirectory, name), overwrite = true)
-        return useCase().inspect(Uri.fromFile(file), id = 0)
+        return useCase().inspect(Uri.fromFile(file), id = 0).file
     }
 
     private fun useCase(freeSpace: Long = Long.MAX_VALUE): WipeFilesUseCase {

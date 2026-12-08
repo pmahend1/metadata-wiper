@@ -49,6 +49,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.cancellation.CancellationException
@@ -69,6 +70,9 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
     private val isCancelRequested = AtomicBoolean(false)
 
     private val nextFileId = AtomicLong(0)
+
+    // Cloud files' downloads from inspection, by SelectedFile.id, so cleaning needn't download them again.
+    private val localCopies = ConcurrentHashMap<Long, LocalCopy>()
 
     // Files a process kill left half-written are settled, and leftovers cleared, before any new work starts.
     private val startupCleanup: Job = viewModelScope.launch(Dispatchers.IO) {
@@ -144,7 +148,7 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
         runExclusively {
             isCancelRequested.set(false)
             val added = try {
-                inspectAll(newUris)
+                inspectAll(newUris, alongside = _uiState.value.files)
             } catch (_: CancellationException) {
                 return@runExclusively
             } finally {
@@ -152,6 +156,7 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
             }
             val freeSpace = tempFileStore.freeSpace()
             _uiState.update { it.copy(files = it.files + added, freeSpace = freeSpace) }
+            releaseUnusedCopies()
         }
     }
 
@@ -170,11 +175,10 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
         }
     }
 
-    // Cleans the originals again rather than keeping copies around; the output is the same either way.
+    // Cleans the files again, from their downloads where kept, rather than keeping cleaned copies; the output is the same.
     fun shareCleaned(settings: PrivacySettings) {
         runExclusively {
-            val files = _uiState.value.results.filter { it.result is CleanedResult || it.result is NothingToRemoveResult }
-                                              .map { it.file }
+            val files = _uiState.value.shareableResults.map { it.file }
             val [_, pendingShare] = shareFiles(files, settings) { }
             _uiState.update { it.copy(pendingShare = pendingShare) }
         }
@@ -185,6 +189,7 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
             return
         }
         _uiState.update { it.withoutFile(file.id) }
+        releaseUnusedCopies()
     }
 
     fun onShareLaunched() {
@@ -227,11 +232,13 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
             return
         }
         _uiState.update { WipeUiState() }
+        releaseUnusedCopies()
     }
 
     // A wipe's thread blocks on file I/O and never sees the scope's cancellation by itself.
     override fun onCleared() {
         isCancelRequested.set(true)
+        localCopies.keys.toList().forEach(::dropCopy)
     }
 
     private fun select(uris: List<Uri>,
@@ -242,7 +249,7 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
         runExclusively {
             isCancelRequested.set(false)
             val files = try {
-                inspectAll(uris)
+                inspectAll(uris, alongside = emptyList())
             } catch (_: CancellationException) {
                 return@runExclusively
             } finally {
@@ -250,32 +257,77 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
             }
             val freeSpace = tempFileStore.freeSpace()
             _uiState.update { WipeUiState(files = files, canOverwrite = canOverwrite, isBusy = it.isBusy, freeSpace = freeSpace) }
+            releaseUnusedCopies()
         }
     }
 
-    private fun inspectAll(uris: List<Uri>): List<SelectedFile> {
+    // alongside is what stays selected with these files, so the copy budget allows for it. Canceling drops their copies.
+    private fun inspectAll(uris: List<Uri>,
+                           alongside: List<SelectedFile>): List<SelectedFile> {
         val fileName = if (uris.size == 1) wipeFiles.displayName(uris.first()) else ""
         _uiState.update { it.copy(loading = LoadingProgress(uris.size, fileName, fraction = null, isDownloading = false)) }
         // Stays set for the rest of the batch once a file needs copying, so the hint doesn't flicker.
         var isDownloading = false
-        return uris.mapIndexed { index, uri ->
-            val show = { fraction: Float? ->
-                val overall = if (fraction == null && uris.size == 1) null else (index + (fraction ?: 0f)) / uris.size
-                _uiState.update { it.copy(loading = LoadingProgress(uris.size, fileName, overall, isDownloading)) }
+        val inspected = mutableListOf<SelectedFile>()
+        val newIds = mutableListOf<Long>()
+        try {
+            uris.forEachIndexed { index, uri ->
+                val show = { fraction: Float? ->
+                    val overall = if (fraction == null && uris.size == 1) null else (index + (fraction ?: 0f)) / uris.size
+                    _uiState.update { it.copy(loading = LoadingProgress(uris.size, fileName, overall, isDownloading)) }
+                }
+                show(if (uris.size == 1) null else 0f)
+                // Only a source that has to be copied reports progress; any other file is read in a moment.
+                val report = { _: WipePhase, fraction: Float? ->
+                    isDownloading = true
+                    show(fraction)
+                }
+                val (file, localCopy) = wipeFiles.inspect(uri, nextFileId.getAndIncrement(), WipeMonitor(isCanceled = { isCancelRequested.get() }, onProgress = report))
+                newIds += file.id
+                localCopy?.let { localCopies[file.id] = it }
+                // A file can finish loading after Cancel was tapped; it still mustn't show.
+                if (isCancelRequested.get()) {
+                    throw CancellationException("Loading canceled")
+                }
+                inspected += file
+                keepCopiesWithinBudget(alongside + inspected)
             }
-            show(if (uris.size == 1) null else 0f)
-            // Only a source that has to be copied reports progress; any other file is read in a moment.
-            val report = { _: WipePhase, fraction: Float? ->
-                isDownloading = true
-                show(fraction)
-            }
-            val file = wipeFiles.inspect(uri, nextFileId.getAndIncrement(), WipeMonitor(isCanceled = { isCancelRequested.get() }, onProgress = report))
-            // A file can finish loading after Cancel was tapped; it still mustn't show.
-            if (isCancelRequested.get()) {
-                throw CancellationException("Loading canceled")
-            }
-            file
+        } catch (e: CancellationException) {
+            newIds.forEach(::dropCopy)
+            throw e
         }
+        return inspected
+    }
+
+    // Held downloads add up, so each is kept only while the largest selected file still has room to be cleaned.
+    private fun keepCopiesWithinBudget(selection: List<SelectedFile>) {
+        val neededSpace = selection.filter { it.canBeCleaned }
+                                   .maxOfOrNull { WipeSpace.neededFor(it.format.kind, it.byteSize) } ?: 0L
+        val copySizes = localCopies.mapValues { it.value.file.length() }
+        CopyBudget.copiesToDrop(copySizes, selection.map { it.id }.toSet(), tempFileStore.freeSpace(), neededSpace)
+                  .forEach(::dropCopy)
+    }
+
+    // A download is kept while its file is selected or can still be shared from the results.
+    private fun releaseUnusedCopies() {
+        val inUse = _uiState.value.fileIdsInUse
+        localCopies.keys.filter { (it in inUse) == false }
+                        .forEach(::dropCopy)
+    }
+
+    private fun dropCopy(id: Long) {
+        localCopies.remove(id)?.file?.delete()
+    }
+
+    // A cloud file that changed since it was downloaded is downloaded again, so a newer version is never replaced with an older one.
+    private fun localCopyFor(file: SelectedFile,
+                             destination: WipeDestination): File? {
+        val copy = localCopies[file.id] ?: return null
+        if (destination == OverwriteDestination && wipeFiles.isUnchanged(file.uri, copy.version) == false) {
+            dropCopy(file.id)
+            return null
+        }
+        return copy.file
     }
 
     private fun wipeAll(settings: PrivacySettings,
@@ -336,7 +388,7 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
             }
             report(WipePhase.Stripping, null)
             val monitor = WipeMonitor(isCanceled = { isCancelRequested.get() }, onProgress = report)
-            FileWipeResult(file, wipeFiles.wipe(file, target, settings.stripOptions, monitor)).also(onWiped)
+            FileWipeResult(file, wipeFiles.wipe(file, target, settings.stripOptions, monitor, localCopyFor(file, target))).also(onWiped)
         }
     }
 
@@ -355,6 +407,7 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
         val failedFiles = results.filter { it.result is FailedResult }
                                  .map { it.file }
         _uiState.update { it.copy(files = failedFiles, results = results, lastAction = action, pendingShare = pendingShare) }
+        releaseUnusedCopies()
     }
 
     private fun pendingShareOf(shared: List<Pair<FileWipeResult, File>>): PendingShare? {
