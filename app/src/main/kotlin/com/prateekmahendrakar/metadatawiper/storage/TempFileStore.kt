@@ -4,8 +4,9 @@ import java.io.File
 
 /*
  * Temporary copies of user files hold the very metadata the app removes, so they live in one
- * private directory and are deleted as soon as the work that needed them ends. Clearing the
- * directory on start catches anything a crash or process kill left behind.
+ * private directory. A cleaned copy is deleted when its file is done, and a cloud file's
+ * download when the file leaves the screen. Clearing the directory on start catches anything a
+ * crash or process kill left behind.
  */
 class TempFileStore(cacheDir: File,
                     private val measureFreeSpace: () -> Long,

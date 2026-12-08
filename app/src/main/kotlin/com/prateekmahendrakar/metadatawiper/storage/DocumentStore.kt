@@ -2,6 +2,7 @@ package com.prateekmahendrakar.metadatawiper.storage
 
 import android.content.ContentResolver
 import android.content.Intent
+import android.database.Cursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
@@ -50,6 +51,17 @@ class DocumentStore(private val contentResolver: ContentResolver) {
             }
         }
         return null
+    }
+
+    // No projection: asking for a column the provider lacks can throw (MediaStore does), and the defaults hold both.
+    fun version(uri: Uri): DocumentVersion {
+        contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                return DocumentVersion(size = cursor.longOrNull(OpenableColumns.SIZE),
+                                       lastModified = cursor.longOrNull(DocumentsContract.Document.COLUMN_LAST_MODIFIED))
+            }
+        }
+        return DocumentVersion(size = null, lastModified = null)
     }
 
     fun openFileDescriptor(uri: Uri): ParcelFileDescriptor {
@@ -111,6 +123,14 @@ class DocumentStore(private val contentResolver: ContentResolver) {
             contentResolver.releasePersistableUriPermission(uri, READ_WRITE_FLAGS)
         } catch (_: SecurityException) {
         }
+    }
+
+    private fun Cursor.longOrNull(column: String): Long? {
+        val index = getColumnIndex(column)
+        if (index == -1 || isNull(index)) {
+            return null
+        }
+        return getLong(index)
     }
 
     private fun write(output: OutputStream?,

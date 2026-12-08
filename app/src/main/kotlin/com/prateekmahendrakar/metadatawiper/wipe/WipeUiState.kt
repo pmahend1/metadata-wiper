@@ -27,8 +27,15 @@ data class WipeUiState(val files: List<SelectedFile> = emptyList(),
         get() = WipeSummary.of(results.map { it.result })
 
     // Files with nothing to remove are shared as they are, so they count as shareable too.
+    val shareableResults: List<FileWipeResult>
+        get() = results.filter { it.result is CleanedResult || it.result is NothingToRemoveResult }
+
     val hasShareableResults: Boolean
-        get() = results.any { it.result is CleanedResult || it.result is NothingToRemoveResult }
+        get() = shareableResults.isNotEmpty()
+
+    // Files a later action may read again: those still selected, and those the results can share again.
+    val fileIdsInUse: Set<Long>
+        get() = (files + shareableResults.map { it.file }).map { it.id }.toSet()
 
     // endregion State
 
