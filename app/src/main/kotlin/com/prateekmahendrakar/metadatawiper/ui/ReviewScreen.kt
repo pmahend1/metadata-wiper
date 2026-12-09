@@ -144,6 +144,7 @@ fun ReviewScreen(state: WipeUiState,
             SingleFileReview(file = firstFile, options = options, modifier = Modifier.padding(padding))
         } else {
             BatchReview(files = files,
+                        skipReasons = state.skipReasons,
                         options = options,
                         canRemove = state.isBusy == false,
                         onRemove = onRemoveFile,

@@ -25,6 +25,8 @@ A simple, private, and modern Android application to see and remove metadata fro
 * **Dark Theme Support:** Choose between a Light, Dark, or System default theme, with Material You dynamic color.
 * **Languages:** Available in English and Spanish.
 
+**Google Photos backup:** If Google Photos backs up your device, it may already have uploaded the original with its metadata. Clean photos and videos before backup runs, or delete the backed-up original in Google Photos. Replacing the file on your device doesn't change the uploaded copy.
+
 > [!NOTE]
 > For detailed information about the app's privacy practices, please refer to the [Privacy Policy](privacy-policy.html).
 

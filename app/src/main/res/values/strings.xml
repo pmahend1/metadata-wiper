@@ -49,8 +49,8 @@
     <string name="metadata_unreadable">This file\'s metadata can\'t be read: its format isn\'t supported yet, or it is damaged.</string>
     <string name="shared_files_saved_elsewhere">Files shared from another app can\'t be overwritten, so you\'ll choose where to save the cleaned copies.</string>
     <plurals name="files_cannot_be_cleaned">
-        <item quantity="one">%d file can\'t be cleaned: its format isn\'t supported yet, or it is damaged. It will be skipped.</item>
-        <item quantity="other">%d files can\'t be cleaned: their format isn\'t supported yet, or they are damaged. They will be skipped.</item>
+        <item quantity="one">%1$d file will be skipped: %2$s.</item>
+        <item quantity="other">%1$d files will be skipped: %2$s.</item>
     </plurals>
     <plurals name="files_will_be_skipped">
         <item quantity="one">%d file can\'t be cleaned and will be skipped.</item>
@@ -249,8 +249,72 @@
         <item quantity="other">%d already clean</item>
     </plurals>
     <plurals name="results_skipped">
-        <item quantity="one">%d skipped</item>
-        <item quantity="other">%d skipped</item>
+        <item quantity="one">%1$d skipped: %2$s</item>
+        <item quantity="other">%1$d skipped: %2$s</item>
+    </plurals>
+    <string name="backup_tip">If Google Photos backs up this device, it may already have uploaded the original with its metadata. Clean photos and videos before backup runs, or delete the backed-up original in Google Photos.</string>
+
+    <!-- Why files are skipped, joined into a list such as "1 encrypted file, 2 damaged files". -->
+    <string name="skip_reasons_more">%1$s and %2$d more</string>
+    <plurals name="skip_damaged">
+        <item quantity="one">%d damaged file</item>
+        <item quantity="other">%d damaged files</item>
+    </plurals>
+    <plurals name="skip_unknown_format">
+        <item quantity="one">%d unrecognized file</item>
+        <item quantity="other">%d unrecognized files</item>
+    </plurals>
+    <plurals name="skip_not_yet_supported">
+        <item quantity="one">%d unsupported file</item>
+        <item quantity="other">%d unsupported files</item>
+    </plurals>
+    <plurals name="skip_in_stream">
+        <item quantity="one">%d video with metadata in its stream</item>
+        <item quantity="other">%d videos with metadata in their streams</item>
+    </plurals>
+    <plurals name="skip_encrypted">
+        <item quantity="one">%d encrypted file</item>
+        <item quantity="other">%d encrypted files</item>
+    </plurals>
+    <plurals name="skip_external_references">
+        <item quantity="one">%d file that depends on other files</item>
+        <item quantity="other">%d files that depend on other files</item>
+    </plurals>
+    <plurals name="skip_signed">
+        <item quantity="one">%d signed document</item>
+        <item quantity="other">%d signed documents</item>
+    </plurals>
+    <plurals name="skip_unreadable">
+        <item quantity="one">%d unreadable file</item>
+        <item quantity="other">%d unreadable files</item>
+    </plurals>
+    <plurals name="skip_metadata_remained">
+        <item quantity="one">%d file with metadata that couldn\'t be removed</item>
+        <item quantity="other">%d files with metadata that couldn\'t be removed</item>
+    </plurals>
+    <plurals name="skip_invalid_output">
+        <item quantity="one">%d file that failed verification</item>
+        <item quantity="other">%d files that failed verification</item>
+    </plurals>
+    <plurals name="skip_decode_failed">
+        <item quantity="one">%d file that didn\'t open after cleaning</item>
+        <item quantity="other">%d files that didn\'t open after cleaning</item>
+    </plurals>
+    <plurals name="skip_write_failed">
+        <item quantity="one">%d file that couldn\'t be saved</item>
+        <item quantity="other">%d files that couldn\'t be saved</item>
+    </plurals>
+    <plurals name="skip_insufficient_space">
+        <item quantity="one">%d file without enough free space</item>
+        <item quantity="other">%d files without enough free space</item>
+    </plurals>
+    <plurals name="skip_canceled">
+        <item quantity="one">%d canceled file</item>
+        <item quantity="other">%d canceled files</item>
+    </plurals>
+    <plurals name="skip_unexpected">
+        <item quantity="one">%d file with an unexpected error</item>
+        <item quantity="other">%d files with an unexpected error</item>
     </plurals>
     <plurals name="removed_count">
         <item quantity="one">Removed %d item</item>

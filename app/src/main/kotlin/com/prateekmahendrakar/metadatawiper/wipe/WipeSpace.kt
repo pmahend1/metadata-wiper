@@ -11,7 +11,9 @@ object WipeSpace {
 
     // region State
 
-    private const val HEADROOM_BYTES = 64L * 1024 * 1024
+    private const val MIN_HEADROOM_BYTES = 8L * 1024 * 1024
+    private const val MAX_HEADROOM_BYTES = 64L * 1024 * 1024
+    private const val HEADROOM_DIVISOR = 4L
     private const val DOCUMENT_GROWTH_DIVISOR = 10L
     private const val DOCUMENT_GROWTH_BYTES = 1024L * 1024
 
@@ -27,14 +29,20 @@ object WipeSpace {
         return inputSize
     }
 
+    // Scaled to the largest file, so a few small files don't ask for the 64 MB a large video gets.
+    private fun headroom(largestOutputSize: Long): Long = (largestOutputSize / HEADROOM_DIVISOR).coerceIn(MIN_HEADROOM_BYTES, MAX_HEADROOM_BYTES)
+
     fun neededFor(kind: MediaKind,
-                  inputSize: Long): Long = maxOutputSize(kind, inputSize) + HEADROOM_BYTES
+                  inputSize: Long): Long = maxOutputSize(kind, inputSize).let { it + headroom(it) }
 
     // Each temp copy is deleted before the next file starts, so only the largest one counts.
-    fun neededToSave(outputSizes: List<Long>): Long = outputSizes.maxOrNull()?.let { it + HEADROOM_BYTES } ?: 0L
+    fun neededToSave(outputSizes: List<Long>): Long = outputSizes.maxOrNull()?.let { it + headroom(it) } ?: 0L
 
     // Cleaned copies stay in the cache until the share is done, so they add up.
-    fun neededToShare(outputSizes: List<Long>): Long = if (outputSizes.isEmpty()) 0L else outputSizes.sum() + HEADROOM_BYTES
+    fun neededToShare(outputSizes: List<Long>): Long {
+        val largest = outputSizes.maxOrNull() ?: return 0L
+        return outputSizes.sum() + headroom(largest)
+    }
 
     // endregion Methods
 }
