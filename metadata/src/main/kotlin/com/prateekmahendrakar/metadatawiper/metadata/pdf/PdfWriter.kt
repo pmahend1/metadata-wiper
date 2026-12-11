@@ -51,7 +51,7 @@ class PdfWriter(private val document: PdfDocument,
         const val GENERATION_WIDTH = 2
 
         // "%âãÏÓ": bytes over 127 tell transfer tools the file is binary.
-        val binaryMarker = byteArrayOf('%'.code.toByte(), 0xE2.toByte(), 0xE3.toByte(), 0xCF.toByte(), 0xD3.toByte(), '\n'.code.toByte())
+        private val binaryMarker = byteArrayOf('%'.code.toByte(), 0xE2.toByte(), 0xE3.toByte(), 0xCF.toByte(), 0xD3.toByte(), '\n'.code.toByte())
     }
 
     // endregion State

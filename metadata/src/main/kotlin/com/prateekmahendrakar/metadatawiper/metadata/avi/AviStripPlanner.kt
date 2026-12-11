@@ -80,8 +80,8 @@ class AviStripPlanner(private val reader: BinaryReader,
 
         // Muxers reserve JUNK for an OpenDML index or header written later; empty, it holds these 12 bytes and zeros.
         const val PLACEHOLDER_HEADER_SIZE = 12
-        val EMPTY_INDEX_PREFIX = byteArrayOf(4, 0, 0, 0, 0, 0, 0, 0)
-        val EMPTY_ODML_PREFIX = "odmldmlh".toByteArray(Charsets.US_ASCII)
+        private val EMPTY_INDEX_PREFIX = byteArrayOf(4, 0, 0, 0, 0, 0, 0, 0)
+        private val EMPTY_ODML_PREFIX = "odmldmlh".toByteArray(Charsets.US_ASCII)
     }
 
     // endregion State

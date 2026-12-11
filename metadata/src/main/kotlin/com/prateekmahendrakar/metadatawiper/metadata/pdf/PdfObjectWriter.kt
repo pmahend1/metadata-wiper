@@ -13,7 +13,7 @@ class PdfObjectWriter(private val numberOf: (PdfReference) -> Int) {
     // region State
 
     private companion object {
-        val hexDigits = "0123456789ABCDEF".toByteArray(Charsets.US_ASCII)
+        private val hexDigits = "0123456789ABCDEF".toByteArray(Charsets.US_ASCII)
     }
 
     // endregion State

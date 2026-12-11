@@ -39,7 +39,7 @@ data class SelectedFile(val id: Long,
         get() = inspection?.pageCount
 
     private companion object {
-        val audioExtensions = setOf("m4a", "m4b", "3ga")
+        private val audioExtensions = setOf("m4a", "m4b", "3ga")
     }
 
     // endregion State

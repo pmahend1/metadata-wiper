@@ -24,11 +24,11 @@ class PdfDocumentReader(private val channel: SeekableByteChannel) {
         // How far back from the end `startxref` is looked for, when junk follows the last `%%EOF`.
         const val MAX_TAIL_SEARCH = 1024L * 1024
 
-        val startXrefKeyword = "startxref".toByteArray(Charsets.US_ASCII)
-        val endOfFileMarker = "%%EOF".toByteArray(Charsets.US_ASCII)
-        val xrefKeyword = "xref".toByteArray(Charsets.US_ASCII)
-        val endStreamKeyword = "endstream".toByteArray(Charsets.US_ASCII)
-        val versionPattern = Regex("%PDF-(\\d\\.\\d)")
+        private val startXrefKeyword = "startxref".toByteArray(Charsets.US_ASCII)
+        private val endOfFileMarker = "%%EOF".toByteArray(Charsets.US_ASCII)
+        private val xrefKeyword = "xref".toByteArray(Charsets.US_ASCII)
+        private val endStreamKeyword = "endstream".toByteArray(Charsets.US_ASCII)
+        private val versionPattern = Regex("%PDF-(\\d\\.\\d)")
     }
 
     // endregion State

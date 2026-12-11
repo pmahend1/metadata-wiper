@@ -18,11 +18,11 @@ class MovieTrack(val box: Box,
     // region State
 
     private companion object {
-        val timedMetadataHandlers = setOf("meta", "camm")
-        val timedMetadataFormats = setOf("gpmd", "camm", "mebx", "rtmd", "djmd", "mett", "metx", "urim", "fdsc")
-        val textHandlers = setOf("sbtl", "text", "subt", "clcp")
+        private val timedMetadataHandlers = setOf("meta", "camm")
+        private val timedMetadataFormats = setOf("gpmd", "camm", "mebx", "rtmd", "djmd", "mett", "metx", "urim", "fdsc")
+        private val textHandlers = setOf("sbtl", "text", "subt", "clcp")
 
-        val videoHandlers = setOf("vide", "pict", "auxv")
+        private val videoHandlers = setOf("vide", "pict", "auxv")
 
         const val AUDIO = "soun"
         const val TIMECODE = "tmcd"

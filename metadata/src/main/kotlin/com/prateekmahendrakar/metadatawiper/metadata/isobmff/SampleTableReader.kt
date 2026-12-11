@@ -34,7 +34,7 @@ class SampleTableReader(private val reader: BinaryReader) {
         const val COMPACT_SAMPLE_SIZE = "stz2"
 
         const val STSC_ENTRY_SIZE = 12L
-        val compactFieldSizes = setOf(4, 8, 16)
+        private val compactFieldSizes = setOf(4, 8, 16)
         const val TABLE_BLOCK_SIZE = 64 * 1024
     }
 
