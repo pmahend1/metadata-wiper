@@ -61,5 +61,32 @@ class XmpSummaryReaderTest {
         assertEquals(emptyList<XmpProperty>(), XmpSummaryReader.read("<a><b>text</b></a>".toByteArray()))
     }
 
+    // A reference to a code point Unicode doesn't have stays as text.
+    @Test
+    fun readsCharacterReferencesAndCharacterData() {
+        val packet = """<rdf:RDF xmlns:rdf="${XmpSummaryReader.RDF_NAMESPACE}"><rdf:Description xmlns:a="urn:a">""" +
+                     """<a:one>&#65;&#x42;&#x110000;</a:one><a:two><![CDATA[<raw>]]></a:two></rdf:Description></rdf:RDF>"""
+        val properties = XmpSummaryReader.read(packet.toByteArray())
+        assertEquals(listOf(listOf("AB&#x110000;"), listOf("<raw>")), properties.map { it.values })
+    }
+
+    @Test
+    fun readsUtf16PacketsByTheirByteOrderMark() {
+        val packet = """<rdf:RDF xmlns:rdf="${XmpSummaryReader.RDF_NAMESPACE}"><rdf:Description xmlns:a="urn:a" a:one="é"/></rdf:RDF>"""
+        val bigEndian = byteArrayOf(0xFE.toByte(), 0xFF.toByte()) + packet.toByteArray(Charsets.UTF_16BE)
+        val littleEndian = byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + packet.toByteArray(Charsets.UTF_16LE)
+        for (bytes in listOf(bigEndian, littleEndian)) {
+            assertEquals(listOf("é"), XmpSummaryReader.read(bytes).single().values)
+        }
+    }
+
+    @Test
+    fun stopsAtEachKindOfDamagedTag() {
+        val start = """<rdf:RDF xmlns:rdf="${XmpSummaryReader.RDF_NAMESPACE}"><rdf:Description xmlns:a="urn:a"><a:one>1</a:one>"""
+        for (damage in listOf("<>", "<a:two ", "<a:two flag>", "<a:two b=c>", "<a:two b=\"c\"", "<![CDATA[cut")) {
+            assertEquals(damage, listOf("one"), XmpSummaryReader.read((start + damage).toByteArray()).map { it.name })
+        }
+    }
+
     // endregion Methods
 }

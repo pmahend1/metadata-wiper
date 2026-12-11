@@ -20,9 +20,6 @@ class PdfObjectStreamBatch(val number: Int) {
     val isFull: Boolean
         get() = count >= MAX_OBJECTS
 
-    val isEmpty: Boolean
-        get() = count == 0
-
     // endregion State
 
     // region Methods

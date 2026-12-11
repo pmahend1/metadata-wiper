@@ -1,9 +1,14 @@
 package com.prateekmahendrakar.metadatawiper.metadata.pdf
 
+import com.prateekmahendrakar.metadatawiper.metadata.MalformedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
+import com.prateekmahendrakar.metadatawiper.metadata.io.FileSpan
+import com.prateekmahendrakar.metadatawiper.metadata.io.ShortChannel
 import com.prateekmahendrakar.metadatawiper.metadata.pdf.PdfTestBytes.latin1
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.io.ByteArrayOutputStream
 
 class PdfInputTest {
 
@@ -51,6 +56,21 @@ class PdfInputTest {
         assertEquals(3000L, input.lastIndexOf(pattern, 0, 5000))
         assertEquals(100L, input.lastIndexOf(pattern, 0, 3000))
         assertEquals(-1L, input.lastIndexOf(pattern, 101, 3000))
+    }
+
+    // A file that shrinks while it's read fails cleanly wherever the read lands, as do reads outside it.
+    @Test
+    fun failsCleanlyWhenTheFileIsShorterThanItsSize() {
+        val input = PdfInput(ShortChannel(ByteArray(100), 200))
+        val reads = listOf<() -> Unit>({ input.byteAt(150) },
+                                       { input.readBytes(50, 100) },
+                                       { input.readBytes(-1, 1) },
+                                       { input.copyTo(ByteArrayOutputStream(), FileSpan(50, 150)) },
+                                       { input.copyTo(ByteArrayOutputStream(), FileSpan(0, 300)) },
+                                       { input.scan(pattern, 0) { true } })
+        for ([index, read] in reads.withIndex()) {
+            assertThrows("read $index", MalformedFileException::class.java) { read() }
+        }
     }
 
     private fun withPatternsAt(size: Int,

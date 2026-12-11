@@ -17,6 +17,11 @@ class TransportStreamBuilder(private val layout: PacketLayout = PacketLayout.Ts)
     var scrambleVideo = false
     var nullPacketsAfter = mapOf<Int, Int>()
 
+    // For damaged tables: the program map's body in place of the built one, the pointer field, or no program map at all.
+    var programMapBody: ByteArray? = null
+    var pointerField = 0
+    var includesProgramMap = true
+
     private val continuity = mutableMapOf<Int, Int>()
 
     companion object {
@@ -33,7 +38,10 @@ class TransportStreamBuilder(private val layout: PacketLayout = PacketLayout.Ts)
     // region Methods
 
     fun build(accessUnits: List<ByteArray>): ByteArray {
-        val packets = mutableListOf(section(0, programAssociation()), section(PMT_PID, programMap()))
+        val packets = section(0, programAssociation()).toMutableList()
+        if (includesProgramMap) {
+            packets += section(PMT_PID, programMap())
+        }
         for ([index, unit] in accessUnits.withIndex()) {
             packets += pes(unit)
             repeat(nullPacketsAfter[index] ?: 0) { packets += packet(NULL_PID, ByteArray(PAYLOAD_SIZE) { 0xFF.toByte() }, false) }
@@ -48,6 +56,7 @@ class TransportStreamBuilder(private val layout: PacketLayout = PacketLayout.Ts)
     }
 
     private fun programMap(): ByteArray {
+        programMapBody?.let { return table(0x02, it) }
         val video = stream(videoStreamType, VIDEO_PID, ByteArray(0))
         val extras = extraStreams.mapIndexed { index, [type, descriptors] -> stream(type, VIDEO_PID + 1 + index, descriptors) }
         val body = concat(u16(1), byteArrayOf(0xC1.toByte(), 0, 0), u16(0xE000 or VIDEO_PID), u16(0xF000), video, *extras.toTypedArray())
@@ -66,10 +75,14 @@ class TransportStreamBuilder(private val layout: PacketLayout = PacketLayout.Ts)
         return section + u32(crc32(section))
     }
 
+    // A table longer than one packet carries on in the next ones, which have no pointer field.
     private fun section(pid: Int,
-                        table: ByteArray): ByteArray {
-        val payload = byteArrayOf(0) + table
-        return packet(pid, payload + ByteArray(PAYLOAD_SIZE - payload.size) { 0xFF.toByte() }, true)
+                        table: ByteArray): List<ByteArray> {
+        val payload = byteArrayOf(pointerField.toByte()) + ByteArray(pointerField) { 0xFF.toByte() } + table
+        return (payload.indices step PAYLOAD_SIZE).map { start ->
+            val chunk = payload.copyOfRange(start, minOf(start + PAYLOAD_SIZE, payload.size))
+            packet(pid, chunk + ByteArray(PAYLOAD_SIZE - chunk.size) { 0xFF.toByte() }, start == 0)
+        }
     }
 
     // A PES header with a PTS, then the access unit. The last packet is stuffed through its adaptation field.

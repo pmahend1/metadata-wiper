@@ -129,7 +129,13 @@ class HeifSyntheticFileTest {
         val sequence = HeifBuilder(listOf(imageItem()))
         sequence.trailingBoxes = listOf(moov, motionPhoto)
 
-        val cases = mapOf("image data in tail" to imageInTail, "unlocated image data" to unlocatedImage, "moov" to sequence)
+        val imagePastTheEnd = HeifBuilder(listOf(imageItem(1), HeifTestItem(2, "hvc1", image, mediaOffset = image.size - 16L)))
+        imagePastTheEnd.trailingBoxes = listOf(motionPhoto)
+
+        val cases = mapOf("image data in tail" to imageInTail,
+                          "unlocated image data" to unlocatedImage,
+                          "image data past the end" to imagePastTheEnd,
+                          "moov" to sequence)
         for ([name, builder] in cases) {
             val input = builder.build()
             val output = harness.strip(input).first
@@ -257,6 +263,47 @@ class HeifSyntheticFileTest {
         harness.assertHas(result.items, MetadataCategory.Other, "EXIF block")
         assertEquals(listOf(ExifBlockInspector.DAMAGED_WARNING), result.warnings)
         harness.assertOnlyKeptCategoriesRemain("damaged", harness.strip(input).first)
+    }
+
+    // Only a block in one piece is read for its tags; one too short for its header, or with a broken TIFF, gets a warning.
+    @Test
+    fun listsExifItCantReadAsOneBlock() {
+        val cases = mapOf("split" to HeifTestItem(2, "Exif", exif, extents = 2),
+                          "too short" to HeifTestItem(2, "Exif", ByteArray(2) { 9 }),
+                          "broken TIFF" to HeifTestItem(2, "Exif", u32(0) + ByteArray(10) { 9 }))
+        for ([name, item] in cases) {
+            val input = HeifBuilder(listOf(imageItem(), item)).build()
+            val result = harness.inspect(input)
+            assertEquals(name, listOf("EXIF block"), result.items.map { it.label })
+            val warnings = if (name == "split") emptyList() else listOf(ExifBlockInspector.DAMAGED_WARNING)
+            assertEquals(name, warnings, result.warnings)
+            harness.assertOnlyKeptCategoriesRemain(name, harness.strip(input).first)
+        }
+    }
+
+    // Image data is only located to keep metadata from overlapping it, so an image that can't be located is copied as it is.
+    @Test
+    fun copiesImagesItCantLocate() {
+        val cases = mapOf("external data" to HeifTestItem(2, "hvc1", image, dataReferenceIndex = 1),
+                          "missing idat" to HeifTestItem(2, "hvc1", ByteArray(0), constructionMethod = 1),
+                          "construction method 2" to HeifTestItem(2, "hvc1", image, constructionMethod = 2))
+        for ([name, item] in cases) {
+            val input = HeifBuilder(listOf(imageItem(), item)).build()
+            assertEquals(name, emptyList<MetadataItem>(), harness.inspect(input).items)
+            assertArrayEquals(name, input, harness.strip(input).first)
+        }
+    }
+
+    @Test
+    fun rejectsMetadataInAMissingIdatOrOverlappingOtherMetadata() {
+        val cases = mapOf("missing 'idat'" to HeifBuilder(listOf(imageItem(), HeifTestItem(2, "Exif", ByteArray(0), constructionMethod = 1))),
+                          "overlaps other metadata" to HeifBuilder(listOf(imageItem(),
+                                                                          HeifTestItem(2, "Exif", exif),
+                                                                          HeifTestItem(3, "Exif", exif, mediaOffset = image.size.toLong()))))
+        for ([message, builder] in cases) {
+            val failure = assertThrows(message, MalformedFileException::class.java) { harness.inspect(builder.build()) }
+            assertTrue("$message: ${failure.message}", failure.message!!.contains(message))
+        }
     }
 
     @Test

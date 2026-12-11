@@ -76,7 +76,7 @@ fun SettingsScreen(theme: Theme,
                     SegmentedButton(selected = option == theme,
                                     onClick = { onThemeChange(option) },
                                     shape = SegmentedButtonDefaults.itemShape(index = index, count = Theme.entries.size)) {
-                        Text(stringResource(id = themeLabel(option)))
+                        Text(stringResource(id = ThemeText.of(option)))
                     }
                 }
             }
@@ -190,13 +190,5 @@ private fun LinkRow(@DrawableRes icon: Int,
         horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Icon(painter = painterResource(id = icon), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(text = stringResource(id = title), style = MaterialTheme.typography.bodyLarge)
-    }
-}
-
-private fun themeLabel(theme: Theme): Int {
-    return when (theme) {
-        Theme.System -> R.string.theme_system
-        Theme.Light -> R.string.theme_light
-        Theme.Dark -> R.string.theme_dark
     }
 }

@@ -3,6 +3,7 @@ package com.prateekmahendrakar.metadatawiper.storage
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -41,6 +42,12 @@ class RecoveryStoreTest {
 
         assertTrue(named.exists())
         assertFalse(unnamed.exists())
+    }
+
+    @Test
+    fun aCopyThatCannotBeKeptLeavesNothingBehind() {
+        assertThrows(NoSuchFileException::class.java) { store.keep(File(folder.root, "missing.tmp")) }
+        assertTrue(File(folder.root, "files/recovery").listFiles().orEmpty().isEmpty())
     }
 
     // endregion Methods

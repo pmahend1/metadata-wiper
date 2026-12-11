@@ -49,7 +49,6 @@ import com.prateekmahendrakar.metadatawiper.wipe.MetadataGrouping
 import com.prateekmahendrakar.metadatawiper.wipe.NothingToRemoveResult
 import com.prateekmahendrakar.metadatawiper.wipe.UnsupportedResult
 import com.prateekmahendrakar.metadatawiper.wipe.WipeAction
-import com.prateekmahendrakar.metadatawiper.wipe.WipeFailure
 import com.prateekmahendrakar.metadatawiper.wipe.WipeResult
 import com.prateekmahendrakar.metadatawiper.wipe.WipeUiState
 import java.util.Locale
@@ -275,7 +274,7 @@ private fun StatusPill(result: WipeResult) {
         is FailedResult -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
         NothingToRemoveResult, is UnsupportedResult -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
     }
-    StatusPill(stringResource(id = statusLabel(result)), container, content)
+    StatusPill(stringResource(id = WipeResultText.status(result)), container, content)
 }
 
 @Composable
@@ -295,30 +294,6 @@ private fun resultSummary(result: WipeResult): String {
         is CleanedResult -> pluralStringResource(id = R.plurals.removed_count, count = result.report.removed.size, result.report.removed.size)
         NothingToRemoveResult -> stringResource(id = R.string.nothing_to_remove_detail)
         is UnsupportedResult -> unsupportedText(result.format, result.reason)
-        is FailedResult -> stringResource(id = failureMessage(result.failure), Formatter.formatShortFileSize(LocalContext.current, result.bytesNeeded))
-    }
-}
-
-private fun statusLabel(result: WipeResult): Int {
-    return when (result) {
-        is CleanedResult -> R.string.status_cleaned
-        NothingToRemoveResult -> R.string.status_nothing_to_remove
-        is UnsupportedResult -> R.string.status_unsupported
-        is FailedResult -> if (result.failure == WipeFailure.Canceled) R.string.status_canceled else R.string.status_failed
-    }
-}
-
-// Only the InsufficientSpace string uses its argument, the size needed.
-private fun failureMessage(failure: WipeFailure): Int {
-    return when (failure) {
-        WipeFailure.Unreadable -> R.string.failure_unreadable
-        WipeFailure.Malformed -> R.string.failure_malformed
-        WipeFailure.MetadataRemained -> R.string.failure_metadata_remained
-        WipeFailure.InvalidOutput -> R.string.failure_invalid_output
-        WipeFailure.DecodeFailed -> R.string.failure_decode_failed
-        WipeFailure.WriteFailed -> R.string.failure_write_failed
-        WipeFailure.InsufficientSpace -> R.string.failure_insufficient_space
-        WipeFailure.Canceled -> R.string.failure_canceled
-        WipeFailure.Unexpected -> R.string.failure_unexpected
+        is FailedResult -> stringResource(id = WipeResultText.failure(result.failure), Formatter.formatShortFileSize(LocalContext.current, result.bytesNeeded))
     }
 }

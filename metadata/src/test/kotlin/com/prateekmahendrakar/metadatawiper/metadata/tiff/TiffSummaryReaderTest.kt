@@ -7,6 +7,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
 import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.ByteOrder
@@ -57,6 +58,40 @@ class TiffSummaryReaderTest {
         val summary = read(tiff)
         assertNull(summary.orientation)
         assertEquals(listOf(MetadataItem(MetadataCategory.Location, "GPS", "")), summary.items)
+    }
+
+    // Coordinates that aren't three rationals, or that divide by zero, are shown as GPS without a value.
+    @Test
+    fun reportsGpsItCantReadWithoutCoordinates() {
+        val builder = TiffBuilder(ByteOrder.BIG_ENDIAN)
+        val cases = listOf(builder.rationals(TiffTag.GPS_LATITUDE, 48L to 1L, 51L to 1L),
+                           builder.rationals(TiffTag.GPS_LATITUDE, 48L to 0L, 51L to 1L, 0L to 1L))
+        for (latitude in cases) {
+            val tiff = builder.build(ifd0 = listOf(builder.ascii(TiffTag.MAKE, "Pixel")),
+                                     gps = listOf(latitude, builder.rationals(TiffTag.GPS_LONGITUDE, 2L to 1L, 17L to 1L, 40L to 1L)))
+            assertItem(read(tiff), MetadataCategory.Location, "GPS", "")
+        }
+    }
+
+    // A type the reader doesn't know is skipped, as the TIFF spec says; an empty maker note isn't listed.
+    @Test
+    fun skipsUnknownTypesAndEmptyMakerNotes() {
+        val builder = TiffBuilder(ByteOrder.LITTLE_ENDIAN)
+        val tiff = builder.build(ifd0 = listOf(TiffTestEntry(TiffTag.MAKE, 99, 1, ByteArray(4)),
+                                               TiffTestEntry(TiffTag.ORIENTATION, TiffTag.TYPE_BYTE, 1, byteArrayOf(3))),
+                                 exif = listOf(builder.undefined(TiffTag.MAKER_NOTE, 0)))
+        val summary = read(tiff)
+        assertEquals(3, summary.orientation)
+        assertEquals(listOf(MetadataCategory.Orientation), summary.items.map { it.category })
+    }
+
+    @Test
+    fun rejectsAWrongMagicNumberAndATextOrientation() {
+        val builder = TiffBuilder(ByteOrder.BIG_ENDIAN)
+        val textOrientation = builder.build(ifd0 = listOf(builder.ascii(TiffTag.ORIENTATION, "6")))
+        for (tiff in listOf(byteArrayOf(0x49, 0x49, 43, 0, 8, 0, 0, 0), textOrientation)) {
+            assertThrows(MalformedFileException::class.java) { read(tiff) }
+        }
     }
 
     @Test

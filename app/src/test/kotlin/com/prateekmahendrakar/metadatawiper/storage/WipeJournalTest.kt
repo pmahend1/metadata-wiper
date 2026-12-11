@@ -86,5 +86,16 @@ class WipeJournalTest {
         assertFalse(partial.exists())
     }
 
+    @Test
+    fun anEntryThatCannotBeReadIsDropped() {
+        directory.mkdirs()
+        val badEscape = File(directory, "d.entry").apply { writeText("kind=\\uZZZZ\n") }
+        val notAFile = File(directory, "e.entry").apply { mkdirs() }
+
+        assertTrue(journal.entries().isEmpty())
+        assertFalse(badEscape.exists())
+        assertFalse(notAFile.exists())
+    }
+
     // endregion Methods
 }

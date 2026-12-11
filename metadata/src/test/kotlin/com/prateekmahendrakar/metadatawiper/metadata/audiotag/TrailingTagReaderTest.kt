@@ -129,6 +129,45 @@ class TrailingTagReaderTest {
         assertEquals(audio.size.toLong(), tag.span.start)
     }
 
+    // Each of these ends like a tag but isn't a whole one, so the bytes are left to whatever reads the audio.
+    @Test
+    fun ignoresTagsThatDontHoldTogether() {
+        val lyricsTooShort = ascii("LYRICSBEGIN") + ascii("000005LYRICS200")
+        val lyricsWithoutBegin = TrailingTagBuilder.lyrics3v2(listOf("LYR" to "La la")).also { it[0] = 'X'.code.toByte() }
+        val id3 = Id3Builder.tag(listOf(Id3Builder.textFrame("TPE1", "Alice")), flags = Id3Builder.FLAG_FOOTER, padding = 20)
+        val id3WithoutHeader = id3.copyOf().also { it[0] = 'X'.code.toByte() }
+        val id3EndingEarly = id3.copyOf().also { Id3Builder.synchsafe(id3.size - 30L).copyInto(it, 6) }
+        val cases = mapOf("Lyrics3 v2 too short" to lyricsTooShort,
+                          "Lyrics3 v2 without LYRICSBEGIN" to lyricsWithoutBegin,
+                          "Lyrics3 v1 without LYRICSBEGIN" to ascii("La la LYRICSEND"),
+                          "ID3v2 footer without its header" to id3WithoutHeader,
+                          "ID3v2 header ending before the footer" to id3EndingEarly)
+        for ([name, tail] in cases) {
+            assertEquals(name, emptyList<TrailingTag>(), read(audio + tail))
+        }
+    }
+
+    @Test
+    fun ignoresTagsThatStartBeforeTheAudioEnds() {
+        val ape = TrailingTagBuilder.ape(listOf(apeText("Artist", "Alice")))
+        val id3 = Id3Builder.tag(listOf(Id3Builder.textFrame("TPE1", "Alice")), flags = Id3Builder.FLAG_FOOTER)
+        for (tag in listOf(ape, id3)) {
+            assertTrue(TrailingTagReader(ByteArrayChannel(tag)).read(audioStart = 1).isEmpty())
+        }
+    }
+
+    @Test
+    fun marksTagsWithFewerFieldsThanTheyDeclareAsDamaged() {
+        val ape = TrailingTagBuilder.ape(listOf(apeText("Artist", "Alice")), version = 1000).also { it[it.size - 16] = 3 }
+        val lyricsBody = ascii("LYRICSBEGIN") + ascii("LYR00005La la") + ascii("AB")
+        val lyrics = lyricsBody + ascii("%06d".format(lyricsBody.size)) + ascii("LYRICS200")
+        for (tail in listOf(ape, lyrics)) {
+            val tag = read(audio + tail).single()
+            assertTrue(tag.isDamaged)
+            assertEquals(1, tag.fields.size)
+        }
+    }
+
     @Test
     fun neverThrowsOnCorruptedTails() {
         val random = Random(11)
@@ -150,4 +189,6 @@ class TrailingTagReaderTest {
     }
 
     private fun read(bytes: ByteArray): List<TrailingTag> = TrailingTagReader(ByteArrayChannel(bytes)).read()
+
+    private fun ascii(text: String): ByteArray = text.toByteArray(Charsets.ISO_8859_1)
 }

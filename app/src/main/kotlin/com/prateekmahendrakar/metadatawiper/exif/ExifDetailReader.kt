@@ -50,6 +50,10 @@ object ExifDetailReader {
     // endregion Methods
 }
 
+// ExifInterface defines SATURATION_LOW and SATURATION_HIGH as 0, so these are the EXIF values.
+private const val SATURATION_LOW: Short = 1
+private const val SATURATION_HIGH: Short = 2
+
 private fun Double.formatted(): String {
     return if (this % 1.0 == 0.0) {
         this.toInt().toString()
@@ -62,11 +66,7 @@ private fun Double.formatted(): String {
 private fun formattedValue(exif: ExifInterface, tag: String): String {
     val value = exif.getAttribute(tag) ?: return ""
     val textOutput = when (tag) {
-        ExifInterface.TAG_IMAGE_LENGTH, ExifInterface.TAG_IMAGE_WIDTH, ExifInterface.TAG_PIXEL_X_DIMENSION, ExifInterface.TAG_PIXEL_Y_DIMENSION -> when (val length =
-            value.toIntOrNull()) {
-            is Int -> "${length}px"
-            else -> ""
-        }
+        ExifInterface.TAG_IMAGE_LENGTH, ExifInterface.TAG_IMAGE_WIDTH, ExifInterface.TAG_PIXEL_X_DIMENSION, ExifInterface.TAG_PIXEL_Y_DIMENSION -> value.toIntOrNull()?.let { "${it}px" }.orEmpty()
 
         ExifInterface.TAG_X_RESOLUTION, ExifInterface.TAG_Y_RESOLUTION -> {
             val resolution = exif.getAttributeDouble(tag, 72.0)
@@ -211,8 +211,7 @@ private fun formattedValue(exif: ExifInterface, tag: String): String {
 
         ExifInterface.TAG_DIGITAL_ZOOM_RATIO -> when (val doubleValue = exif.getAttributeDouble(tag, 0.0)) {
             0.toDouble() -> ""
-            doubleValue -> doubleValue.formatted()
-            else -> "Unknown"
+            else -> doubleValue.formatted()
         }
 
         ExifInterface.TAG_SCENE_TYPE -> when (value.toShortOrNull()) {
@@ -306,14 +305,13 @@ private fun formattedValue(exif: ExifInterface, tag: String): String {
         ExifInterface.TAG_SUBJECT_DISTANCE -> when (val doubleValue = exif.getAttributeDouble(tag, 0.0)) {
             4294967295.0 -> "Infinity"
             0.0 -> "Unknown"
-            doubleValue -> doubleValue.formatted()
-            else -> ""
+            else -> doubleValue.formatted()
         }
 
         ExifInterface.TAG_SATURATION -> when (value.toShortOrNull()) {
-            ExifInterface.SATURATION_LOW -> "Low"
-            ExifInterface.SATURATION_HIGH -> "High"
             ExifInterface.SATURATION_NORMAL -> "Normal"
+            SATURATION_LOW -> "Low"
+            SATURATION_HIGH -> "High"
             else -> "Normal"
         }
 
@@ -321,26 +319,20 @@ private fun formattedValue(exif: ExifInterface, tag: String): String {
 
         ExifInterface.TAG_FOCAL_LENGTH_IN_35MM_FILM -> when (val fValue = value.toShort()) {
             0.toShort() -> "Unknown"
-            fValue -> "${fValue}mm"
-            else -> ""
+            else -> "${fValue}mm"
         }
 
         ExifInterface.TAG_FOCAL_LENGTH -> when (val fValue = exif.getAttributeDouble(tag, 0.0)) {
             0.0 -> "Unknown"
-            fValue -> "${fValue}mm"
-            else -> ""
+            else -> "${fValue}mm"
         }
 
         ExifInterface.TAG_SHUTTER_SPEED_VALUE -> when (val shutterSpeed = exif.getAttributeDouble(tag, 0.0)) {
             0.0 -> "Unknown"
-            shutterSpeed -> shutterSpeed.formatted()
-            else -> ""
+            else -> shutterSpeed.formatted()
         }
 
-        ExifInterface.TAG_MAX_APERTURE_VALUE -> when (val apertureValue = exif.getAttributeDouble(tag, 0.0)) {
-            apertureValue -> apertureValue.formatted()
-            else -> ""
-        }
+        ExifInterface.TAG_MAX_APERTURE_VALUE -> exif.getAttributeDouble(tag, 0.0).formatted()
 
         ExifInterface.TAG_GPS_VERSION_ID -> {
             val bytes = exif.getAttributeBytes(tag)

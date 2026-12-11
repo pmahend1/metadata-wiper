@@ -57,6 +57,13 @@ android {
         compose = true
     }
     compileSdkMinor = 1
+
+    // Robolectric reads the merged resources, so tests see the real strings in each locale.
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
 }
 
 kotlin {
@@ -80,6 +87,7 @@ dependencies {
     implementation(libs.androidx.core.splash)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -105,6 +113,11 @@ kover {
                 classes("*.ComposableSingletons*",
                         "com.prateekmahendrakar.metadatawiper.MainActivity*")
                 packages("com.prateekmahendrakar.metadatawiper.ui.theme")
+                // MediaExtractor, MediaCodec and pdfium don't run under Robolectric; the instrumented tests cover these.
+                classes("com.prateekmahendrakar.metadatawiper.verify.MediaDecodeVerifier*",
+                        "com.prateekmahendrakar.metadatawiper.verify.PdfVerifier*",
+                        "com.prateekmahendrakar.metadatawiper.pdf.PdfPages*",
+                        "com.prateekmahendrakar.metadatawiper.ui.PdfPageDecoder*")
             }
         }
         variant("unit") {
@@ -112,6 +125,14 @@ kover {
                 header = "Line coverage by package"
                 groupBy = GroupingEntityType.PACKAGE
                 format = "<entity>: <value>%"
+            }
+        }
+        // :app's classes alone, so each module has to reach the minimum on its own. CI runs koverVerifyDebug.
+        variant("debug") {
+            verify {
+                rule {
+                    minBound(95)
+                }
             }
         }
     }

@@ -24,7 +24,7 @@ fun skipReasonsText(counts: Map<SkipReason, Int>,
 }
 
 @PluralsRes
-private fun pluralOf(reason: SkipReason): Int {
+internal fun pluralOf(reason: SkipReason): Int {
     return when (reason) {
         SkipReason.Damaged -> R.plurals.skip_damaged
         is SkipReason.Unsupported -> when (reason.reason) {

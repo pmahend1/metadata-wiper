@@ -8,6 +8,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.StripReport
 import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
 import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
+import com.prateekmahendrakar.metadatawiper.metadata.tiff.ExifBlockInspector
 import com.prateekmahendrakar.metadatawiper.metadata.tiff.MinimalExifWriter
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -148,6 +149,38 @@ class PngHandlerTest {
         for (name in fixtureNames) {
             val input = harness.fixture(name)
             harness.assertRejectsEveryTruncation(name, input, chunks(input).last().end.toInt())
+        }
+    }
+
+    // Compressed text, a keyword without its terminator and an odd-sized time are listed without a value.
+    @Test
+    fun listsChunksItCantReadWithoutAValue() {
+        val clean = harness.fixture("png-clean.png")
+        val input = withChunks(clean,
+                               pngChunk("zTXt", "Comment".toByteArray() + bytes(0, 0, 0x78, 0x9C)),
+                               pngChunk("iTXt", "Author".toByteArray() + bytes(0, 1, 0, 0, 0) + "Jane".toByteArray()),
+                               pngChunk("tEXt", "Unterminated".toByteArray()),
+                               pngChunk("tIME", ByteArray(3)),
+                               pngChunk("eXIf", "not a TIFF".toByteArray()))
+        val result = harness.inspect(input)
+
+        assertEquals(listOf("Comment", "Author", "Unterminated", "Modification time", "EXIF block"), result.items.map { it.label })
+        assertEquals(listOf("", "", "", "", ""), result.items.map { it.detail })
+        assertEquals(listOf(ExifBlockInspector.DAMAGED_WARNING), result.warnings)
+        assertArrayEquals(clean, harness.strip(input).first)
+    }
+
+    @Test
+    fun rejectsFilesWithoutTheirRequiredChunks() {
+        val signature = bytes(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+        val header = chunks(harness.fixture("png-clean.png")).first().let { bytesOf(harness.fixture("png-clean.png"), it) }
+        val end = pngChunk("IEND", ByteArray(0))
+        val cases = mapOf("doesn't start with an IHDR" to signature + end,
+                          "has no image data" to signature + header + end,
+                          "invalid length" to signature + bytes(0xFF, 0xFF, 0xFF, 0xFF) + "IHDR".toByteArray())
+        for ([message, input] in cases) {
+            val failure = assertThrows(message, MalformedFileException::class.java) { harness.inspect(input) }
+            assertTrue("$message: ${failure.message}", failure.message!!.contains(message))
         }
     }
 

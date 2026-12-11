@@ -170,6 +170,43 @@ class MatroskaMediaInfoTest {
         assertTrue(crcMatches(output, outputAttachments))
     }
 
+    // A kept Tag keeps its target level and type; any other field of its Targets could say more than the level.
+    @Test
+    fun keepsOnlyTheTargetLevelOfAKeptTag() {
+        val targets = EbmlBuilder.master(EbmlId.TARGETS,
+                                         EbmlBuilder.unsigned(EbmlId.TARGET_TYPE_VALUE, 50),
+                                         EbmlBuilder.text(EbmlId.TARGET_TYPE, "ALBUM"),
+                                         EbmlBuilder.unsigned(0x63FFL, 1))
+        val output = harness.strip(file(EbmlBuilder.master(EbmlId.TAGS, EbmlBuilder.master(EbmlId.TAG, targets, simpleTag("TITLE", "Fixture Album"))))).first
+
+        val reader = reader(output)
+        val tags = reader.children(segment(output)).first { it.id == EbmlId.TAGS }
+        val keptTargets = reader.children(reader.children(tags).first()).first()
+        assertEquals(listOf(EbmlId.TARGET_TYPE_VALUE, EbmlId.TARGET_TYPE), reader.children(keptTargets).map { it.id })
+    }
+
+    // Tags that can't be read are still removed, as one row.
+    @Test
+    fun removesTagsItCannotRead() {
+        val input = file(EbmlBuilder.master(EbmlId.TAGS, EbmlBuilder.element(EbmlId.TAG, ByteArray(3))))
+        assertEquals(listOf(MetadataLabel.TAGS), harness.inspect(input).items.map { it.label })
+    }
+
+    // Fonts stay for the subtitles, so the other attachments and unknown elements around them are voided one by one.
+    @Test
+    fun keepsFontsAndVoidsEverythingElseInAttachments() {
+        val attachments = EbmlBuilder.master(EbmlId.ATTACHMENTS,
+                                             attachment("subtitles.ttf", "font/ttf", ByteArray(16) { 1 }, ""),
+                                             attachment("notes.pdf", "application/pdf", "Jane's notes".toByteArray(), ""),
+                                             EbmlBuilder.text(0x4FFFL, "unknown"))
+        val [output, report] = harness.strip(file(attachments = attachments))
+
+        harness.assertHas(report.removed, MetadataCategory.EmbeddedMedia, MetadataLabel.ATTACHED_FILE, "notes.pdf")
+        harness.assertHas(report.removed, MetadataCategory.Other, MetadataLabel.UNKNOWN_ELEMENT, "0x4FFF")
+        assertEquals(-1, indexOf(output, "Jane".toByteArray()))
+        assertEquals(-1, indexOf(output, "unknown".toByteArray()))
+    }
+
     @Test
     fun removesCoversItCannotKeep() {
         val photo = harness.fixture("jpeg-camera.jpg")

@@ -85,6 +85,22 @@ class BoxReaderTest {
         assertThrows(MalformedFileException::class.java) { readTopLevel(bytes) }
     }
 
+    @Test
+    fun rejectsMoreBoxesThanItReads() {
+        val freeBox = box("free")
+        val bytes = ByteArray(freeBox.size * 100_001) { index -> freeBox[index % freeBox.size] }
+        assertThrows(MalformedFileException::class.java) { read(bytes) }
+        assertThrows(MalformedFileException::class.java) { readTopLevel(bytes) }
+    }
+
+    @Test
+    fun rejectsAFullBoxTooShortForItsVersionAndFlags() {
+        val bytes = box("meta", ByteArray(3))
+        val reader = BoxReader(BinaryReader(ByteArrayChannel(bytes)))
+        val meta = reader.read(0, bytes.size.toLong()).single()
+        assertThrows(MalformedFileException::class.java) { reader.fullBoxDataStart(meta) }
+    }
+
     private fun readTopLevel(bytes: ByteArray): TopLevelBoxes = BoxReader(BinaryReader(ByteArrayChannel(bytes))).readTopLevel()
 
     private fun read(bytes: ByteArray): List<Box> = BoxReader(BinaryReader(ByteArrayChannel(bytes))).read(0, bytes.size.toLong())

@@ -24,7 +24,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build, test and lint
-        run: ./gradlew assembleDebug :metadata:test testDebugUnitTest lintDebug
+        run: ./gradlew assembleDebug :metadata:test testDebugUnitTest lintDebug :metadata:koverVerify :app:koverVerifyDebug
 
       # A dependency can add INTERNET through manifest merging, so check the merged result.
       - name: Check merged manifest has no INTERNET permission

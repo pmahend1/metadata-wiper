@@ -2,6 +2,7 @@ package com.prateekmahendrakar.metadatawiper.metadata.matroska
 
 import com.prateekmahendrakar.metadatawiper.metadata.FileFormat
 import com.prateekmahendrakar.metadatawiper.metadata.HandlerHarness
+import com.prateekmahendrakar.metadatawiper.metadata.MalformedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarning
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarningKind
@@ -93,6 +94,44 @@ class MatroskaSyntheticFileTest {
         assertTrue(report.removed.any { it.label == "Embedded data" && it.byteSize == 21L })
         assertEquals(input.size - 21, output.size)
         assertArrayEquals(output, harness.strip(output).first)
+    }
+
+    @Test
+    fun removesSegmentFileNamesDatesAndLongTitles() {
+        val longTitle = "T".repeat(4097)
+        val info = EbmlBuilder.master(EbmlId.INFO,
+                                      EbmlBuilder.unsigned(EbmlId.TIMESTAMP_SCALE, 1_000_000),
+                                      EbmlBuilder.text(EbmlId.SEGMENT_FILENAME, "Jane's holiday.mkv"),
+                                      EbmlBuilder.element(EbmlId.DATE_UTC, ByteArray(4) { 1 }),
+                                      EbmlBuilder.text(EbmlId.TITLE, longTitle))
+        val [output, report] = harness.strip(file(EbmlBuilder.master(EbmlId.SEGMENT, info)))
+
+        harness.assertHas(report.removed, MetadataCategory.Other, "File name", "Jane's holiday.mkv")
+        harness.assertHas(report.removed, MetadataCategory.DateTime, "Creation time", "")
+        // Only the start of a long value is read for the report.
+        assertTrue(report.removed.any { it.label == "Title" && it.byteSize == 4101L && longTitle.startsWith(it.detail) })
+        assertEquals(-1, String(output, Charsets.ISO_8859_1).indexOf("Jane"))
+    }
+
+    // Chapters without a title, and unknown elements in Tracks, are kept as they are.
+    @Test
+    fun keepsChaptersWithoutTitlesAndWarnsAboutUnknownTrackElements() {
+        val chapters = EbmlBuilder.master(EbmlId.CHAPTERS, EbmlBuilder.master(EbmlId.EDITION_ENTRY, EbmlBuilder.unsigned(0x45BCL, 1)))
+        val tracks = EbmlBuilder.master(EbmlId.TRACKS, videoTrack, EbmlBuilder.unsigned(0x5B5BL, 1))
+        val input = file(EbmlBuilder.master(EbmlId.SEGMENT, tracks, chapters))
+
+        assertEquals(listOf(MetadataWarning(MetadataWarningKind.UnknownElementsKept, listOf("0x5B5B"))), harness.inspect(input).warnings)
+        assertArrayEquals(input, harness.strip(input).first)
+    }
+
+    @Test
+    fun rejectsFilesThatDontStartWithAHeaderAndASegment() {
+        val cases = mapOf("doesn't start with an EBML header" to EbmlBuilder.master(EbmlId.SEGMENT, info),
+                          "Expected a Segment" to EbmlBuilder.header("webm") + EbmlBuilder.text(0x4321L, "x"))
+        for ([message, input] in cases) {
+            val failure = assertThrows(message, MalformedFileException::class.java) { harness.inspect(input) }
+            assertTrue("$message: ${failure.message}", failure.message!!.contains(message))
+        }
     }
 
     @Test

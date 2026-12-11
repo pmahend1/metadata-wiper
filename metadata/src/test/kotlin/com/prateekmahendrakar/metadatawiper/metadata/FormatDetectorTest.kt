@@ -98,11 +98,17 @@ class FormatDetectorTest {
                            ebml("mkv3"),
                            ebmlWithoutDocType(),
                            bytes(0x1A, 0x45, 0xDF, 0xA3),
+                           // EBML headers whose sizes are zero, cut off, too long for an ID, or past the header.
+                           bytes(0x1A, 0x45, 0xDF, 0xA3, 0x00),
+                           bytes(0x1A, 0x45, 0xDF, 0xA3, 0x40),
+                           bytes(0x1A, 0x45, 0xDF, 0xA3, 0x88, 0x08, 0, 0, 0, 0, 0x81, 0),
+                           bytes(0x1A, 0x45, 0xDF, 0xA3, 0x84, 0x42, 0x82, 0x88),
                            // A lone 0x47 is just a 'G', not a transport stream.
                            ascii("Gx") + ByteArray(400),
                            transportStream(packetSize = 188, syncOffset = 0).copyOf(300),
                            // Only the first page of an Ogg stream has the beginning-of-stream flag.
                            oggPage(ascii("OpusHead")).also { it[5] = 0 },
+                           oggPage(ascii("OpusHead")).also { it[4] = 1 },
                            ascii("#!AMR"),
                            ascii("ID3 is a tagging format for MP3 files.\n"),
                            // One plausible MPEG audio header, with no matching one where the frame ends.

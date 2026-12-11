@@ -39,6 +39,14 @@ class ChannelSliceTest {
     }
 
     @Test
+    fun readsNothingIntoAFullBuffer() {
+        val slice = ChannelSlice(ByteArrayChannel(bytes), FileSpan(90, 95))
+
+        assertEquals(0, slice.read(ByteBuffer.allocate(0)))
+        assertEquals(0L, slice.position())
+    }
+
+    @Test
     fun readsFromAnyPositionTheParentIsLeftAt() {
         val parent = ByteArrayChannel(bytes)
         val slice = ChannelSlice(parent, FileSpan(40, 50))

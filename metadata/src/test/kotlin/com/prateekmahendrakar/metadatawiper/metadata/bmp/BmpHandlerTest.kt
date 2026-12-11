@@ -9,6 +9,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.StripReport
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -109,6 +110,54 @@ class BmpHandlerTest {
             harness.assertRejectsEveryTruncation(name, input, input.size)
         }
     }
+
+    // Headers older than V5 have no color profile, so these files are copied unchanged.
+    @Test
+    fun copiesFilesWithOlderHeadersUnchanged() {
+        val cases = mapOf("core header" to bmp(core(width = 2, height = 2, bitsPerPixel = 24), pixels = 16),
+                          "info header" to bmp(info(width = 2, height = -2, bitsPerPixel = 24), pixels = 16),
+                          "run-length encoded" to bmp(info(width = 2, height = 2, bitsPerPixel = 8, compression = 1, imageSize = 6), pixels = 6))
+        for ([name, input] in cases) {
+            assertEquals(name, emptyList<MetadataItem>(), harness.inspect(input).items)
+            assertArrayEquals(name, input, harness.strip(input).first)
+        }
+    }
+
+    @Test
+    fun rejectsDamagedHeaders() {
+        val cases = mapOf("unknown info header size" to bmp(littleEndian(20) + ByteArray(16), pixels = 0),
+                          "starts inside its headers" to bmp(info(width = 2, height = 2, bitsPerPixel = 24), pixels = 16, pixelOffset = 20),
+                          "invalid dimensions" to bmp(info(width = 0, height = 2, bitsPerPixel = 24), pixels = 16))
+        for ([message, input] in cases) {
+            val failure = assertThrows(message, MalformedFileException::class.java) { harness.inspect(input) }
+            assertTrue("$message: ${failure.message}", failure.message!!.contains(message))
+        }
+    }
+
+    private fun core(width: Int,
+                     height: Int,
+                     bitsPerPixel: Int): ByteArray {
+        return littleEndian(12) + littleEndian16(width) + littleEndian16(height) + littleEndian16(1) + littleEndian16(bitsPerPixel)
+    }
+
+    private fun info(width: Int,
+                     height: Int,
+                     bitsPerPixel: Int,
+                     compression: Int = 0,
+                     imageSize: Int = 0): ByteArray {
+        return littleEndian(40) + littleEndian(width) + littleEndian(height) + littleEndian16(1) + littleEndian16(bitsPerPixel) +
+               littleEndian(compression) + littleEndian(imageSize) + ByteArray(16)
+    }
+
+    // A file header, [header], then [pixels] bytes of pixel data right after it unless [pixelOffset] says otherwise.
+    private fun bmp(header: ByteArray,
+                    pixels: Int,
+                    pixelOffset: Int = 14 + header.size): ByteArray {
+        val size = 14 + header.size + pixels
+        return "BM".toByteArray() + littleEndian(size) + ByteArray(4) + littleEndian(pixelOffset) + header + ByteArray(pixels) { 0x55 }
+    }
+
+    private fun littleEndian16(value: Int): ByteArray = ByteBuffer.allocate(2).order(ByteOrder.LITTLE_ENDIAN).putShort(value.toShort()).array()
 
     private fun littleEndian(value: Int): ByteArray = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(value).array()
 }

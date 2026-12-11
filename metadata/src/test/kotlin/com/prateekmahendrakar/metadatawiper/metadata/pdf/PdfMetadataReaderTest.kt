@@ -56,6 +56,43 @@ class PdfMetadataReaderTest {
     }
 
     @Test
+    fun listsInfoNamesNumbersAndBooleans() {
+        val builder = PdfSamples.document()
+        builder.set(20, "<< /Department /Sales /Revision 3 /Reviewed true /Pages [1 2] >>")
+        val items = inspect(builder.build("$root /Info 20 0 R"))
+        assertEquals(listOf(MetadataItem(MetadataCategory.Other, "Department", "Sales", 0),
+                            MetadataItem(MetadataCategory.Other, "Revision", "3", 0),
+                            MetadataItem(MetadataCategory.Other, "Reviewed", "true", 0)),
+                     items)
+    }
+
+    @Test
+    fun listsXmpCoordinates() {
+        val packet = """
+            <x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+            <rdf:Description rdf:about="" xmlns:exif="http://ns.adobe.com/exif/1.0/" exif:GPSLatitude="48,51.49N"/>
+            </rdf:RDF></x:xmpmeta>
+        """.trimIndent()
+        val builder = PdfSamples.document(catalogEntries = "/Metadata 20 0 R")
+        builder.addStream("/Type /Metadata /Subtype /XML", latin1(packet), number = 20)
+        harness.assertHas(inspect(builder.build(root)), MetadataCategory.Location, MetadataLabel.GPS, "48,51.49N")
+    }
+
+    @Test
+    fun countsXmpItCantDecodeOrIsTooLargeToRead() {
+        val tooLarge = ByteArray(4 * 1024 * 1024 + 1) { ' '.code.toByte() }
+        val streams = mapOf("damaged" to ("/Type /Metadata /Subtype /XML /Filter /FlateDecode" to latin1("not deflated")),
+                            "unknown filter" to ("/Type /Metadata /Subtype /XML /Filter /JBIG2Decode" to latin1(xmp)),
+                            "too large" to ("/Type /Metadata /Subtype /XML" to latin1(xmp) + tooLarge))
+        for ([name, stream] in streams) {
+            val builder = PdfSamples.document(catalogEntries = "/Metadata 20 0 R")
+            builder.addStream(stream.first, stream.second, number = 20)
+            val items = inspect(builder.build(root))
+            assertEquals(name, listOf(MetadataLabel.XMP), items.map { it.label })
+        }
+    }
+
+    @Test
     fun listsTheDocumentId() {
         val items = inspect(PdfSamples.document().build("$root /ID [<0A1B2C> <0A1B2C>]"))
         assertEquals(listOf(MetadataItem(MetadataCategory.Other, MetadataLabel.DOCUMENT_ID, "0a1b2c")), items)

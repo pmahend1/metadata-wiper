@@ -4,6 +4,8 @@ import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataItem
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MetadataSectionsTest {
@@ -57,6 +59,12 @@ class MetadataSectionsTest {
         val sections = MetadataSections.of(groups, StripOptions())
         assertEquals(listOf("Attached file"), sections.attached.map { it.label })
         assertEquals(emptyList<MetadataRow>(), sections.kept)
+        assertFalse(sections.isEmpty)
+    }
+
+    @Test
+    fun nothingFoundMeansEmptySections() {
+        assertTrue(MetadataSections.of(emptyList(), StripOptions()).isEmpty)
     }
 
     @Test

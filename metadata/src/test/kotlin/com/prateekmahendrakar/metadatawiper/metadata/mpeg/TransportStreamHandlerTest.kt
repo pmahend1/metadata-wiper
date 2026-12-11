@@ -186,6 +186,49 @@ class TransportStreamHandlerTest {
         assertRejected(input.copyOf().also { it[188 * 2 + 4] = 0x01 }, MalformedFileException::class.java)
     }
 
+    @Test
+    fun readsAProgramMapSplitOverPackets() {
+        val builder = TransportStreamBuilder()
+        builder.extraStreams = listOf(0x0F to ByteArray(200))
+        val input = builder.build(listOf(plainUnit(0x41)))
+        val result = harness.inspect(input)
+        assertEquals(emptyList<MetadataItem>(), result.items)
+        assertEquals(emptyList<MetadataWarning>(), result.warnings)
+    }
+
+    @Test
+    fun rejectsDamagedProgramTables() {
+        // Program 1, version 0, section 0 of 0, then the PCR PID.
+        val head = byteArrayOf(0, 1, 0xC1.toByte(), 0, 0, 0xE1.toByte(), 0x00)
+        val noProgramInfo = head + byteArrayOf(0xF0.toByte(), 0)
+        val bodies = mapOf("Table section is too short" to byteArrayOf(0, 1),
+                           "is too short" to head.copyOf(5),
+                           "program descriptors past its end" to head + byteArrayOf(0xF0.toByte(), 50),
+                           "truncated stream entry" to noProgramInfo + byteArrayOf(0x1B, 0xE1.toByte(), 0),
+                           "stream descriptors past its end" to noProgramInfo + byteArrayOf(0x1B, 0xE1.toByte(), 0, 0xF0.toByte(), 10),
+                           "runs past its entry" to noProgramInfo + byteArrayOf(0x1B, 0xE1.toByte(), 0, 0xF0.toByte(), 3, 0x05, 10, 0x4B))
+        for ([message, body] in bodies) {
+            val builder = TransportStreamBuilder()
+            builder.programMapBody = body
+            val failure = assertRejected(builder.build(listOf(plainUnit(0x41))), MalformedFileException::class.java)
+            assertTrue("$message: ${failure.message}", failure.message!!.contains(message))
+        }
+
+        val missingMap = TransportStreamBuilder()
+        missingMap.includesProgramMap = false
+        val missing = assertRejected(missingMap.build(listOf(plainUnit(0x41))), MalformedFileException::class.java)
+        assertTrue(missing.message!!.contains("missing the program map"))
+
+        val pastThePacket = TransportStreamBuilder()
+        pastThePacket.pointerField = 200
+        val past = assertRejected(pastThePacket.build(listOf(plainUnit(0x41))), MalformedFileException::class.java)
+        assertTrue(past.message!!.contains("starts past its packet"))
+
+        val split = TransportStreamBuilder()
+        split.programMapBody = byteArrayOf(0, 1, 0xC1.toByte(), 1, 1, 0xE1.toByte(), 0x00, 0xF0.toByte(), 0)
+        assertEquals(UnsupportedReason.NotYetSupported, assertRejected(split.build(listOf(plainUnit(0x41))), UnsupportedFileException::class.java).reason)
+    }
+
     // endregion Synthetic
 
     // The Phase 2 contract: removed items are gone, nothing moved, nothing else changed, and a second strip changes nothing.

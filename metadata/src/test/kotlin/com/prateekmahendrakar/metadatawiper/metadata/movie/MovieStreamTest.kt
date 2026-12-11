@@ -5,9 +5,11 @@ import com.prateekmahendrakar.metadatawiper.metadata.HandlerHarness
 import com.prateekmahendrakar.metadatawiper.metadata.MalformedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataLabel
+import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
 import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
 import com.prateekmahendrakar.metadatawiper.metadata.isobmff.BoxReader
+import com.prateekmahendrakar.metadatawiper.metadata.isobmff.TestBoxes.box
 import com.prateekmahendrakar.metadatawiper.metadata.nal.SeiTestData
 import com.prateekmahendrakar.metadatawiper.metadata.nal.SeiTestData.accessUnitDelimiter
 import com.prateekmahendrakar.metadatawiper.metadata.nal.SeiTestData.cameraMdpm
@@ -95,6 +97,45 @@ class MovieStreamTest {
         val broken = MovieTestTrack("vide", "avc1", listOf(listOf(cameraSample(VideoCodec.H264, 4, 0x41).copyOf(60))),
                                     sampleEntryExtras = visualEntryExtras(VideoCodec.H264, 4))
         assertThrows(MalformedFileException::class.java) { harness.inspect(MovieBuilder(listOf(broken)).build().bytes) }
+    }
+
+    // Other video formats aren't split into NAL units, and neither is an entry whose boxes don't add up.
+    @Test
+    fun leavesSamplesItCantSplitAsTheyAre() {
+        val brokenChild = ByteArray(70) + box("pasp", ByteArray(0)).copyOf(8).also { it[3] = 4 }
+        val cases = mapOf("mp4v" to ByteArray(70), "avc1" to brokenChild)
+        for ([format, extras] in cases) {
+            val track = MovieTestTrack("vide", format, listOf(listOf(cameraSample(VideoCodec.H264, 4, 0x41))), sampleEntryExtras = extras)
+            val input = MovieBuilder(listOf(track)).build().bytes
+            assertTrue(format, harness.inspect(input).items.none { it.label == MetadataLabel.RECORDING_DATA })
+            assertArrayEquals(format, input, harness.strip(input).first)
+        }
+    }
+
+    @Test
+    fun findsTheConfigurationAfterOtherBoxes() {
+        val extras = visualEntryExtras(VideoCodec.H264, 4).let { it.copyOf(70) + box("pasp", ByteArray(8)) + it.copyOfRange(70, it.size) }
+        val track = MovieTestTrack("vide", "avc1", listOf(listOf(cameraSample(VideoCodec.H264, 4, 0x41))), sampleEntryExtras = extras)
+        val output = harness.strip(MovieBuilder(listOf(track)).build().bytes).first
+        assertEquals(-1, output.indexOf(mdpm))
+    }
+
+    @Test
+    fun refusesEntriesThatCantBeSplitReliably() {
+        val sample = listOf(listOf(cameraSample(VideoCodec.H264, 4, 0x41)))
+        val tooShort = MovieTestTrack("vide", "avc1", sample, sampleEntryExtras = ByteArray(70) + box("avcC", byteArrayOf(1, 0x64, 0, 0x1F)))
+        val threeByteLengths = MovieTestTrack("vide", "avc1", sample, sampleEntryExtras = visualEntryExtras(VideoCodec.H264, 3))
+        for (track in listOf(tooShort, threeByteLengths)) {
+            assertThrows(MalformedFileException::class.java) { harness.inspect(MovieBuilder(listOf(track)).build().bytes) }
+        }
+
+        val mixed = MovieTestTrack("vide", "avc1", sample, sampleEntryExtras = visualEntryExtras(VideoCodec.H264, 4),
+                                   moreSampleEntries = listOf("mp4v" to ByteArray(70)))
+        val changingLengths = MovieTestTrack("vide", "avc1", sample, sampleEntryExtras = visualEntryExtras(VideoCodec.H264, 4),
+                                             moreSampleEntries = listOf("avc1" to visualEntryExtras(VideoCodec.H264, 2)))
+        for (track in listOf(mixed, changingLengths)) {
+            assertThrows(UnsupportedFileException::class.java) { harness.inspect(MovieBuilder(listOf(track)).build().bytes) }
+        }
     }
 
     @Test

@@ -195,6 +195,14 @@ class FlacHandlerTest {
     }
 
     @Test
+    fun removesACommentPictureThatIsntBase64() {
+        val input = flac(listOf(streamInfoType to info, commentType to comment("", "TITLE=Song", "METADATA_BLOCK_PICTURE=!not base64!")))
+        val output = harness.strip(input).first
+        assertEquals(listOf(MetadataLabel.TITLE), harness.inspect(output).items.map { it.label })
+        harness.assertNoText("picture", output, "not base64")
+    }
+
+    @Test
     fun reportsForeignMetadataAndLeftoverPadding() {
         val foreign = "riff".toByteArray() + "bext".toByteArray() + "Alice's recorder".toByteArray()
         val padding = ByteArray(64).also { "old title".toByteArray().copyInto(it) }
@@ -268,6 +276,12 @@ class FlacHandlerTest {
             assertThrows(name, MalformedFileException::class.java) { harness.inspect(input) }
             assertThrows(name, MalformedFileException::class.java) { harness.strip(input) }
         }
+    }
+
+    @Test
+    fun rejectsBlocksWithoutASignature() {
+        val input = "fLaX".toByteArray() + FlacBlockReader.header(streamInfoType, 34, isLast = true) + info
+        assertThrows(MalformedFileException::class.java) { FlacBlockReader(BinaryReader(ByteArrayChannel(input))).read(0) }
     }
 
     @Test

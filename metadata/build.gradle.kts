@@ -21,4 +21,12 @@ kover {
             add("jvm")
         }
     }
+    // The same minimum as :app's, checked on this module's classes alone. CI runs koverVerify.
+    reports {
+        verify {
+            rule {
+                minBound(95)
+            }
+        }
+    }
 }

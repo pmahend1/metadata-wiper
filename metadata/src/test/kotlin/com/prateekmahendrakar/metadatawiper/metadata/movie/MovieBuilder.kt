@@ -111,8 +111,9 @@ class MovieBuilder(private val tracks: List<MovieTestTrack>) {
                      offsets: LongArray): ByteArray {
         val samples = track.chunks.flatten()
         val sampleEntry = box(track.sampleFormat, ByteArray(6), u16(1), track.sampleEntryExtras)
+        val moreEntries = track.moreSampleEntries.map { [format, extras] -> box(format, ByteArray(6), u16(1), extras) }
         return box("stbl",
-                   fullBox("stsd", 0, 0, u32(1), sampleEntry),
+                   fullBox("stsd", 0, 0, u32(1L + moreEntries.size), sampleEntry, *moreEntries.toTypedArray()),
                    fullBox("stts", 0, 0, u32(1), u32(samples.size.toLong()), u32(1)),
                    stsc(track),
                    chunkOffsets(track, offsets),

@@ -114,6 +114,21 @@ class PdfDocumentReaderTest {
     }
 
     @Test
+    fun reconstructsWhenTheCrossReferenceIsOutOfRange() {
+        val table = String(sample("Alice").build(trailer), Charsets.ISO_8859_1)
+        val stream = String(sample("Alice").build(trailer, PdfTestLayout.Stream), Charsets.ISO_8859_1)
+        val cases = mapOf("/Prev outside the file" to table.replace("/Size", "/Prev 99999999 /Size"),
+                          "/W too wide" to stream.replace("/W [1 4 2]", "/W [1 9 2]"),
+                          "/Index negative" to stream.replace("/Index [", "/Index [-5 1 "))
+        for ([name, text] in cases) {
+            assertTrue(name, text != table && text != stream)
+            val document = read(latin1(text))
+            assertTrue(name, document.reconstructed)
+            assertEquals(name, "Alice", author(document))
+        }
+    }
+
+    @Test
     fun rejectsAFileWithoutACatalog() {
         val builder = PdfBuilder()
         builder.set(1, "<< /Type /Font >>")
@@ -151,6 +166,31 @@ class PdfDocumentReaderTest {
         builder.addStream("", latin1("BT ET"), length = "4000", number = PdfSamples.pageNumber(1) + 1)
         val wrong = read(builder.build("/Root ${PdfSamples.CATALOG} 0 R"))
         assertEquals(5L, (wrong.resolve(PdfReference(PdfSamples.pageNumber(1) + 1, 0)) as PdfStream).data.length)
+    }
+
+    @Test
+    fun reconstructsStreamsWithIndirectLengths() {
+        val content = PdfSamples.pageNumber(1) + 1
+        val lengths = mapOf("found" to "21 0 R", "missing" to "30 0 R", "damaged" to "22 0 R")
+        for ([name, length] in lengths) {
+            val builder = PdfSamples.document(pageCount = 1)
+            builder.set(21, "5")
+            builder.set(22, "[1 2")
+            builder.addStream("", latin1("BT ET"), length = length, number = content)
+            val document = read(builder.build("/Root ${PdfSamples.CATALOG} 0 R", PdfTestLayout.None))
+            assertTrue(name, document.reconstructed)
+            assertEquals(name, 5L, (document.resolve(PdfReference(content, 0)) as PdfStream).data.length)
+            assertTrue(name, document.dictionary(PdfReference(content, 0))?.containsKey("Length") == true)
+        }
+    }
+
+    @Test
+    fun skipsObjectNumbersTooLargeToBeObjectsWhenReconstructing() {
+        val builder = sample("Alice")
+        builder.addStream("", latin1("9999999999 0 obj"), number = 25)
+        val document = read(builder.build(trailer, PdfTestLayout.None))
+        assertTrue(document.reconstructed)
+        assertEquals("Alice", author(document))
     }
 
     @Test

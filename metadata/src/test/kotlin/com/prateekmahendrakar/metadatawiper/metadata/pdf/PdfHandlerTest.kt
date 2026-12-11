@@ -101,6 +101,13 @@ class PdfHandlerTest {
         assertTrue(String(compressed, Charsets.ISO_8859_1).startsWith("%PDF-1.5\n"))
     }
 
+    @Test
+    fun splitsManyObjectsOverSeveralObjectStreams() {
+        val output = harness.strip(PdfSamples.document(pageCount = 120).build(root, PdfTestLayout.ObjectStreams)).first
+        assertEquals(2, Regex("/Type /ObjStm").findAll(String(output, Charsets.ISO_8859_1)).count())
+        Loader.loadPDF(output).use { assertEquals(120, it.numberOfPages) }
+    }
+
     // Numbers count up from the catalog, so gaps can't hint at what was taken out.
     @Test
     fun renumbersObjectsFromOne() {
