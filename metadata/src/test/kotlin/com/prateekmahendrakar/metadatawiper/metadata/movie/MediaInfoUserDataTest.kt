@@ -13,8 +13,11 @@ import com.prateekmahendrakar.metadatawiper.metadata.isobmff.Box
 import com.prateekmahendrakar.metadatawiper.metadata.isobmff.BoxReader
 import com.prateekmahendrakar.metadatawiper.metadata.isobmff.TestBoxes.ascii
 import com.prateekmahendrakar.metadatawiper.metadata.isobmff.TestBoxes.box
+import com.prateekmahendrakar.metadatawiper.metadata.isobmff.TestBoxes.concat
 import com.prateekmahendrakar.metadatawiper.metadata.isobmff.TestBoxes.fullBox
+import com.prateekmahendrakar.metadatawiper.metadata.isobmff.TestBoxes.largeBox
 import com.prateekmahendrakar.metadatawiper.metadata.isobmff.TestBoxes.u32
+import com.prateekmahendrakar.metadatawiper.metadata.isobmff.TestBoxes.u64
 import com.prateekmahendrakar.metadatawiper.metadata.isobmff.TestBoxes.u8
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -135,6 +138,24 @@ class MediaInfoUserDataTest {
     }
 
     @Test
+    fun keepsNothingFromBoxesWithLargeHeadersOrALongHandler() {
+        val list = box("ilst", text("©nam", "Song"))
+        val largeUserData = MovieBuilder(listOf(audio)).apply {
+            majorBrand = "M4A "
+            moovExtras = listOf(largeBox("udta", itemList(text("©nam", "Song"))))
+        }.build().bytes
+        val largeMeta = concat(u32(1), ascii("meta"), u64(16L + 4 + handler("mdir").size + list.size), u32(0), handler("mdir"), list)
+        val longHandler = fullBox("meta", 0, 0, handler("mdir", ByteArray(4096)), list)
+        val inputs = mapOf("large udta" to largeUserData,
+                           "large meta" to movieWith(largeMeta),
+                           "long handler" to movieWith(longHandler))
+        for ([name, input] in inputs) {
+            assertTrue(name, m4a.inspect(input).items.none { it.category == MetadataCategory.MediaInfo })
+            assertEquals(name, emptyList<MetadataItem>(), m4a.inspect(m4a.strip(input).first).items)
+        }
+    }
+
+    @Test
     fun removesCoverArtItCannotClean() {
         val input = movieWith(itemList(text("©nam", "Song"), box("covr", data(27, "BM".toByteArray() + ByteArray(40)))))
 
@@ -156,8 +177,12 @@ class MediaInfoUserDataTest {
 
     private fun itemList(vararg entries: ByteArray,
                          handlerType: String = "mdir"): ByteArray {
-        val handler = fullBox("hdlr", 0, 0, u32(0), ascii(handlerType), ascii("appl"), u32(0), u32(0), u8(0))
-        return fullBox("meta", 0, 0, handler, box("ilst", *entries))
+        return fullBox("meta", 0, 0, handler(handlerType), box("ilst", *entries))
+    }
+
+    private fun handler(handlerType: String,
+                        name: ByteArray = ByteArray(0)): ByteArray {
+        return fullBox("hdlr", 0, 0, u32(0), ascii(handlerType), ascii("appl"), u32(0), u32(0), name, u8(0))
     }
 
     private fun text(type: String,

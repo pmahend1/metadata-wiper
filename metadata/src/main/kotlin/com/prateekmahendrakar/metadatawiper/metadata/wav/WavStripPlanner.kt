@@ -61,7 +61,7 @@ class WavStripPlanner(private val input: SeekableByteChannel,
         const val UMID = "umid"
         const val CART = "cart"
         const val DISP = "DISP"
-        val xmlChunks = setOf("iXML", "axml")
+        private val xmlChunks = setOf("iXML", "axml")
 
         // A bext chunk is 602 bytes plus its coding history, which can be long; the report needs only the start of it.
         const val MAX_BEXT_READ = 4096

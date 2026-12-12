@@ -65,6 +65,11 @@ class BinaryReaderTest {
     }
 
     @Test(expected = MalformedFileException::class)
+    fun rejectsAFileCutShortWhileItsRead() {
+        BinaryReader(ShortChannel(data, data.size + 4L)).apply { seek(6) }.readU32()
+    }
+
+    @Test(expected = MalformedFileException::class)
     fun rejectsU64AboveLongRange() {
         reader(data + data).apply { seek(4) }.readU64()
     }

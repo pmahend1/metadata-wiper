@@ -29,6 +29,34 @@ class PdfLexerTest {
     }
 
     @Test
+    fun decodesEveryKindOfEscape() {
+        val cases = mapOf("(\\r\\t\\b\\f)" to "\r\t\b\u000C",
+                          "(a\\\rb\\\r\nc)" to "abc",
+                          "(\\!\\8\\ )" to "!8 ",
+                          "(\\1 \\12\\1234\\0)" to "\u0001 \nS4\u0000")
+        for ([text, decoded] in cases) {
+            assertEquals(text, decoded, lexer(text).next().text)
+        }
+        assertThrows(MalformedFileException::class.java) { lexer("(a\\").next() }
+    }
+
+    @Test
+    fun keepsANameHashWithoutTwoHexDigits() {
+        assertEquals(listOf("A#4G", "A#G4"), tokens("/A#4G /A#G4").map { it.text })
+    }
+
+    @Test
+    fun endsACommentAtACarriageReturn() {
+        assertEquals("obj", lexer("% comment\robj").next().text)
+    }
+
+    @Test
+    fun rejectsATokenPastThe16MiBLimit() {
+        val lexer = PdfLexer(PdfInput(ByteArrayChannel(ByteArray(16 * 1024 * 1024 + 1) { 'a'.code.toByte() })))
+        assertThrows(MalformedFileException::class.java) { lexer.next() }
+    }
+
+    @Test
     fun decodesHexStringsWithSpacesAndAnOddDigit() {
         assertArrayEquals(byteArrayOf(0x41, 0x42, 0x40), lexer("<41 42\n4>").next().bytes)
     }

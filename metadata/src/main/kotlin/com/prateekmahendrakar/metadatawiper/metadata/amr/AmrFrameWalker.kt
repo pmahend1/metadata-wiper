@@ -16,8 +16,8 @@ class AmrFrameWalker(private val reader: BinaryReader,
     private val frameLengths = if (isWideband) widebandFrameLengths else narrowbandFrameLengths
 
     private companion object {
-        val narrowbandFrameLengths = intArrayOf(13, 14, 16, 18, 20, 21, 27, 32, 6, 7, 6, 6, 0, 0, 0, 1)
-        val widebandFrameLengths = intArrayOf(18, 24, 33, 37, 41, 47, 51, 59, 61, 6, 0, 0, 0, 0, 1, 1)
+        private val narrowbandFrameLengths = intArrayOf(13, 14, 16, 18, 20, 21, 27, 32, 6, 7, 6, 6, 0, 0, 0, 1)
+        private val widebandFrameLengths = intArrayOf(18, 24, 33, 37, 41, 47, 51, 59, 61, 6, 0, 0, 0, 0, 1, 1)
 
         // The padding bits around the frame type and quality bit must be zero.
         const val PADDING_MASK = 0x83

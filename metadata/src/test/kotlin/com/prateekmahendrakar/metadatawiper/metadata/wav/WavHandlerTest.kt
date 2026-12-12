@@ -149,6 +149,22 @@ class WavHandlerTest {
         assertArrayEquals(riff("WAVE", format, data), harness.strip(input).first)
     }
 
+    // An ID3 header that claims more than its chunk holds; an empty bext; a list of an unknown type; bytes too few to be a chunk.
+    @Test
+    fun cutsChunksItCanOnlyName() {
+        val damagedId3 = chunk("id3 ", ascii("ID3") + byteArrayOf(3, 0, 0, 0, 0, 0x10, 0))
+        val input = chunk("RIFF", ascii("WAVE") + format + damagedId3 + chunk("bext", ByteArray(602)) + list("abcd", ByteArray(4)) + data + ByteArray(4) { 1 })
+        val inspection = harness.inspect(input)
+
+        assertEquals(listOf(MetadataItem(MetadataCategory.Other, MetadataLabel.TAGS, "ID3v2", 10),
+                            MetadataItem(MetadataCategory.Other, MetadataLabel.TAGS, "bext", 602),
+                            MetadataItem(MetadataCategory.Other, MetadataLabel.UNKNOWN_CHUNK, "abcd", 8),
+                            MetadataItem(MetadataCategory.Other, MetadataLabel.LEFTOVER_DATA, byteSize = 4)),
+                     inspection.items)
+        assertEquals(listOf(MetadataWarning(MetadataWarningKind.DamagedTag)), inspection.warnings)
+        assertArrayEquals(riff("WAVE", format, data), harness.strip(input).first)
+    }
+
     @Test
     fun keepsSongInfoFromTheFirstInfoListOnly() {
         val input = riff("WAVE",
@@ -172,6 +188,30 @@ class WavHandlerTest {
         assertArrayEquals(wave, harness.strip(input).first)
     }
 
+    // A broadcast cart, a display chunk and a list too short to have a type.
+    @Test
+    fun cutsCartDisplayAndUntypedListChunks() {
+        val input = riff("WAVE", format, chunk("cart", ascii("Alice's station")), chunk("DISP", ByteArray(6) { 1 }), chunk("LIST", ByteArray(2)), data)
+
+        assertEquals(listOf(MetadataItem(MetadataCategory.Other, MetadataLabel.TAGS, "cart", 15),
+                            MetadataItem(MetadataCategory.EmbeddedMedia, MetadataLabel.EMBEDDED_DATA, "DISP", 6),
+                            MetadataItem(MetadataCategory.Other, MetadataLabel.UNKNOWN_CHUNK, "", 2)),
+                     harness.inspect(input).items)
+        assertArrayEquals(riff("WAVE", format, data), harness.strip(input).first)
+    }
+
+    // Zeros after the RIFF hold nothing to list, and neither does a tag that starts right where the RIFF ends.
+    @Test
+    fun cutsWhatFollowsTheRiffWithoutListingEmptyBytes() {
+        val wave = riff("WAVE", format, data)
+        for (after in listOf(ByteArray(10), TrailingTagBuilder.id3v1(title = "Title"))) {
+            val [output, report] = harness.strip(wave + after)
+
+            assertArrayEquals(wave, output)
+            assertTrue(report.removed.none { it.label == MetadataLabel.AFTER_AUDIO })
+        }
+    }
+
     // endregion Chunks
 
     // region Sizes
@@ -186,6 +226,30 @@ class WavHandlerTest {
             assertArrayEquals(id, rf64(id, format + rf64Data()), output)
             assertEquals(id, output.size - 8L, ByteBuffer.wrap(output, 20, 8).order(ByteOrder.LITTLE_ENDIAN).long)
         }
+    }
+
+    @Test
+    fun readsChunkSizesFromTheDs64Table() {
+        val info = list("INFO", chunk("ICMT", text("Recorded by Alice")))
+        val unsizedInfo = info.copyOf().also { ByteBuffer.wrap(it, 4, 4).order(ByteOrder.LITTLE_ENDIAN).putInt(-1) }
+        val body = format + unsizedInfo + rf64Data()
+        val table = ascii("LIST") + ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putLong(info.size - 8L).array()
+        val input = header("RF64", 0xFFFFFFFFL) + ds64(4L + 48 + body.size, tableLength = 1, table = table) + body
+
+        val output = harness.strip(input).first
+        assertEquals(input.size - info.size, output.size)
+        harness.assertNoText("RF64", output, "Alice")
+    }
+
+    // A writer that knows the size fits in 32 bits can put it in the header, and then the header's is the one rewritten.
+    @Test
+    fun rewritesTheHeaderSizeOfAnRf64FileThatHasOne() {
+        val body = format + list("INFO", chunk("ICMT", text("Recorded by Alice"))) + ascii("data") + u32(samples.size.toLong()) + samples
+        val input = header("RF64", 4L + 36 + body.size) + ds64(4L + 36 + body.size) + body
+
+        val output = harness.strip(input).first
+        assertEquals(output.size - 8L, riffSize(output))
+        harness.assertNoText("RF64", output, "Alice")
     }
 
     @Test
@@ -231,6 +295,22 @@ class WavHandlerTest {
     }
 
     @Test
+    fun rejectsBrokenSizes() {
+        val chunkPastTheEnd = riff("WAVE", format, data, chunk("LIST", ByteArray(4)))
+        ByteBuffer.wrap(chunkPastTheEnd, 12 + format.size + data.size + 4, 4).order(ByteOrder.LITTLE_ENDIAN).putInt(100)
+        val body = format + rf64Data()
+        val junk = ByteArray(65_536 * 8).also { bytes -> (bytes.indices step 8).forEach { ascii("JUNK").copyInto(bytes, it) } }
+        val cases = mapOf("runs past the end of the file" to chunkPastTheEnd,
+                          "the file is shorter" to header("RF64", 1_000_000) + ds64(4L + 36 + body.size) + body,
+                          "ds64 table runs past" to header("RF64", 0xFFFFFFFFL) + ds64(4L + 36 + body.size, tableLength = 5) + body,
+                          "more than 65536 chunks" to chunk("RIFF", ascii("WAVE") + format + data + junk))
+        for ([message, input] in cases) {
+            val failure = assertThrows(message, MalformedFileException::class.java) { harness.inspect(input) }
+            assertTrue("$message: ${failure.message}", failure.message!!.contains(message))
+        }
+    }
+
+    @Test
     fun handlesEveryTruncationOfTheFixture() {
         val input = harness.fixture("wav-bwf.wav")
         for (length in input.indices step 13) {
@@ -240,6 +320,21 @@ class WavHandlerTest {
             } catch (_: MalformedFileException) {
                 // A cut RIFF no longer holds what its header declares.
             }
+        }
+    }
+
+    @Test
+    fun rejectsBrokenRf64Headers() {
+        val body = format + rf64Data()
+        val info = list("INFO", chunk("ICMT", text("Recorded by Alice")))
+        val unsizedInfo = info.copyOf().also { ByteBuffer.wrap(it, 4, 4).order(ByteOrder.LITTLE_ENDIAN).putInt(-1) }
+        val cases = mapOf("Not a WAVE file" to header("RIFX", 4L + body.size) + body,
+                          "valid ds64" to header("RF64", 0xFFFFFFFFL) + chunk("ds64", ByteArray(20)) + ByteArray(8) + body,
+                          "valid ds64 " to header("RF64", 0xFFFFFFFFL) + ascii("ds64") + u32(1000) + ByteArray(28) + body,
+                          "no size for 'LIST'" to header("RF64", 0xFFFFFFFFL) + ds64(4L + 36 + unsizedInfo.size + body.size) + unsizedInfo + body)
+        for ([message, input] in cases) {
+            val failure = assertThrows(message, MalformedFileException::class.java) { harness.inspect(input) }
+            assertTrue("$message: ${failure.message}", failure.message!!.contains(message.trim()))
         }
     }
 
@@ -253,6 +348,15 @@ class WavHandlerTest {
                                            .putLong(4L + 36 + body.size).putLong(samples.size.toLong()).putLong(samples.size / 2L).putInt(0)
                                            .array())
         return header(id, 0xFFFFFFFFL) + ds64 + body
+    }
+
+    private fun ds64(riffSize: Long,
+                     tableLength: Int = 0,
+                     table: ByteArray = ByteArray(0)): ByteArray {
+        val fields = ByteBuffer.allocate(28).order(ByteOrder.LITTLE_ENDIAN)
+                               .putLong(riffSize).putLong(samples.size.toLong()).putLong(samples.size / 2L).putInt(tableLength)
+                               .array()
+        return chunk("ds64", fields + table)
     }
 
     private fun rf64Data(): ByteArray = ascii("data") + u32(0xFFFFFFFFL) + samples

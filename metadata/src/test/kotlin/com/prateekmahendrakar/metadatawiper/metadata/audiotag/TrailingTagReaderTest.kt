@@ -7,6 +7,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.io.FileSpan
 import com.prateekmahendrakar.metadatawiper.metadata.mpegaudio.AudioFrames
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
@@ -129,6 +130,108 @@ class TrailingTagReaderTest {
         assertEquals(audio.size.toLong(), tag.span.start)
     }
 
+    // Each of these ends like a tag but isn't a whole one, so the bytes are left to whatever reads the audio.
+    @Test
+    fun ignoresTagsThatDontHoldTogether() {
+        val lyricsTooShort = ascii("LYRICSBEGIN") + ascii("000005LYRICS200")
+        val lyricsWithoutBegin = TrailingTagBuilder.lyrics3v2(listOf("LYR" to "La la")).also { it[0] = 'X'.code.toByte() }
+        val id3 = Id3Builder.tag(listOf(Id3Builder.textFrame("TPE1", "Alice")), flags = Id3Builder.FLAG_FOOTER, padding = 20)
+        val id3WithoutHeader = id3.copyOf().also { it[0] = 'X'.code.toByte() }
+        val id3EndingEarly = id3.copyOf().also { Id3Builder.synchsafe(id3.size - 30L).copyInto(it, 6) }
+        val cases = mapOf("Lyrics3 v2 too short" to lyricsTooShort,
+                          "Lyrics3 v2 without LYRICSBEGIN" to lyricsWithoutBegin,
+                          "Lyrics3 v1 without LYRICSBEGIN" to ascii("La la LYRICSEND"),
+                          "ID3v2 footer without its header" to id3WithoutHeader,
+                          "ID3v2 header ending before the footer" to id3EndingEarly)
+        for ([name, tail] in cases) {
+            assertEquals(name, emptyList<TrailingTag>(), read(audio + tail))
+        }
+    }
+
+    @Test
+    fun ignoresTagsThatStartBeforeTheAudioEnds() {
+        val ape = TrailingTagBuilder.ape(listOf(apeText("Artist", "Alice")))
+        val id3 = Id3Builder.tag(listOf(Id3Builder.textFrame("TPE1", "Alice")), flags = Id3Builder.FLAG_FOOTER)
+        for (tag in listOf(ape, id3)) {
+            assertTrue(TrailingTagReader(ByteArrayChannel(tag)).read(audioStart = 1).isEmpty())
+        }
+    }
+
+    @Test
+    fun marksTagsWithFewerFieldsThanTheyDeclareAsDamaged() {
+        val ape = TrailingTagBuilder.ape(listOf(apeText("Artist", "Alice")), version = 1000).also { it[it.size - 16] = 3 }
+        val lyricsBody = ascii("LYRICSBEGIN") + ascii("LYR00005La la") + ascii("AB")
+        val lyrics = lyricsBody + ascii("%06d".format(lyricsBody.size)) + ascii("LYRICS200")
+        for (tail in listOf(ape, lyrics)) {
+            val tag = read(audio + tail).single()
+            assertTrue(tag.isDamaged)
+            assertEquals(1, tag.fields.size)
+        }
+    }
+
+    // The footer's flags are at byte 20 of its last 32, its size at byte 12, both little-endian.
+    @Test
+    fun ignoresApeFootersThatDontHoldTogether() {
+        val ape = TrailingTagBuilder.ape(listOf(apeText("Artist", "Alice")), withHeader = false)
+        val withHeader = TrailingTagBuilder.ape(listOf(apeText("Artist", "Alice")))
+        val cases = mapOf("a header where the footer goes" to ape.copyOf().also { it[it.size - 32 + 23] = 0x20 },
+                          "smaller than its footer" to ape.copyOf().also { it[it.size - 32 + 12] = 16 },
+                          "larger than the file" to ape.copyOf().also { it[it.size - 32 + 14] = 0x7F },
+                          "a header without its signature" to withHeader.copyOf().also { it[0] = 'X'.code.toByte() })
+        for ([name, tail] in cases) {
+            assertEquals(name, emptyList<TrailingTag>(), read(audio + tail))
+        }
+    }
+
+    @Test
+    fun marksApeItemsWithBadKeysAsDamaged() {
+        for (key in listOf("A", "K".repeat(300))) {
+            val tag = read(audio + TrailingTagBuilder.ape(listOf(apeText("Artist", "Alice"), apeText(key, "value")))).single()
+            assertTrue(key, tag.isDamaged)
+            assertEquals(key, listOf(TagField("Artist", "Alice")), tag.fields)
+        }
+    }
+
+    @Test
+    fun joinsApeValuesAndDropsEmptyOnes() {
+        val ape = TrailingTagBuilder.ape(listOf(apeText("Artist", "Alice\u0000\u0000Bob"), apeText("Title", "")))
+        assertEquals(listOf(TagField("Artist", "Alice; Bob"), TagField("Title", null)), read(audio + ape).single().fields)
+    }
+
+    @Test
+    fun readsLyricsFieldsWithoutText() {
+        assertEquals(emptyList<TagField>(), read(audio + TrailingTagBuilder.lyrics3v1("")).single().fields)
+        assertEquals(listOf(TagField("USLT", null)), read(audio + TrailingTagBuilder.lyrics3v2(listOf("LYR" to "   "))).single().fields)
+    }
+
+    @Test
+    fun marksLyricsFieldsWithBadHeadersAsDamaged() {
+        for (field in listOf("lyr00005La la", "LYR0000xLa la", "LYR0000 La la")) {
+            val body = ascii("LYRICSBEGIN") + ascii("EAR00005Alice") + ascii(field)
+            val tag = read(audio + body + ascii("%06d".format(body.size)) + ascii("LYRICS200")).single()
+            assertTrue(field, tag.isDamaged)
+            assertEquals(field, listOf(TagField("TPE1", "Alice")), tag.fields)
+        }
+    }
+
+    @Test
+    fun ignoresLyricsLongerThanTheFile() {
+        assertEquals(emptyList<TrailingTag>(), read(audio + ascii("LYRICSBEGIN") + ascii("999999LYRICS200")))
+    }
+
+    @Test
+    fun stopsAfterTheMostTagsItReads() {
+        val tags = (0..TrailingTagReader.MAX_TAGS).fold(audio) { all, _ -> all + TrailingTagBuilder.lyrics3v1("La") }
+        assertEquals(TrailingTagReader.MAX_TAGS, read(tags).size)
+    }
+
+    @Test
+    fun rejectsAnAudioStartOutsideTheFile() {
+        for (audioStart in listOf(-1L, audio.size + 1L)) {
+            assertThrows(IllegalArgumentException::class.java) { TrailingTagReader(ByteArrayChannel(audio)).read(audioStart) }
+        }
+    }
+
     @Test
     fun neverThrowsOnCorruptedTails() {
         val random = Random(11)
@@ -150,4 +253,6 @@ class TrailingTagReaderTest {
     }
 
     private fun read(bytes: ByteArray): List<TrailingTag> = TrailingTagReader(ByteArrayChannel(bytes)).read()
+
+    private fun ascii(text: String): ByteArray = text.toByteArray(Charsets.ISO_8859_1)
 }

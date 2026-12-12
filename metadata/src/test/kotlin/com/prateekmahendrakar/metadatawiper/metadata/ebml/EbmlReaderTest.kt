@@ -87,6 +87,26 @@ class EbmlReaderTest {
         }
     }
 
+    @Test
+    fun rejectsAnIntegerLongerThanEightBytes() {
+        val bytes = EbmlBuilder.element(0xE7L, ByteArray(9))
+        val reader = reader(bytes)
+        val element = reader.readElement(0, bytes.size.toLong(), 0)
+        assertThrows(MalformedFileException::class.java) { reader.readUnsigned(element) }
+    }
+
+    @Test
+    fun rejectsAHeaderPastTheEndOfTheFile() {
+        val bytes = EbmlBuilder.unsigned(0xE7L, 1)
+        assertThrows(MalformedFileException::class.java) { reader(bytes).readHeader(0, bytes.size + 1L) }
+    }
+
+    @Test
+    fun rejectsAnUnknownSizeInsideAClusterOfUnknownSize() {
+        val bytes = EbmlBuilder.unknownSize(EbmlId.CLUSTER, EbmlBuilder.unknownSize(EbmlId.BLOCK_GROUP))
+        assertThrows(MalformedFileException::class.java) { reader(bytes).readElement(0, bytes.size.toLong(), 0) }
+    }
+
     private fun reader(bytes: ByteArray): EbmlReader = EbmlReader(BinaryReader(ByteArrayChannel(bytes)))
 
     // endregion Methods

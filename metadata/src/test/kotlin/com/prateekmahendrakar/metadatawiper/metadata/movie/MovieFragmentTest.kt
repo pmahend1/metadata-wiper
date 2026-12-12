@@ -41,6 +41,7 @@ class MovieFragmentTest {
 
     private companion object {
         const val BASE_OFFSET = 0x1
+        const val SAMPLE_DESCRIPTION = 0x2
         const val DEFAULT_SIZE = 0x10
         const val BASE_IS_MOOF = 0x20000
 
@@ -189,6 +190,31 @@ class MovieFragmentTest {
 
         val failure = assertThrows(UnsupportedFileException::class.java) { harness.inspect(input) }
         assertEquals(UnsupportedReason.NotYetSupported, failure.reason)
+    }
+
+    @Test
+    fun skipsTheSampleDescriptionAndReadsEmptyRuns() {
+        val header = fullBox("tfhd", 0, BASE_IS_MOOF or SAMPLE_DESCRIPTION, u32(videoId), u32(1))
+        val empty = fullBox("trun", 0, DATA_OFFSET, u32(0), u32(100))
+        val input = box("moof", box("traf", header, trun(listOf(4), 100), empty)) + ByteArray(256)
+        assertEquals(listOf(FileSpan(100, 104), FileSpan(100, 100)), moofRuns(input).single().runs)
+    }
+
+    @Test
+    fun rejectsShortTrackDefaultsAndFragmentHeaders() {
+        val shortDefaults = MovieBuilder(tracks)
+        shortDefaults.moovExtras = listOf(box("mvex", fullBox("trex", 0, 0, u32(videoId))))
+        assertRejected(shortDefaults.build().bytes)
+
+        val shortHeader = box("moof", box("traf", fullBox("tfhd", 0, BASE_OFFSET, u32(videoId)), trun(listOf(4), 8)))
+        assertRejected(fragmented(shortHeader, box("mdat", ByteArray(8))).build().bytes)
+    }
+
+    @Test
+    fun rejectsSampleSizesThatAddUpToMoreThanTheFile() {
+        val run = fullBox("trun", 0, DATA_OFFSET or SAMPLE_SIZE, u32(1), u32(0), u32(0xFFFFFFFFL))
+        val moof = box("moof", box("traf", fullBox("tfhd", 0, BASE_IS_MOOF, u32(videoId)), run))
+        assertRejected(fragmented(moof, box("mdat", ByteArray(8))).build().bytes)
     }
 
     @Test

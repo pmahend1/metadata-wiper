@@ -129,7 +129,13 @@ class HeifSyntheticFileTest {
         val sequence = HeifBuilder(listOf(imageItem()))
         sequence.trailingBoxes = listOf(moov, motionPhoto)
 
-        val cases = mapOf("image data in tail" to imageInTail, "unlocated image data" to unlocatedImage, "moov" to sequence)
+        val imagePastTheEnd = HeifBuilder(listOf(imageItem(1), HeifTestItem(2, "hvc1", image, mediaOffset = image.size - 16L)))
+        imagePastTheEnd.trailingBoxes = listOf(motionPhoto)
+
+        val cases = mapOf("image data in tail" to imageInTail,
+                          "unlocated image data" to unlocatedImage,
+                          "image data past the end" to imagePastTheEnd,
+                          "moov" to sequence)
         for ([name, builder] in cases) {
             val input = builder.build()
             val output = harness.strip(input).first
@@ -259,6 +265,47 @@ class HeifSyntheticFileTest {
         harness.assertOnlyKeptCategoriesRemain("damaged", harness.strip(input).first)
     }
 
+    // Only a block in one piece is read for its tags; one too short for its header, or with a broken TIFF, gets a warning.
+    @Test
+    fun listsExifItCantReadAsOneBlock() {
+        val cases = mapOf("split" to HeifTestItem(2, "Exif", exif, extents = 2),
+                          "too short" to HeifTestItem(2, "Exif", ByteArray(2) { 9 }),
+                          "broken TIFF" to HeifTestItem(2, "Exif", u32(0) + ByteArray(10) { 9 }))
+        for ([name, item] in cases) {
+            val input = HeifBuilder(listOf(imageItem(), item)).build()
+            val result = harness.inspect(input)
+            assertEquals(name, listOf("EXIF block"), result.items.map { it.label })
+            val warnings = if (name == "split") emptyList() else listOf(ExifBlockInspector.DAMAGED_WARNING)
+            assertEquals(name, warnings, result.warnings)
+            harness.assertOnlyKeptCategoriesRemain(name, harness.strip(input).first)
+        }
+    }
+
+    // Image data is only located to keep metadata from overlapping it, so an image that can't be located is copied as it is.
+    @Test
+    fun copiesImagesItCantLocate() {
+        val cases = mapOf("external data" to HeifTestItem(2, "hvc1", image, dataReferenceIndex = 1),
+                          "missing idat" to HeifTestItem(2, "hvc1", ByteArray(0), constructionMethod = 1),
+                          "construction method 2" to HeifTestItem(2, "hvc1", image, constructionMethod = 2))
+        for ([name, item] in cases) {
+            val input = HeifBuilder(listOf(imageItem(), item)).build()
+            assertEquals(name, emptyList<MetadataItem>(), harness.inspect(input).items)
+            assertArrayEquals(name, input, harness.strip(input).first)
+        }
+    }
+
+    @Test
+    fun rejectsMetadataInAMissingIdatOrOverlappingOtherMetadata() {
+        val cases = mapOf("missing 'idat'" to HeifBuilder(listOf(imageItem(), HeifTestItem(2, "Exif", ByteArray(0), constructionMethod = 1))),
+                          "overlaps other metadata" to HeifBuilder(listOf(imageItem(),
+                                                                          HeifTestItem(2, "Exif", exif),
+                                                                          HeifTestItem(3, "Exif", exif, mediaOffset = image.size.toLong()))))
+        for ([message, builder] in cases) {
+            val failure = assertThrows(message, MalformedFileException::class.java) { harness.inspect(builder.build()) }
+            assertTrue("$message: ${failure.message}", failure.message!!.contains(message))
+        }
+    }
+
     @Test
     fun readsLargeMediaDataBox() {
         val builder = HeifBuilder(listOf(imageItem(), HeifTestItem(2, "Exif", exif)))
@@ -299,6 +346,45 @@ class HeifSyntheticFileTest {
 
         val compact = assertThrows(MalformedFileException::class.java) { harness.inspect(ftyp + box("mini", ByteArray(8))) }
         assertTrue(compact.message!!.contains("'mini'"))
+    }
+
+    // Compressed XMP can't be swapped for an empty document, so it's zeroed like other data.
+    @Test
+    fun removesXmlBoxesLinksAndCompressedXmp() {
+        val packed = HeifTestItem(3, "mime", "Jane's packed XMP".toByteArray(), contentType = "application/rdf+xml", contentEncoding = "deflate")
+        val builder = HeifBuilder(listOf(imageItem(), HeifTestItem(2, "uri ", "https://jane.example".toByteArray()), packed))
+        builder.extraMetaBoxes = listOf(fullBox("xml ", 0, 0, "<jane/>".toByteArray()), fullBox("bxml", 0, 0, ByteArray(4) { 1 }))
+        val input = builder.build()
+
+        val items = harness.inspect(input).items
+        assertEquals(listOf("Linked data", "XML metadata", "XML metadata", "XMP"), items.map { it.label }.sorted())
+        val output = harness.strip(input).first
+        harness.assertOnlyKeptCategoriesRemain("xml", output)
+        assertEquals(-1, output.indexOf("Jane".toByteArray()))
+        assertEquals(-1, output.indexOf("jane".toByteArray()))
+    }
+
+    // HEIF readers turn the picture by its properties, so the EXIF copy of the orientation isn't listed as removed.
+    @Test
+    fun doesntListTheExifOrientation() {
+        val tiff = TiffBuilder(ByteOrder.BIG_ENDIAN).let { it.build(listOf(it.ascii(TiffTag.MAKE, "Synthetic Co"), it.short(TiffTag.ORIENTATION, 6))) }
+        val input = HeifBuilder(listOf(imageItem(), HeifTestItem(2, "Exif", u32(6) + "Exif".toByteArray() + ByteArray(2) + tiff))).build()
+
+        val items = harness.inspect(input).items
+        harness.assertHas(items, MetadataCategory.Device, "Make", "Synthetic Co")
+        assertTrue(items.none { it.category == MetadataCategory.Orientation })
+    }
+
+    // An item with no `iloc` entry has nothing to blank or keep, and an extent of length 0 runs to the end of its data.
+    @Test
+    fun skipsItemsWithoutALocationAndReadsAnExtentToTheEnd() {
+        val input = HeifBuilder(listOf(imageItem(),
+                                       HeifTestItem(2, "Exif", exif, isLocated = false),
+                                       HeifTestItem(3, "hvc1", image, isLocated = false),
+                                       HeifTestItem(4, "hvc1", ByteArray(0)))).build()
+
+        assertEquals(emptyList<MetadataItem>(), harness.inspect(input).items)
+        assertArrayEquals(input, harness.strip(input).first)
     }
 
     private fun boxes(bytes: ByteArray): List<Box> = BoxReader(BinaryReader(ByteArrayChannel(bytes))).read(0, bytes.size.toLong())

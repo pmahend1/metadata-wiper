@@ -50,6 +50,55 @@ class FlateDecoderTest {
     }
 
     @Test
+    fun undoesThePaethPredictorOnNoise() {
+        val random = Random(11)
+        val rows = List(40) { random.nextBytes(16) }
+        val encoded = ByteArrayOutputStream()
+        var previous = ByteArray(16)
+        for (row in rows) {
+            encoded.write(4)
+            encoded.write(pngEncode(4, row, previous, bytesPerPixel = 1))
+            previous = row
+        }
+        val decoded = FlateDecoder.decode(deflate(encoded.toByteArray()), dictionary("Predictor" to "15", "Columns" to "16"))
+        assertArrayEquals(rows.reduce { a, b -> a + b }, decoded)
+    }
+
+    // A parameter that isn't a whole number is left at its default.
+    @Test
+    fun ignoresParametersThatArentWholeNumbers() {
+        val data = ByteArray(10) { it.toByte() }
+        val parameters = PdfDictionary(mapOf(PdfName.of("Predictor") to PdfName.of("None"), PdfName.of("Columns") to PdfNumber("1.5")))
+        assertArrayEquals(data, FlateDecoder.decode(deflate(data), parameters))
+    }
+
+    @Test
+    fun rejectsPredictorsItDoesntKnowAndParametersOutOfRange() {
+        val cases = listOf(listOf("Predictor" to "5"),
+                           listOf("Predictor" to "12", "Colors" to "0"),
+                           listOf("Predictor" to "12", "Colors" to "33"),
+                           listOf("Predictor" to "12", "BitsPerComponent" to "3"),
+                           listOf("Predictor" to "12", "Columns" to "0"),
+                           listOf("Predictor" to "12", "Columns" to "99999999999"),
+                           listOf("Predictor" to "12", "Columns" to (FlateDecoder.MAX_OUTPUT_SIZE + 1).toString()),
+                           listOf("Predictor" to "12", "Colors" to "32", "BitsPerComponent" to "16", "Columns" to FlateDecoder.MAX_OUTPUT_SIZE.toString()))
+        for (parameters in cases) {
+            assertThrows(parameters.toString(), MalformedFileException::class.java) {
+                FlateDecoder.decode(deflate(ByteArray(10)), dictionary(*parameters.toTypedArray()))
+            }
+        }
+    }
+
+    // A zlib stream that needs a preset dictionary can't be inflated, so it's read as cut off before its first byte.
+    @Test
+    fun readsNothingFromAStreamThatNeedsADictionary() {
+        val output = ByteArrayOutputStream()
+        val deflater = Deflater().apply { setDictionary("dictionary".toByteArray()) }
+        DeflaterOutputStream(output, deflater).use { it.write("dictionary dictionary".toByteArray()) }
+        assertArrayEquals(ByteArray(0), FlateDecoder.decode(output.toByteArray()))
+    }
+
+    @Test
     fun refusesTheTiffPredictor() {
         assertThrows(UnsupportedFileException::class.java) {
             FlateDecoder.decode(deflate(ByteArray(10)), dictionary("Predictor" to "2"))

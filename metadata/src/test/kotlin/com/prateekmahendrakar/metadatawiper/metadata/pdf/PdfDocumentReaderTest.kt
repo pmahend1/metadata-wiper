@@ -114,6 +114,70 @@ class PdfDocumentReaderTest {
     }
 
     @Test
+    fun reconstructsWhenTheCrossReferenceIsOutOfRange() {
+        val table = String(sample("Alice").build(trailer), Charsets.ISO_8859_1)
+        val stream = String(sample("Alice").build(trailer, PdfTestLayout.Stream), Charsets.ISO_8859_1)
+        val cases = mapOf("/Prev outside the file" to table.replace("/Size", "/Prev 99999999 /Size"),
+                          "/W too wide" to stream.replace("/W [1 4 2]", "/W [1 9 2]"),
+                          "/Index negative" to stream.replace("/Index [", "/Index [-5 1 "))
+        for ([name, text] in cases) {
+            assertTrue(name, text != table && text != stream)
+            val document = read(latin1(text))
+            assertTrue(name, document.reconstructed)
+            assertEquals(name, "Alice", author(document))
+        }
+    }
+
+    @Test
+    fun reconstructsWhenTheCrossReferenceIsDamaged() {
+        val table = String(sample("Alice").build(trailer), Charsets.ISO_8859_1)
+        val stream = String(sample("Alice").build(trailer, PdfTestLayout.Stream), Charsets.ISO_8859_1)
+        val catalogOffset = stream.indexOf("\n${PdfSamples.CATALOG} 0 obj") + 1L
+        val cases = mapOf("/Prev not an integer" to table.replace("/Size", "/Prev 1.5 /Size"),
+                          "/Prev negative" to table.replace("/Size", "/Prev -5 /Size"),
+                          "subsection start not a number" to table.replace("xref\n0 1", "xref\nx 1"),
+                          "subsection count not a number" to table.replace("xref\n0 1", "xref\n0 x"),
+                          "subsection past the object limit" to table.replace("xref\n0 1", "xref\n7999999 2"),
+                          "entry offset not a number" to table.replace("0000000000 65535 f", "x 65535 f"),
+                          "entry generation too large" to table.replace("0000000000 65535 f", "0000000000 65536 f"),
+                          "no /W" to stream.replace("/W [1 4 2]", "/V [1 4 2]"),
+                          "/W of two widths" to stream.replace("/W [1 4 2]", "/W [1 4]"),
+                          "/W negative" to stream.replace("/W [1 4 2]", "/W [-1 4 2]"),
+                          "/W not integers" to stream.replace("/W [1 4 2]", "/W [1 4 /two]"),
+                          "/Size not a number" to stream.replace("/Size", "/Size /x /OldSize"),
+                          "/Size negative" to stream.replace("/Size", "/Size -1 /OldSize"),
+                          "/Index count negative" to stream.replace("/Index [", "/Index [0 -1 "),
+                          "/Index past the object limit" to stream.replace("/Index [", "/Index [7999999 2 "),
+                          "startxref at an object that isn't a stream" to String(withStartXref(latin1(stream), catalogOffset), Charsets.ISO_8859_1))
+        for ([name, text] in cases) {
+            assertTrue(name, text != table && text != stream)
+            val document = read(latin1(text))
+            assertTrue(name, document.reconstructed)
+            assertEquals(name, "Alice", author(document))
+        }
+        // Both are the only trailer, so nothing names the catalog.
+        assertThrows(MalformedFileException::class.java) { read(latin1(stream.replace("/Type /XRef", "/Type /XRefs"))) }
+        assertThrows(MalformedFileException::class.java) { read(latin1(table.replace("trailer\n", "trailer\n(text) "))) }
+    }
+
+    // Each appended section is empty and points back at the one before.
+    @Test
+    fun reconstructsWhenThePrevChainIsTooLong() {
+        val original = String(sample("Alice").build(trailer), Charsets.ISO_8859_1)
+        val text = StringBuilder(original.substring(0, original.lastIndexOf("startxref")))
+        var previous = original.substring(original.lastIndexOf("startxref") + 9).trim().lineSequence().first().toLong()
+        repeat(PdfLimits.MAX_XREF_SECTIONS) {
+            val offset = text.length.toLong()
+            text.append("xref\ntrailer\n<< /Prev $previous >>\n")
+            previous = offset
+        }
+        text.append("startxref\n$previous\n%%EOF\n")
+        val document = read(latin1(text.toString()))
+        assertTrue(document.reconstructed)
+        assertEquals("Alice", author(document))
+    }
+
+    @Test
     fun rejectsAFileWithoutACatalog() {
         val builder = PdfBuilder()
         builder.set(1, "<< /Type /Font >>")
@@ -151,6 +215,31 @@ class PdfDocumentReaderTest {
         builder.addStream("", latin1("BT ET"), length = "4000", number = PdfSamples.pageNumber(1) + 1)
         val wrong = read(builder.build("/Root ${PdfSamples.CATALOG} 0 R"))
         assertEquals(5L, (wrong.resolve(PdfReference(PdfSamples.pageNumber(1) + 1, 0)) as PdfStream).data.length)
+    }
+
+    @Test
+    fun reconstructsStreamsWithIndirectLengths() {
+        val content = PdfSamples.pageNumber(1) + 1
+        val lengths = mapOf("found" to "21 0 R", "missing" to "30 0 R", "damaged" to "22 0 R")
+        for ([name, length] in lengths) {
+            val builder = PdfSamples.document(pageCount = 1)
+            builder.set(21, "5")
+            builder.set(22, "[1 2")
+            builder.addStream("", latin1("BT ET"), length = length, number = content)
+            val document = read(builder.build("/Root ${PdfSamples.CATALOG} 0 R", PdfTestLayout.None))
+            assertTrue(name, document.reconstructed)
+            assertEquals(name, 5L, (document.resolve(PdfReference(content, 0)) as PdfStream).data.length)
+            assertTrue(name, document.dictionary(PdfReference(content, 0))?.containsKey("Length") == true)
+        }
+    }
+
+    @Test
+    fun skipsObjectNumbersTooLargeToBeObjectsWhenReconstructing() {
+        val builder = sample("Alice")
+        builder.addStream("", latin1("9999999999 0 obj"), number = 25)
+        val document = read(builder.build(trailer, PdfTestLayout.None))
+        assertTrue(document.reconstructed)
+        assertEquals("Alice", author(document))
     }
 
     @Test

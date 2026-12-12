@@ -26,8 +26,8 @@ class StreamUserData {
     private var otherBytes = 0L
 
     private companion object {
-        val mdpmUuid = uuid("17ee8c60f84d11d98cd60800200c9a66")
-        val x264Uuid = uuid("dc45e9bde6d948b7962cd820d923eeef")
+        private val mdpmUuid = uuid("17ee8c60f84d11d98cd60800200c9a66")
+        private val x264Uuid = uuid("dc45e9bde6d948b7962cd820d923eeef")
         const val X265_PREFIX = "x265 "
         const val SEGMENT_SEPARATOR = " - "
         const val CORE_SEGMENT = "core "

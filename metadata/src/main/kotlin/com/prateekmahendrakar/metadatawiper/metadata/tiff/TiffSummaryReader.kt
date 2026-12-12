@@ -226,7 +226,7 @@ class TiffSummaryReader(private val reader: BinaryReader,
 
     private fun requireInside(offset: Long,
                               size: Long) {
-        if (offset < 0 || size < 0 || offset + size > tiffLength) {
+        if (offset + size > tiffLength) {
             throw MalformedFileException("TIFF data at $offset (+$size bytes) is outside the $tiffLength-byte block")
         }
     }

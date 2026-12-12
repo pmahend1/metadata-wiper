@@ -1,3 +1,5 @@
+import kotlinx.kover.gradle.plugin.dsl.CoverageUnit
+
 plugins {
     alias(libs.plugins.jetbrains.kotlin.jvm)
     alias(libs.plugins.kotlinx.kover)
@@ -19,6 +21,15 @@ kover {
     currentProject {
         createVariant("unit") {
             add("jvm")
+        }
+    }
+    // The same minimum as :app's, checked on this module's classes alone. CI runs koverVerify.
+    reports {
+        verify {
+            rule {
+                minBound(99)
+                minBound(93, CoverageUnit.BRANCH)
+            }
         }
     }
 }

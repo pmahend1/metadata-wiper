@@ -58,7 +58,7 @@ class RiffInfoList(private val reader: BinaryReader,
 
     // [keepsMediaInfo] when the list's song info can be kept, which only the caller decides.
     fun read(info: RiffChunk,
-             keepsMediaInfo: Boolean = false): List<MetadataItem> {
+             keepsMediaInfo: Boolean): List<MetadataItem> {
         val children = try {
             riff.children(info)
         } catch (_: MalformedFileException) {

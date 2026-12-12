@@ -69,6 +69,19 @@ class MovieSyntheticFileTest {
         assertArrayEquals(output, harness.strip(output).first)
     }
 
+    // QuickTime puts a data handler in `minf`; its name is zeroed like the media handler's, and one too short for a name is kept.
+    @Test
+    fun zeroesDataHandlerNames() {
+        val named = fullBox("hdlr", 0, 0, u32(0), ascii("alis"), ByteArray(12), secret)
+        val short = fullBox("hdlr", 0, 0, u32(0), ascii("alis"))
+        val input = MovieBuilder(listOf(video(minfExtras = listOf(named, short)))).build().bytes
+
+        val output = harness.strip(input).first
+        assertEquals(input.size, output.size)
+        assertEquals(-1, output.indexOf(secret))
+        assertTrue(output.indexOf(short) >= 0)
+    }
+
     @Test
     fun zeroesStalePaddingButKeepsTheBox() {
         val movie = MovieBuilder(listOf(video()))
@@ -169,6 +182,17 @@ class MovieSyntheticFileTest {
     }
 
     @Test
+    fun cutsATrailerTooShortForASignature() {
+        val movie = MovieBuilder(listOf(video()))
+        movie.trailing = ByteArray(3) { 1 }
+        val input = movie.build().bytes
+
+        val [output, report] = harness.strip(input)
+        assertEquals(input.size - 3, output.size)
+        assertTrue(report.removed.any { it.label == "Embedded data" })
+    }
+
+    @Test
     fun rejectsSamplesInsideATrailer() {
         val movie = MovieBuilder(listOf(video()))
         movie.trailing = ByteArray(512)
@@ -224,6 +248,16 @@ class MovieSyntheticFileTest {
     // endregion Tracks
 
     // region Rejections
+
+    @Test
+    fun rejectsMovieHeadersItCantRead() {
+        val headers = listOf(fullBox("mvhd", 2, 0, ByteArray(100)), fullBox("mvhd", 0, 0, ByteArray(7)))
+        for (header in headers) {
+            val movie = MovieBuilder(listOf(video()))
+            movie.moovExtras = listOf(header)
+            assertRejected(movie.build().bytes)
+        }
+    }
 
     @Test
     fun refusesCompressedMovieHeaders() {

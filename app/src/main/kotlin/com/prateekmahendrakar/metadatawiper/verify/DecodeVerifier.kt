@@ -39,7 +39,8 @@ class DecodeVerifier {
         }
 
         val options = BitmapFactory.Options().apply { inSampleSize = SAMPLE_SIZE }
-        val bitmap = BitmapFactory.decodeFile(cleaned.path, options) ?: return DecodeCheck.Failed
+        // Not decodeFile: under Robolectric it leaves the file open, and Windows then can't delete the temp copy.
+        val bitmap = cleaned.inputStream().use { BitmapFactory.decodeStream(it, null, options) } ?: return DecodeCheck.Failed
         bitmap.recycle()
         return DecodeCheck.Passed
     }

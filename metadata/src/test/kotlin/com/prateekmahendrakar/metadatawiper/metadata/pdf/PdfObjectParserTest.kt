@@ -78,6 +78,34 @@ class PdfObjectParserTest {
         }
     }
 
+    @Test
+    fun readsIntegersThatCantStartAReferenceAsNumbers() {
+        val numbers = listOf("99999999999", "0", "1", "70000", "0").map { PdfNumber(it) }
+        assertEquals(PdfArray(numbers), parse("[99999999999 0 1 70000 0]"))
+    }
+
+    @Test
+    fun rejectsBadObjectHeadersAndClosersWithNothingOpen() {
+        for (text in listOf("x 0 obj 1 endobj", "99999999999 0 obj 1 endobj", "7 x obj 1 endobj", "7 70000 obj 1 endobj", "7 0 obj\n[1]\nstream\nx\nendstream")) {
+            assertThrows(text, MalformedFileException::class.java) { PdfObjectParser(input(text)).parseIndirectObject(0) { null } }
+        }
+        assertThrows(MalformedFileException::class.java) { parse("]") }
+    }
+
+    // A length that can't be right is ignored, and the data runs to `endstream` without the end of line before it.
+    @Test
+    fun findsTheDataEndWhenTheLengthCantBeRight() {
+        val cases = mapOf("<< /Length -1 >>\nstream\nhello\nendstream" to "hello",
+                          "<< /Length 999999 >>\nstream\nhello\nendstream" to "hello",
+                          "<< /Length /Five >>\nstream\nhello\rendstream" to "hello",
+                          "<< >>\nstream\nendstream" to "")
+        for ([body, data] in cases) {
+            val text = "7 0 obj\n$body\nendobj"
+            val stream = PdfObjectParser(input(text)).parseIndirectObject(0) { null }.value as PdfStream
+            assertEquals(body, if (data.isEmpty()) 0L else span(text, data).length, stream.data.length)
+        }
+    }
+
     private fun input(text: String): PdfInput = PdfInput(ByteArrayChannel(latin1(text)))
 
     private fun parse(text: String): PdfObject = PdfObjectParser(input(text)).parseValue()

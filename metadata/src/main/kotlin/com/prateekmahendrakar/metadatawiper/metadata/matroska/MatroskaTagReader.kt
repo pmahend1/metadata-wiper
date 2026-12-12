@@ -82,7 +82,7 @@ class MatroskaTagReader(private val ebml: EbmlReader) {
 
     // [keepsMediaInfo] when the element's song info can be kept, which only MediaInfoTags decides.
     fun read(tags: EbmlElement,
-             keepsMediaInfo: Boolean = false): List<MetadataItem> {
+             keepsMediaInfo: Boolean): List<MetadataItem> {
         val found = try {
             ebml.children(tags).filter { it.id == EbmlId.TAG }
                                .flatMap { tag ->

@@ -170,6 +170,43 @@ class MatroskaMediaInfoTest {
         assertTrue(crcMatches(output, outputAttachments))
     }
 
+    // A kept Tag keeps its target level and type; any other field of its Targets could say more than the level.
+    @Test
+    fun keepsOnlyTheTargetLevelOfAKeptTag() {
+        val targets = EbmlBuilder.master(EbmlId.TARGETS,
+                                         EbmlBuilder.unsigned(EbmlId.TARGET_TYPE_VALUE, 50),
+                                         EbmlBuilder.text(EbmlId.TARGET_TYPE, "ALBUM"),
+                                         EbmlBuilder.unsigned(0x63FFL, 1))
+        val output = harness.strip(file(EbmlBuilder.master(EbmlId.TAGS, EbmlBuilder.master(EbmlId.TAG, targets, simpleTag("TITLE", "Fixture Album"))))).first
+
+        val reader = reader(output)
+        val tags = reader.children(segment(output)).first { it.id == EbmlId.TAGS }
+        val keptTargets = reader.children(reader.children(tags).first()).first()
+        assertEquals(listOf(EbmlId.TARGET_TYPE_VALUE, EbmlId.TARGET_TYPE), reader.children(keptTargets).map { it.id })
+    }
+
+    // Tags that can't be read are still removed, as one row.
+    @Test
+    fun removesTagsItCannotRead() {
+        val input = file(EbmlBuilder.master(EbmlId.TAGS, EbmlBuilder.element(EbmlId.TAG, ByteArray(3))))
+        assertEquals(listOf(MetadataLabel.TAGS), harness.inspect(input).items.map { it.label })
+    }
+
+    // Fonts stay for the subtitles, so the other attachments and unknown elements around them are voided one by one.
+    @Test
+    fun keepsFontsAndVoidsEverythingElseInAttachments() {
+        val attachments = EbmlBuilder.master(EbmlId.ATTACHMENTS,
+                                             attachment("subtitles.ttf", "font/ttf", ByteArray(16) { 1 }, ""),
+                                             attachment("notes.pdf", "application/pdf", "Jane's notes".toByteArray(), ""),
+                                             EbmlBuilder.text(0x4FFFL, "unknown"))
+        val [output, report] = harness.strip(file(attachments = attachments))
+
+        harness.assertHas(report.removed, MetadataCategory.EmbeddedMedia, MetadataLabel.ATTACHED_FILE, "notes.pdf")
+        harness.assertHas(report.removed, MetadataCategory.Other, MetadataLabel.UNKNOWN_ELEMENT, "0x4FFF")
+        assertEquals(-1, indexOf(output, "Jane".toByteArray()))
+        assertEquals(-1, indexOf(output, "unknown".toByteArray()))
+    }
+
     @Test
     fun removesCoversItCannotKeep() {
         val photo = harness.fixture("jpeg-camera.jpg")
@@ -194,6 +231,102 @@ class MatroskaMediaInfoTest {
         val attachmentsStart = indexOf(input, EbmlBuilder.id(EbmlId.ATTACHMENTS))
         assertEquals(EbmlId.VOID, reader(output).readElement(attachmentsStart.toLong(), output.size.toLong(), 1).id)
     }
+
+    @Test
+    fun removesCoversMissingWhatItKeeps() {
+        val photo = harness.fixture("jpeg-clean.jpg")
+        val cases = mapOf("no name" to attachedFile(EbmlBuilder.text(EbmlId.FILE_MEDIA_TYPE, "image/jpeg"), EbmlBuilder.element(EbmlId.FILE_DATA, photo)),
+                          "no type" to attachedFile(EbmlBuilder.text(EbmlId.FILE_NAME, "cover.jpg"), EbmlBuilder.element(EbmlId.FILE_DATA, photo)),
+                          "no data" to attachedFile(EbmlBuilder.text(EbmlId.FILE_NAME, "cover.jpg"), EbmlBuilder.text(EbmlId.FILE_MEDIA_TYPE, "image/jpeg")),
+                          "other type" to attachment("cover.jpg", "image/gif", photo, ""),
+                          // A UID of no bytes is rewritten as one, which leaves the rewrite a byte too long to fit.
+                          "doesn't fit" to attachedFile(EbmlBuilder.text(EbmlId.FILE_NAME, "cover.jpg"),
+                                                        EbmlBuilder.text(EbmlId.FILE_MEDIA_TYPE, "image/jpeg"),
+                                                        EbmlBuilder.element(EbmlId.FILE_DATA, photo),
+                                                        EbmlBuilder.element(EbmlId.FILE_UID, ByteArray(0))))
+        for ([name, file] in cases) {
+            val report = harness.strip(file(attachments = EbmlBuilder.master(EbmlId.ATTACHMENTS, file))).second
+
+            assertEquals(name, emptyList<MetadataItem>(), report.kept)
+            assertTrue(name, report.removed.isEmpty() == false)
+        }
+    }
+
+    @Test
+    fun keepsACoverWithoutAUidTooLongToRead() {
+        val cover = attachedFile(EbmlBuilder.text(EbmlId.FILE_NAME, "cover.jpg"),
+                                 EbmlBuilder.text(EbmlId.FILE_MEDIA_TYPE, "image/jpeg"),
+                                 EbmlBuilder.element(EbmlId.FILE_DATA, harness.fixture("jpeg-camera.jpg")),
+                                 EbmlBuilder.element(EbmlId.FILE_UID, ByteArray(9) { 1 }))
+        val output = harness.strip(file(attachments = EbmlBuilder.master(EbmlId.ATTACHMENTS, cover))).first
+
+        val reader = reader(output)
+        val outputAttachments = reader.children(segment(output)).first { it.id == EbmlId.ATTACHMENTS }
+        val fields = reader.children(reader.children(outputAttachments).single())
+        assertEquals(listOf(EbmlId.FILE_NAME, EbmlId.FILE_MEDIA_TYPE, EbmlId.FILE_DATA, EbmlId.VOID), fields.map { it.id })
+    }
+
+    @Test
+    fun zeroesFontNamesAndListsAttachmentsWithoutANameOrType() {
+        val font = attachedFile(EbmlBuilder.text(EbmlId.FILE_NAME, "Jane.ttf"),
+                                EbmlBuilder.text(EbmlId.FILE_MEDIA_TYPE, "font/ttf"),
+                                EbmlBuilder.text(EbmlId.FILE_DESCRIPTION, "Jane's font"),
+                                EbmlBuilder.element(EbmlId.VOID, ByteArray(2)),
+                                EbmlBuilder.element(EbmlId.FILE_DATA, ByteArray(16) { 1 }))
+        val attachments = EbmlBuilder.master(EbmlId.ATTACHMENTS,
+                                             font,
+                                             attachedFile(EbmlBuilder.text(EbmlId.FILE_MEDIA_TYPE, "application/pdf")),
+                                             attachedFile(EbmlBuilder.text(EbmlId.FILE_NAME, "notes")))
+        val [output, report] = harness.strip(file(attachments = attachments))
+
+        harness.assertHas(report.removed, MetadataCategory.Other, MetadataLabel.FILE_NAME, "Jane.ttf")
+        harness.assertHas(report.removed, MetadataCategory.Other, MetadataLabel.IMAGE_DESCRIPTION_PROPERTY, "Jane's font")
+        harness.assertHas(report.removed, MetadataCategory.EmbeddedMedia, MetadataLabel.ATTACHED_FILE, "")
+        harness.assertHas(report.removed, MetadataCategory.EmbeddedMedia, MetadataLabel.ATTACHED_FILE, "notes")
+        assertEquals(-1, indexOf(output, "Jane".toByteArray()))
+        assertEquals(-1, indexOf(output, "notes".toByteArray()))
+    }
+
+    @Test
+    fun readsSimpleTagsWithMissingOrOddFields() {
+        val title = EbmlBuilder.master(EbmlId.SIMPLE_TAG,
+                                       EbmlBuilder.text(EbmlId.TAG_NAME, "TITLE"),
+                                       EbmlBuilder.text(EbmlId.TAG_LANGUAGE, "eng"),
+                                       EbmlBuilder.text(EbmlId.TAG_LANGUAGE_BCP47, "en"),
+                                       EbmlBuilder.text(EbmlId.TAG_STRING, "Fixture Album"),
+                                       EbmlBuilder.unsigned(0x4484L, 1))
+        val wholeFile = EbmlBuilder.master(EbmlId.TAG,
+                                           title,
+                                           EbmlBuilder.master(EbmlId.SIMPLE_TAG, EbmlBuilder.text(EbmlId.TAG_STRING, "nameless")),
+                                           EbmlBuilder.master(EbmlId.SIMPLE_TAG, EbmlBuilder.text(EbmlId.TAG_NAME, "DIRECTOR")),
+                                           simpleTag("LOCATION", "Jane's street"),
+                                           simpleTag("ARTIST", "J".repeat(4097)),
+                                           simpleTag("G".repeat(4097), "Folk"))
+        // Targets whose level and type are too long to be what they say are kept empty.
+        val targets = EbmlBuilder.master(EbmlId.TARGETS,
+                                         EbmlBuilder.element(EbmlId.TARGET_TYPE_VALUE, ByteArray(9)),
+                                         EbmlBuilder.text(EbmlId.TARGET_TYPE, "A".repeat(4097)))
+        val album = EbmlBuilder.master(EbmlId.TAG, targets, simpleTag("ALBUM", "Fixture Album"))
+        val [output, report] = harness.strip(file(EbmlBuilder.master(EbmlId.TAGS, wholeFile, album)))
+
+        assertEquals(listOf("Title" to "Fixture Album", "Album" to "Fixture Album"), report.kept.map { it.label to it.detail })
+        harness.assertHas(report.removed, MetadataCategory.Other, MetadataLabel.TAGS, "nameless")
+        harness.assertHas(report.removed, MetadataCategory.People, "DIRECTOR", "")
+        harness.assertHas(report.removed, MetadataCategory.Location, MetadataLabel.GPS, "Jane's street")
+        assertTrue(report.removed.any { it.category == MetadataCategory.People && it.label == MetadataLabel.ARTIST })
+
+        val reader = reader(output)
+        val tags = reader.children(segment(output)).first { it.id == EbmlId.TAGS }
+        val [keptWholeFile, keptAlbum] = reader.children(tags)
+        val keptTitle = reader.children(keptWholeFile)[1]
+        assertEquals(listOf(EbmlId.TAG_NAME, EbmlId.TAG_LANGUAGE, EbmlId.TAG_LANGUAGE_BCP47, EbmlId.TAG_STRING), reader.children(keptTitle).map { it.id })
+        assertEquals(emptyList<EbmlElement>(), reader.children(reader.children(keptAlbum).first()))
+        for (removed in listOf("Jane", "JJJJ", "GGGG", "AAAA", "nameless", "DIRECTOR")) {
+            assertEquals("Still holds $removed", -1, indexOf(output, removed.toByteArray()))
+        }
+    }
+
+    private fun attachedFile(vararg fields: ByteArray): ByteArray = EbmlBuilder.master(EbmlId.ATTACHED_FILE, *fields)
 
     private fun file(vararg tags: ByteArray,
                      title: String? = null,

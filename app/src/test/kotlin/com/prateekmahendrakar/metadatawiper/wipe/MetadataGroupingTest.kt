@@ -48,6 +48,14 @@ class MetadataGroupingTest {
     }
 
     @Test
+    fun locationRanksAboveEverythingElse() {
+        val ranks = MetadataCategory.entries.map { MetadataGrouping.riskRank(it) }
+
+        assertEquals(0, MetadataGrouping.riskRank(MetadataCategory.Location))
+        assertEquals(ranks.size, ranks.toSet().size)
+    }
+
+    @Test
     fun nothingFoundMeansNoGroups() {
         assertEquals(emptyList<MetadataGroup>(), MetadataGrouping.of(emptyList(), emptyMap()))
     }

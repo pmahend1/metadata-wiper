@@ -91,6 +91,27 @@ class GifHandlerTest {
         assertArrayEquals(clean, harness.strip(input).first)
     }
 
+    // Plain text is drawn as part of the picture, so it's kept. An application block without an 11-byte identifier is unknown.
+    @Test
+    fun keepsPlainTextAndRemovesUnidentifiedApplicationBlocks() {
+        val clean = harness.strip(harness.fixture("gif-metadata.gif")).first
+        val plainText = bytes(0x21, 0x01, 12) + ByteArray(12) + bytes(2, 0x48, 0x69, 0)
+        val withPlainText = withBlocks(clean, plainText)
+        val input = withBlocks(withPlainText, bytes(0x21, 0xFF, 0), bytes(0x21, 0xFF, 3, 0x41, 0x42, 0x43, 0))
+
+        val items = harness.inspect(input).items
+        assertEquals(listOf("Application extension", "Application extension"), items.map { it.label })
+        assertEquals(listOf("", ""), items.map { it.detail })
+        assertArrayEquals(withPlainText, harness.strip(input).first)
+    }
+
+    @Test
+    fun rejectsAFileWithoutAnImage() {
+        val clean = harness.strip(harness.fixture("gif-metadata.gif")).first
+        val headerEnd = blocks(clean).first().end.toInt()
+        assertThrows(MalformedFileException::class.java) { harness.inspect(clean.copyOf(headerEnd) + bytes(0x3B)) }
+    }
+
     @Test
     fun inspectFindsNothingInStrippedFile() {
         val output = harness.strip(harness.fixture("gif-metadata.gif")).first

@@ -7,6 +7,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
 import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.ByteOrder
@@ -57,6 +58,40 @@ class TiffSummaryReaderTest {
         val summary = read(tiff)
         assertNull(summary.orientation)
         assertEquals(listOf(MetadataItem(MetadataCategory.Location, "GPS", "")), summary.items)
+    }
+
+    // Coordinates that aren't three rationals, or that divide by zero, are shown as GPS without a value.
+    @Test
+    fun reportsGpsItCantReadWithoutCoordinates() {
+        val builder = TiffBuilder(ByteOrder.BIG_ENDIAN)
+        val cases = listOf(builder.rationals(TiffTag.GPS_LATITUDE, 48L to 1L, 51L to 1L),
+                           builder.rationals(TiffTag.GPS_LATITUDE, 48L to 0L, 51L to 1L, 0L to 1L))
+        for (latitude in cases) {
+            val tiff = builder.build(ifd0 = listOf(builder.ascii(TiffTag.MAKE, "Pixel")),
+                                     gps = listOf(latitude, builder.rationals(TiffTag.GPS_LONGITUDE, 2L to 1L, 17L to 1L, 40L to 1L)))
+            assertItem(read(tiff), MetadataCategory.Location, "GPS", "")
+        }
+    }
+
+    // A type the reader doesn't know is skipped, as the TIFF spec says; an empty maker note isn't listed.
+    @Test
+    fun skipsUnknownTypesAndEmptyMakerNotes() {
+        val builder = TiffBuilder(ByteOrder.LITTLE_ENDIAN)
+        val tiff = builder.build(ifd0 = listOf(TiffTestEntry(TiffTag.MAKE, 99, 1, ByteArray(4)),
+                                               TiffTestEntry(TiffTag.ORIENTATION, TiffTag.TYPE_BYTE, 1, byteArrayOf(3))),
+                                 exif = listOf(builder.undefined(TiffTag.MAKER_NOTE, 0)))
+        val summary = read(tiff)
+        assertEquals(3, summary.orientation)
+        assertEquals(listOf(MetadataCategory.Orientation), summary.items.map { it.category })
+    }
+
+    @Test
+    fun rejectsAWrongMagicNumberAndATextOrientation() {
+        val builder = TiffBuilder(ByteOrder.BIG_ENDIAN)
+        val textOrientation = builder.build(ifd0 = listOf(builder.ascii(TiffTag.ORIENTATION, "6")))
+        for (tiff in listOf(byteArrayOf(0x49, 0x49, 43, 0, 8, 0, 0, 0), textOrientation)) {
+            assertThrows(MalformedFileException::class.java) { read(tiff) }
+        }
     }
 
     @Test
@@ -110,6 +145,53 @@ class TiffSummaryReaderTest {
             } catch (_: MalformedFileException) {
             }
         }
+    }
+
+    @Test
+    fun skipsUnlistedTagsOfEveryType() {
+        val sizes = mapOf(1 to 1, 2 to 1, 3 to 2, 4 to 4, 5 to 8, 6 to 1, 7 to 1, 8 to 2, 9 to 4, 10 to 8, 11 to 4, 12 to 8, 13 to 4)
+        val builder = TiffBuilder(ByteOrder.BIG_ENDIAN)
+        val unlisted = sizes.map { [type, size] -> TiffTestEntry(0xC000 + type, type, 1, ByteArray(size)) }
+        val orientation = TiffTestEntry(TiffTag.ORIENTATION, TiffTag.TYPE_IFD, 1, byteArrayOf(0, 0, 0, 6))
+        val summary = read(builder.build(ifd0 = unlisted + orientation))
+
+        assertEquals(6, summary.orientation)
+        assertEquals(listOf(MetadataCategory.Orientation), summary.items.map { it.category })
+    }
+
+    @Test
+    fun readsGpsWithoutRefsAndDropsCoordinatesItCantPair() {
+        val builder = TiffBuilder(ByteOrder.LITTLE_ENDIAN)
+        val latitude = builder.rationals(TiffTag.GPS_LATITUDE, 48L to 1L, 30L to 1L, 0L to 1L)
+        val longitude = builder.rationals(TiffTag.GPS_LONGITUDE, 2L to 1L, 15L to 1L, 0L to 1L)
+        val shortLatitude = TiffTestEntry(TiffTag.GPS_LATITUDE, TiffTag.TYPE_SHORT, 3, ByteArray(6))
+        val cases = mapOf(listOf(latitude, longitude) to "48.500000, 2.250000",
+                          listOf(latitude) to "",
+                          listOf(shortLatitude, longitude) to "")
+        for ([gps, coordinates] in cases) {
+            assertItem(read(builder.build(ifd0 = listOf(builder.ascii(TiffTag.MAKE, "Pixel")), gps = gps)), MetadataCategory.Location, "GPS", coordinates)
+        }
+    }
+
+    @Test
+    fun readsTextWithoutATerminatorAndDirectoriesWithoutEntries() {
+        val builder = TiffBuilder(ByteOrder.LITTLE_ENDIAN)
+        val make = TiffTestEntry(TiffTag.MAKE, TiffTag.TYPE_ASCII, 5, "Pixel".toByteArray())
+        val tiff = builder.build(ifd0 = listOf(make),
+                                 gps = listOf(builder.ascii(TiffTag.GPS_LATITUDE_REF, "N")),
+                                 ifd1 = listOf(builder.long(TiffTag.THUMBNAIL_OFFSET, 0)))
+
+        val summary = read(tiff)
+        assertItem(summary, MetadataCategory.Device, "Make", "Pixel")
+        assertEquals(0L, summary.items.single { it.category == MetadataCategory.Thumbnail }.byteSize)
+
+        // IFD0 holds Make and the GPS pointer, so the GPS IFD starts at 8 + 30 and IFD1 after its one entry.
+        val gpsOffset = 38
+        val ifd1Offset = gpsOffset + 18
+        for (offset in listOf(gpsOffset, ifd1Offset)) {
+            tiff[offset] = 0
+        }
+        assertEquals(listOf("Make"), read(tiff).items.map { it.label })
     }
 
     private fun cameraPhoto(builder: TiffBuilder): ByteArray {

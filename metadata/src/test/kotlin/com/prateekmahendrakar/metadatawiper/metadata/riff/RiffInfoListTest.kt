@@ -5,6 +5,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.MetadataItem
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataLabel
 import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
 import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
+import com.prateekmahendrakar.metadatawiper.metadata.riff.RiffBuilder.ascii
 import com.prateekmahendrakar.metadatawiper.metadata.riff.RiffBuilder.chunk
 import com.prateekmahendrakar.metadatawiper.metadata.riff.RiffBuilder.list
 import com.prateekmahendrakar.metadatawiper.metadata.riff.RiffBuilder.text
@@ -82,6 +83,13 @@ class RiffInfoListTest {
         val output = rebuild(info)!!
         assertEquals(-1, String(output, Charsets.ISO_8859_1).indexOf("Jane"))
         assertEquals("Fixture Song", read(output, keepsMediaInfo = true).single().detail)
+    }
+
+    @Test
+    fun listsAListItCantReadAsOneBlock() {
+        val damaged = chunk("LIST", ascii("INFO") + ascii("INAM") + byteArrayOf(100, 0, 0, 0))
+        val items = read(damaged, keepsMediaInfo = true)
+        assertEquals(listOf(MetadataItem(MetadataCategory.Other, MetadataLabel.TAGS, byteSize = 12)), items)
     }
 
     @Test

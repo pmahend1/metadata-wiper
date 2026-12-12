@@ -28,7 +28,7 @@ class VideoPesStream(private val pid: Int,
         const val STREAM_ID_OFFSET = 3
         const val NOT_IN_HEADER = -1
 
-        val videoStreamIds = (0xE0..0xEF).toSet() + 0xFD
+        private val videoStreamIds = (0xE0..0xEF).toSet() + 0xFD
     }
 
     // endregion State

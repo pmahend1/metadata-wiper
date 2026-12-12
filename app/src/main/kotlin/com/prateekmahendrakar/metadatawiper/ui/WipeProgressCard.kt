@@ -15,7 +15,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.prateekmahendrakar.metadatawiper.R
-import com.prateekmahendrakar.metadatawiper.wipe.WipePhase
 import com.prateekmahendrakar.metadatawiper.wipe.WipeProgress
 
 @Composable
@@ -28,7 +27,7 @@ fun WipeProgressCard(progress: WipeProgress,
                  style = MaterialTheme.typography.titleSmall,
                  maxLines = 1,
                  overflow = TextOverflow.Ellipsis)
-            Text(text = stringResource(id = R.string.progress_file, progress.fileIndex + 1, progress.fileCount, stringResource(id = phaseLabel(progress.phase))),
+            Text(text = stringResource(id = R.string.progress_file, progress.fileIndex + 1, progress.fileCount, stringResource(id = WipePhaseText.of(progress.phase))),
                  style = MaterialTheme.typography.bodySmall,
                  color = MaterialTheme.colorScheme.onSurfaceVariant)
             val fraction = progress.fraction
@@ -44,14 +43,5 @@ fun WipeProgressCard(progress: WipeProgress,
                 Text(text = stringResource(id = if (isCanceling) R.string.canceling else R.string.cancel))
             }
         }
-    }
-}
-
-private fun phaseLabel(phase: WipePhase): Int {
-    return when (phase) {
-        WipePhase.Reading -> R.string.progress_reading
-        WipePhase.Stripping -> R.string.progress_cleaning
-        WipePhase.Verifying -> R.string.progress_checking
-        WipePhase.Writing -> R.string.progress_saving
     }
 }

@@ -67,5 +67,27 @@ class ProgressOutputStreamTest {
         assertEquals(4, output.size())
     }
 
+    @Test
+    fun flushingAndClosingReachTheOutput() {
+        var isFlushed = false
+        var isClosed = false
+        val output = object : OutputStream() {
+            override fun write(b: Int) {
+            }
+
+            override fun flush() {
+                isFlushed = true
+            }
+
+            override fun close() {
+                isClosed = true
+            }
+        }
+        ProgressOutputStream(output, 10, { false }, { }).use { it.flush() }
+
+        assertTrue(isFlushed)
+        assertTrue(isClosed)
+    }
+
     // endregion Methods
 }

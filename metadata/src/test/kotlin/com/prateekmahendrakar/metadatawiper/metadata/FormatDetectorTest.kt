@@ -98,17 +98,32 @@ class FormatDetectorTest {
                            ebml("mkv3"),
                            ebmlWithoutDocType(),
                            bytes(0x1A, 0x45, 0xDF, 0xA3),
+                           // EBML headers whose sizes are zero, cut off, too long for an ID, or past the header.
+                           bytes(0x1A, 0x45, 0xDF, 0xA3, 0x00),
+                           bytes(0x1A, 0x45, 0xDF, 0xA3, 0x40),
+                           bytes(0x1A, 0x45, 0xDF, 0xA3, 0x88, 0x08, 0, 0, 0, 0, 0x81, 0),
+                           bytes(0x1A, 0x45, 0xDF, 0xA3, 0x84, 0x42, 0x82, 0x88),
                            // A lone 0x47 is just a 'G', not a transport stream.
                            ascii("Gx") + ByteArray(400),
                            transportStream(packetSize = 188, syncOffset = 0).copyOf(300),
                            // Only the first page of an Ogg stream has the beginning-of-stream flag.
                            oggPage(ascii("OpusHead")).also { it[5] = 0 },
+                           oggPage(ascii("OpusHead")).also { it[4] = 1 },
                            ascii("#!AMR"),
                            ascii("ID3 is a tagging format for MP3 files.\n"),
                            // One plausible MPEG audio header, with no matching one where the frame ends.
                            AudioFrames.mp3() + Random(3).nextBytes(400),
                            AudioFrames.mp3() + byteArrayOf(0xFF.toByte(), 0xFB.toByte(), 0x94.toByte(), 0x64),
-                           AudioFrames.adts() + ByteArray(64))
+                           AudioFrames.adts() + ByteArray(64),
+                           // A single frame, and an ADTS frame followed by one at another sample rate.
+                           AudioFrames.mp3(),
+                           AudioFrames.adts() + AudioFrames.adts().also { it[2] = 0x54 },
+                           // An ftyp too short for a brand, and an Ogg page cut before its header ends.
+                           bytes(0, 0, 0, 8) + ascii("ftyp"),
+                           ascii("OggS") + bytes(0x00, 0x02),
+                           // EBML children whose ID or size isn't a valid number.
+                           bytes(0x1A, 0x45, 0xDF, 0xA3, 0x82, 0x00, 0x00),
+                           bytes(0x1A, 0x45, 0xDF, 0xA3, 0x84, 0x42, 0x82, 0x00, 0x00))
 
         for (header in cases) {
             assertEquals(FileFormat.Unknown, FormatDetector.detect(header))
