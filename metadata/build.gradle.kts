@@ -1,3 +1,5 @@
+import kotlinx.kover.gradle.plugin.dsl.CoverageUnit
+
 plugins {
     alias(libs.plugins.jetbrains.kotlin.jvm)
     alias(libs.plugins.kotlinx.kover)
@@ -25,7 +27,8 @@ kover {
     reports {
         verify {
             rule {
-                minBound(95)
+                minBound(99)
+                minBound(93, CoverageUnit.BRANCH)
             }
         }
     }

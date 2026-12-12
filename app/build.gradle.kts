@@ -1,3 +1,4 @@
+import kotlinx.kover.gradle.plugin.dsl.CoverageUnit
 import kotlinx.kover.gradle.plugin.dsl.GroupingEntityType
 
 plugins {
@@ -131,7 +132,8 @@ kover {
         variant("debug") {
             verify {
                 rule {
-                    minBound(95)
+                    minBound(99)
+                    minBound(93, CoverageUnit.BRANCH)
                 }
             }
         }
