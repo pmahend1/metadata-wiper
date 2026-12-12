@@ -163,6 +163,16 @@ class MovieSamplesTest {
         assertEquals(emptyList<MetadataItem>(), harness.inspect(input).items)
     }
 
+    // Only a `tmcd` entry has a reel name after its fields; another entry in the track is left as it is.
+    @Test
+    fun blanksReelNamesOnlyInTimecodeEntries() {
+        val frameNumber = byteArrayOf(0x01, 0x23, 0x45, 0x67)
+        val timecode = MovieTestTrack("tmcd", "tmcd", listOf(listOf(frameNumber)), moreSampleEntries = listOf("tmc2" to ByteArray(30)))
+        val input = MovieBuilder(listOf(video(), timecode)).build().bytes
+
+        assertEquals(4L, harness.inspect(input).items.single { it.label == "Timecode" }.byteSize)
+    }
+
     // endregion Timecode
 
     // region Gaps
@@ -214,6 +224,29 @@ class MovieSamplesTest {
         val auxiliary = fullBox("saio", 0, 0, u32(0))
         val built = MovieBuilder(listOf(video(stblExtras = listOf(auxiliary)), telemetry())).build()
         assertZeroed(harness.strip(built.bytes).first, built.chunkSpans[1])
+    }
+
+    @Test
+    fun keepsGapsWhenEveryTrackSaysTheyMightBeUsed() {
+        val auxiliary = fullBox("saio", 0, 0, u32(0))
+        val frameSized = MovieTestTrack("soun", "sowt", listOf(listOf(ByteArray(1), ByteArray(1))), sizeBits = 0)
+        val cases = listOf(listOf(video(stblExtras = listOf(auxiliary)), video(stblExtras = listOf(auxiliary))),
+                           listOf(frameSized, frameSized))
+        for (tracks in cases) {
+            assertGapKept(MovieBuilder(tracks))
+        }
+    }
+
+    @Test
+    fun keepsChunksWithoutBytesOutOfTheGaps() {
+        val audio = MovieTestTrack("soun", "sowt", listOf(listOf(ByteArray(0)), listOf(ByteArray(4) { 1 })))
+        val movie = MovieBuilder(listOf(video(), audio))
+        movie.unreferencedMedia = secret
+        val built = movie.build()
+
+        val output = harness.strip(built.bytes).first
+        assertKept(built.bytes, output, built.chunkSpans[1])
+        assertEquals(-1, output.indexOf(secret))
     }
 
     // endregion Gaps

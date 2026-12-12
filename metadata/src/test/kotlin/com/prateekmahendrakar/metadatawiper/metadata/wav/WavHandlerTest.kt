@@ -188,6 +188,30 @@ class WavHandlerTest {
         assertArrayEquals(wave, harness.strip(input).first)
     }
 
+    // A broadcast cart, a display chunk and a list too short to have a type.
+    @Test
+    fun cutsCartDisplayAndUntypedListChunks() {
+        val input = riff("WAVE", format, chunk("cart", ascii("Alice's station")), chunk("DISP", ByteArray(6) { 1 }), chunk("LIST", ByteArray(2)), data)
+
+        assertEquals(listOf(MetadataItem(MetadataCategory.Other, MetadataLabel.TAGS, "cart", 15),
+                            MetadataItem(MetadataCategory.EmbeddedMedia, MetadataLabel.EMBEDDED_DATA, "DISP", 6),
+                            MetadataItem(MetadataCategory.Other, MetadataLabel.UNKNOWN_CHUNK, "", 2)),
+                     harness.inspect(input).items)
+        assertArrayEquals(riff("WAVE", format, data), harness.strip(input).first)
+    }
+
+    // Zeros after the RIFF hold nothing to list, and neither does a tag that starts right where the RIFF ends.
+    @Test
+    fun cutsWhatFollowsTheRiffWithoutListingEmptyBytes() {
+        val wave = riff("WAVE", format, data)
+        for (after in listOf(ByteArray(10), TrailingTagBuilder.id3v1(title = "Title"))) {
+            val [output, report] = harness.strip(wave + after)
+
+            assertArrayEquals(wave, output)
+            assertTrue(report.removed.none { it.label == MetadataLabel.AFTER_AUDIO })
+        }
+    }
+
     // endregion Chunks
 
     // region Sizes
@@ -296,6 +320,21 @@ class WavHandlerTest {
             } catch (_: MalformedFileException) {
                 // A cut RIFF no longer holds what its header declares.
             }
+        }
+    }
+
+    @Test
+    fun rejectsBrokenRf64Headers() {
+        val body = format + rf64Data()
+        val info = list("INFO", chunk("ICMT", text("Recorded by Alice")))
+        val unsizedInfo = info.copyOf().also { ByteBuffer.wrap(it, 4, 4).order(ByteOrder.LITTLE_ENDIAN).putInt(-1) }
+        val cases = mapOf("Not a WAVE file" to header("RIFX", 4L + body.size) + body,
+                          "valid ds64" to header("RF64", 0xFFFFFFFFL) + chunk("ds64", ByteArray(20)) + ByteArray(8) + body,
+                          "valid ds64 " to header("RF64", 0xFFFFFFFFL) + ascii("ds64") + u32(1000) + ByteArray(28) + body,
+                          "no size for 'LIST'" to header("RF64", 0xFFFFFFFFL) + ds64(4L + 36 + unsizedInfo.size + body.size) + unsizedInfo + body)
+        for ([message, input] in cases) {
+            val failure = assertThrows(message, MalformedFileException::class.java) { harness.inspect(input) }
+            assertTrue("$message: ${failure.message}", failure.message!!.contains(message.trim()))
         }
     }
 

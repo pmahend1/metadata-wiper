@@ -413,7 +413,10 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
             // Not closed: closing a channel-backed stream would close the channel.
             input.position(0)
             ExifDetailReader.read(Channels.newInputStream(input))
-        } catch (_: IOException) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // ExifInterface lets some parse errors through, e.g. NumberFormatException for a two-value Compression tag.
             emptyMap()
         }
     }

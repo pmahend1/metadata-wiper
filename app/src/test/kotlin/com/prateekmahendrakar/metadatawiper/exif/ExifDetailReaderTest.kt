@@ -277,6 +277,31 @@ class ExifDetailReaderTest {
         assertShown(ExifInterface.TAG_SHUTTER_SPEED_VALUE, "8/1", "8")
     }
 
+    // A tag stored with two values reads back as "1,2", which isn't one of the named values.
+    @Test
+    fun tagsWithSeveralValuesAreNotNamed() {
+        listOf(ExifInterface.TAG_PIXEL_X_DIMENSION to "",
+               ExifInterface.TAG_ORIENTATION to "",
+               ExifInterface.TAG_RESOLUTION_UNIT to "",
+               ExifInterface.TAG_FLASH to "",
+               ExifInterface.TAG_LIGHT_SOURCE to "",
+               ExifInterface.TAG_COLOR_SPACE to "",
+               ExifInterface.TAG_METERING_MODE to "",
+               ExifInterface.TAG_SENSING_METHOD to "",
+               ExifInterface.TAG_WHITE_BALANCE to "Unknown",
+               ExifInterface.TAG_CONTRAST to "Normal",
+               ExifInterface.TAG_SCENE_TYPE to "Unknown",
+               ExifInterface.TAG_EXPOSURE_MODE to "",
+               ExifInterface.TAG_EXPOSURE_PROGRAM to "Not defined",
+               ExifInterface.TAG_SCENE_CAPTURE_TYPE to "Standard",
+               ExifInterface.TAG_SHARPNESS to "Normal",
+               ExifInterface.TAG_Y_CB_CR_POSITIONING to "Centered",
+               ExifInterface.TAG_SUBJECT_DISTANCE_RANGE to "",
+               ExifInterface.TAG_SENSITIVITY_TYPE to "Unknown",
+               ExifInterface.TAG_CUSTOM_RENDERED to "Unknown",
+               ExifInterface.TAG_SATURATION to "Normal").forEach { [tag, expected] -> assertShown(tag, "1,2", expected) }
+    }
+
     @Test
     fun otherTagsShowTheirValue() {
         assertShown(ExifInterface.TAG_MODEL, "Fixture Phone", "Fixture Phone")

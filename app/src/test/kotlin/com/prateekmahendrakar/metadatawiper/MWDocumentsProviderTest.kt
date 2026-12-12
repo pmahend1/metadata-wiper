@@ -85,6 +85,29 @@ class MWDocumentsProviderTest {
         }
     }
 
+    // A second start finds the folder there already; an empty path is the root, and a file has no children.
+    @Test
+    fun answersQueriesForSomeColumnsOnly() {
+        val restarted = Robolectric.buildContentProvider(MWDocumentsProvider::class.java).create(providerInfo()).get()
+        val idOnly = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+
+        restarted.queryDocument("root:", idOnly).use { cursor ->
+            assertEquals(1, cursor.count)
+            assertEquals(1, cursor.columnCount)
+        }
+        restarted.queryChildDocuments("root:notes.txt", idOnly, null as String?).use { assertEquals(0, it.count) }
+    }
+
+    @Test
+    fun aJpegExtensionIsReadInAnyCase() {
+        File(baseDir, "scan.JPEG").writeBytes(ByteArray(1))
+        provider.queryDocument("root:scan.JPEG", null).use { cursor ->
+            cursor.moveToFirst()
+
+            assertEquals("image/jpeg", cursor.string(DocumentsContract.Document.COLUMN_MIME_TYPE))
+        }
+    }
+
     @Test
     fun documentsOutsideTheRootAreRefused() {
         assertThrows(FileNotFoundException::class.java) { provider.queryDocument("notes.txt", null) }

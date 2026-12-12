@@ -384,6 +384,25 @@ class WipeViewModelTest {
         assertFalse(hasRemovableMetadata(photo))
     }
 
+    // Only the version check opens the file; the cleaned bytes come from the download.
+    @Test
+    fun anUnchangedCloudFileIsOverwrittenFromItsDownload() {
+        provider.servesStreams = true
+        val photo = document("jpeg-camera.jpg")
+        val viewModel = viewModel()
+        viewModel.select(listOf(photo))
+        viewModel.awaitIdle()
+        val opens = AtomicInteger()
+        provider.onOpen = { opens.incrementAndGet() }
+
+        viewModel.overwriteOriginals(settings)
+        val state = viewModel.awaitIdle()
+
+        assertTrue(state.results.single().result is CleanedResult)
+        assertEquals(1, opens.get())
+        assertFalse(hasRemovableMetadata(photo))
+    }
+
     @Test
     fun copiesAreDroppedWhenSpaceRunsShort() {
         provider.servesStreams = true

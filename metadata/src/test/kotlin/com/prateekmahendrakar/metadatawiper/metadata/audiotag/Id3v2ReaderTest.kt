@@ -185,15 +185,45 @@ class Id3v2ReaderTest {
         val unknownFlags = tag(listOf(textFrame("TIT2", "x")), flags = 0x01)
         val badExtendedHeader = tag(listOf(textFrame("TIT2", "x")), extendedHeader = Id3Builder.synchsafe(2) + ByteArray(2))
         val shortExtendedHeader = tag(emptyList(), extendedHeader = ByteArray(2))
+        val unsafeExtendedHeaderSize = tag(listOf(textFrame("TIT2", "x")), extendedHeader = byteArrayOf(0x80.toByte(), 0, 0, 6) + ByteArray(2))
+        val extendedHeaderPastTheTag = tag(listOf(textFrame("TIT2", "x", majorVersion = 3)), majorVersion = 3, extendedHeader = Id3Builder.u32(1000) + ByteArray(6))
         // Reversing tag-wide unsynchronisation needs the whole tag in memory, so past 16 MB it isn't read.
         val hugeUnsynchronised = Id3Builder.ascii("ID3") + byteArrayOf(3, 0, Id3Builder.FLAG_UNSYNCHRONISATION.toByte()) +
                                  Id3Builder.synchsafe(16L * 1024 * 1024 + 1) + ByteArray(16 * 1024 * 1024 + 1)
 
-        for (bytes in listOf(compressedV22, unknownFlags, badExtendedHeader, shortExtendedHeader, hugeUnsynchronised)) {
+        for (bytes in listOf(compressedV22, unknownFlags, badExtendedHeader, shortExtendedHeader, unsafeExtendedHeaderSize, extendedHeaderPastTheTag, hugeUnsynchronised)) {
             val tag = read(bytes)
             assertTrue(tag.isDamaged)
             assertEquals(FileSpan(0, bytes.size.toLong()), tag.span)
+            assertNull(Id3v2Reader(ByteArrayChannel(bytes)).rewrite(0) { _, _, payload -> payload() })
         }
+    }
+
+    // In v2.4 the tag's flag means every frame is unsynchronised on its own, so frames are reversed one by one.
+    @Test
+    fun readsV24TagsUnsynchronisedFrameByFrame() {
+        val frame = read(tag(listOf(textFrame("TPE1", "Alice")), unsynchronise = true)).frames.single()
+        assertEquals("Alice", frame.value)
+        assertFalse(frame.isPlain)
+    }
+
+    @Test
+    fun leavesAFrameShorterThanItsDataLengthUnread() {
+        val frame = read(tag(listOf(frame("TPE1", byteArrayOf(1, 2), flags = 0x0001)))).frames.single()
+        assertNull(frame.value)
+        assertEquals(2L, frame.size)
+    }
+
+    @Test
+    fun stopsAfterTheMostFramesItReads() {
+        val tag = read(tag(List(Id3v2Reader.MAX_FRAMES + 1) { textFrame("TPE1", "a") }))
+        assertTrue(tag.isDamaged)
+        assertEquals(Id3v2Reader.MAX_FRAMES, tag.frames.size)
+    }
+
+    @Test
+    fun findsNoHeaderBeforeTheFile() {
+        assertNull(Id3v2Reader(ByteArrayChannel(tag(emptyList()))).headerAt(-1))
     }
 
     @Test

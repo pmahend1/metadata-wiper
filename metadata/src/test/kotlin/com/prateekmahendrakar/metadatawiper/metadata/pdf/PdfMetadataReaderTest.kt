@@ -1,6 +1,7 @@
 package com.prateekmahendrakar.metadatawiper.metadata.pdf
 
 import com.prateekmahendrakar.metadatawiper.metadata.HandlerHarness
+import com.prateekmahendrakar.metadatawiper.metadata.MalformedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataItem
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataLabel
@@ -264,6 +265,57 @@ class PdfMetadataReaderTest {
             assertEquals("Alice", it.getPage(0).annotations.single().cosObject.getString(COSName.T))
         }
         assertTrue(inspect(bytes).isNotEmpty())
+    }
+
+    // Without a name the attachment is still listed; without a declared size it takes the stream's.
+    @Test
+    fun listsAttachmentsWithMissingParts() {
+        val builder = PdfSamples.document(catalogEntries = "/Names << /EmbeddedFiles << /Names [(a) 21 0 R (b) 22 0 R (c) 23 0 R (d) 25 0 R] >> >>")
+        builder.addStream("/Type /EmbeddedFile", latin1("unnamed"), number = 20)
+        builder.set(21, "<< /Type /Filespec /EF << /UF 20 0 R >> >>")
+        builder.set(22, "<< /Type /Filespec /F (empty.txt) /EF 5 >>")
+        builder.set(23, "<< /Type /Filespec /F (sized.txt) /EF << /F 24 0 R >> >>")
+        builder.addStream("/Type /EmbeddedFile /Params << /Size (eleven) >>", latin1("sized"), number = 24)
+        builder.set(25, "<< /Type /Filespec /F (huge.txt) /EF << /F 26 0 R >> >>")
+        builder.addStream("/Type /EmbeddedFile /Params << /Size 99999999999999999999 >>", latin1("huge"), number = 26)
+        val attachments = inspect(builder.build(root)).filter { it.label == MetadataLabel.ATTACHED_FILE }
+        assertEquals(setOf("" to 7L, "empty.txt" to 0L, "sized.txt" to 5L, "huge.txt" to 4L), attachments.map { it.detail to it.byteSize }.toSet())
+    }
+
+    @Test
+    fun skipsWhatDoesntResolveOrHasNoText() {
+        val builder = PdfSamples.document(pageEntries = "/Extra 99 0 R /Annots [21 0 R]")
+        builder.set(20, "<< /Ghost 99 0 R /Off false >>")
+        builder.set(21, "<< /Type /Annot /Subtype /Text /Rect [0 0 10 10] /T () >>")
+        val items = inspect(builder.build("$root /Info 20 0 R /ID (not an array)"))
+        assertEquals(listOf(MetadataItem(MetadataCategory.Other, "Off", "false", 0)), items)
+    }
+
+    @Test
+    fun ignoresDocumentIdsAndSignatureFlagsOfTheWrongType() {
+        val bytes = PdfSamples.document(catalogEntries = "/AcroForm << /Fields [] /SigFlags /Yes >>").build("$root /ID [1 2]")
+        assertEquals(emptyList<MetadataItem>(), inspect(bytes))
+    }
+
+    @Test
+    fun countsInlineKidsAndSkipsMissingOnes() {
+        val builder = PdfSamples.document(pageCount = 1)
+        builder.set(PdfSamples.PAGES, "<< /Type /Pages /Kids [${PdfSamples.pageNumber(1)} 0 R << /Type /Page >> 99 0 R] /Count 3 >>")
+        assertEquals(2, handler.inspectDocument(ByteArrayChannel(builder.build(root))).pageCount)
+    }
+
+    @Test
+    fun readsAJpegWhoseFilterArrayHasOtherEntries() {
+        val builder = PdfSamples.document(pageCount = 1, pageEntries = "/Resources << /XObject << /Im1 20 0 R >> >>")
+        builder.addStream("/Type /XObject /Subtype /Image /Width 8 /Height 8 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/DCTDecode 5]",
+                          harness.fixture("jpeg-camera.jpg"),
+                          number = 20)
+        harness.assertHas(inspect(builder.build(root)), MetadataCategory.Location, MetadataLabel.GPS, "48.858217, 2.294500")
+    }
+
+    @Test
+    fun rejectsADocumentWithoutACatalog() {
+        assertThrows(MalformedFileException::class.java) { inspect(PdfSamples.document().build("/Root 99 0 R")) }
     }
 
     private fun inspect(bytes: ByteArray): List<MetadataItem> = harness.inspect(bytes).items

@@ -252,6 +252,43 @@ class PdfHandlerTest {
         assertTrue(contains(output, "rest of the file"))
     }
 
+    // A filter array can name its filters through references, and JPX data too short for the signature has no boxes.
+    @Test
+    fun readsFilterArraysThroughReferences() {
+        val jp2 = byteArrayOf(0, 0, 0, 0x0C, 0x6A, 0x50, 0x20, 0x20, 0x0D, 0x0A, 0x87.toByte(), 0x0A) + latin1("rest of the file")
+        val builder = PdfSamples.document(pageCount = 1, pageEntries = "/Resources << /XObject << /A 20 0 R /B 21 0 R >> >>")
+        builder.addStream("$imageEntries /Filter [30 0 R 5]", jp2, number = 20)
+        builder.addStream("$imageEntries /Filter /JPXDecode", byteArrayOf(0, 0, 0, 0x0C), number = 21)
+        builder.set(30, "/JPXDecode")
+        val report = harness.strip(builder.build(root)).second
+        assertEquals(listOf(MetadataWarning(MetadataWarningKind.ImageMetadataNotChecked, listOf("1"))), report.warnings)
+    }
+
+    // References to object 0, past the last object or to one with no entry are written as null; the kept one is renumbered after the page tree.
+    @Test
+    fun writesReferencesToObjectsThatArentThereAsNull() {
+        val builder = PdfSamples.document(catalogEntries = "/Extra [0 0 R 999 0 R 15 0 R 20 0 R]")
+        builder.set(20, "(kept)")
+        val output = harness.strip(builder.build(root)).first
+        assertTrue(contains(output, "/Extra [null null null 3 0 R]"))
+    }
+
+    @Test
+    fun numbersMoreObjectsThanItFirstMakesRoomFor() {
+        val builder = PdfSamples.document(catalogEntries = "/Extra [${(100 until 1200).joinToString(" ") { "$it 0 R" }}]")
+        for (number in 100 until 1200) {
+            builder.set(number, "$number")
+        }
+        val output = harness.strip(builder.build(root)).first
+        assertTrue(PdfDocumentReader(ByteArrayChannel(output)).read().resolver.objectNumbers.size > 1100)
+    }
+
+    @Test
+    fun rejectsACatalogThatIsntAnIndirectObject() {
+        val bytes = PdfSamples.document().build("/Root << /Type /Catalog /Pages ${PdfSamples.PAGES} 0 R >>")
+        assertThrows(MalformedFileException::class.java) { harness.strip(bytes) }
+    }
+
     // Removing the XMP would void a PDF/A claim, so the claim alone is written back.
     @Test
     fun keepsOnlyThePdfaClaim() {

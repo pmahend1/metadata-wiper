@@ -348,6 +348,45 @@ class HeifSyntheticFileTest {
         assertTrue(compact.message!!.contains("'mini'"))
     }
 
+    // Compressed XMP can't be swapped for an empty document, so it's zeroed like other data.
+    @Test
+    fun removesXmlBoxesLinksAndCompressedXmp() {
+        val packed = HeifTestItem(3, "mime", "Jane's packed XMP".toByteArray(), contentType = "application/rdf+xml", contentEncoding = "deflate")
+        val builder = HeifBuilder(listOf(imageItem(), HeifTestItem(2, "uri ", "https://jane.example".toByteArray()), packed))
+        builder.extraMetaBoxes = listOf(fullBox("xml ", 0, 0, "<jane/>".toByteArray()), fullBox("bxml", 0, 0, ByteArray(4) { 1 }))
+        val input = builder.build()
+
+        val items = harness.inspect(input).items
+        assertEquals(listOf("Linked data", "XML metadata", "XML metadata", "XMP"), items.map { it.label }.sorted())
+        val output = harness.strip(input).first
+        harness.assertOnlyKeptCategoriesRemain("xml", output)
+        assertEquals(-1, output.indexOf("Jane".toByteArray()))
+        assertEquals(-1, output.indexOf("jane".toByteArray()))
+    }
+
+    // HEIF readers turn the picture by its properties, so the EXIF copy of the orientation isn't listed as removed.
+    @Test
+    fun doesntListTheExifOrientation() {
+        val tiff = TiffBuilder(ByteOrder.BIG_ENDIAN).let { it.build(listOf(it.ascii(TiffTag.MAKE, "Synthetic Co"), it.short(TiffTag.ORIENTATION, 6))) }
+        val input = HeifBuilder(listOf(imageItem(), HeifTestItem(2, "Exif", u32(6) + "Exif".toByteArray() + ByteArray(2) + tiff))).build()
+
+        val items = harness.inspect(input).items
+        harness.assertHas(items, MetadataCategory.Device, "Make", "Synthetic Co")
+        assertTrue(items.none { it.category == MetadataCategory.Orientation })
+    }
+
+    // An item with no `iloc` entry has nothing to blank or keep, and an extent of length 0 runs to the end of its data.
+    @Test
+    fun skipsItemsWithoutALocationAndReadsAnExtentToTheEnd() {
+        val input = HeifBuilder(listOf(imageItem(),
+                                       HeifTestItem(2, "Exif", exif, isLocated = false),
+                                       HeifTestItem(3, "hvc1", image, isLocated = false),
+                                       HeifTestItem(4, "hvc1", ByteArray(0)))).build()
+
+        assertEquals(emptyList<MetadataItem>(), harness.inspect(input).items)
+        assertArrayEquals(input, harness.strip(input).first)
+    }
+
     private fun boxes(bytes: ByteArray): List<Box> = BoxReader(BinaryReader(ByteArrayChannel(bytes))).read(0, bytes.size.toLong())
 
     private fun meta(bytes: ByteArray): HeifMeta {

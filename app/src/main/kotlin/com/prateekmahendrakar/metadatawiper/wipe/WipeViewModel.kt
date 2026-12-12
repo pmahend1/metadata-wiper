@@ -316,7 +316,7 @@ class WipeViewModel(private val wipeFiles: WipeFilesUseCase,
     }
 
     private fun dropCopy(id: Long) {
-        localCopies.remove(id)?.file?.delete()
+        localCopies.remove(id)?.let { it.file.delete() }
     }
 
     // A cloud file that changed since it was downloaded is downloaded again, so a newer version is never replaced with an older one.

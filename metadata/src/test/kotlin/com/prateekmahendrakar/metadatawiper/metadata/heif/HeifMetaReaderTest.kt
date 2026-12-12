@@ -27,6 +27,23 @@ class HeifMetaReaderTest {
     // region Methods
 
     @Test
+    fun readsAMetaBoxWithOnlyAHandler() {
+        val meta = read(pictureHandler, box("iprp"))
+        assertEquals(HeifMeta(meta.children, emptyList(), emptyMap(), emptyList(), emptyList(), emptyList(), null), meta)
+    }
+
+    // Item lists past 65,535 entries count in 32 bits, as do item IDs in version 3 entries and version 1 references.
+    @Test
+    fun readsThirtyTwoBitCountsAndIds() {
+        val iinf = fullBox("iinf", 1, 0, u32(1), fullBox("infe", 3, 0, u32(0x10001), u16(0), ascii("Exif"), cString("")))
+        val iref = fullBox("iref", 1, 0, box("cdsc", u32(0x10001), u16(1), u32(1)))
+        val meta = read(pictureHandler, iinf, iref)
+
+        assertEquals(listOf(0x10001L to "Exif"), meta.items.map { it.id to it.type })
+        assertEquals(listOf(HeifReference("cdsc", 0x10001, listOf(1L))), meta.references)
+    }
+
+    @Test
     fun readsLargePropertyIndexes() {
         val ipma = fullBox("ipma", 0, 1, u32(1), u16(1), u8(1), u16(0x8102))
         val associations = read(pictureHandler, box("iprp", box("ipco"), ipma)).associations
@@ -37,7 +54,8 @@ class HeifMetaReaderTest {
     fun rejectsDamagedMetaBoxes() {
         // The padding after each case gives a read that overruns its box something to read, so it fails on the box, not the file.
         val padding = box("free", ByteArray(32))
-        val cases = mapOf("isn't for a picture" to listOf(handler("vide")),
+        val cases = mapOf("has no handler" to listOf(iinf()),
+                          "isn't for a picture" to listOf(handler("vide")),
                           "where one is allowed" to listOf(pictureHandler, pictureHandler),
                           "handler box is too short" to listOf(fullBox("hdlr", 0, 0, u32(0))),
                           "version 1 isn't supported" to listOf(pictureHandler, iinf(fullBox("infe", 1, 0, u16(1), u16(0)))),

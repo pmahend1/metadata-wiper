@@ -66,10 +66,11 @@ class HeifBuilder(private val items: List<HeifTestItem>) {
 
     private fun iloc(mediaDataStart: Long): ByteArray {
         val parts = mutableListOf(u8((fieldSize shl 4) or fieldSize), u8(fieldSize shl 4))
-        parts += if (ilocVersion < 2) u16(items.size) else u32(items.size.toLong())
+        val located = items.filter { it.isLocated }
+        parts += if (ilocVersion < 2) u16(located.size) else u32(located.size.toLong())
         var nextMediaOffset = mediaDataStart
         var idatOffset = 0L
-        for (item in items) {
+        for (item in located) {
             val base = when {
                 item.mediaOffset != null -> mediaDataStart + item.mediaOffset
                 item.storedInMediaData() -> nextMediaOffset.also { nextMediaOffset += item.data.size }
@@ -95,7 +96,7 @@ class HeifBuilder(private val items: List<HeifTestItem>) {
 
     private fun iinf(): ByteArray {
         val entries = items.map { item ->
-            val mimeFields = if (item.type == "mime") cString(item.contentType) + cString("") else ByteArray(0)
+            val mimeFields = if (item.type == "mime") cString(item.contentType) + cString(item.contentEncoding) else ByteArray(0)
             fullBox("infe", 2, 0, u16(item.id), u16(0), ascii(item.type), cString(item.name), mimeFields)
         }
         return fullBox("iinf", 0, 0, u16(entries.size), *entries.toTypedArray())
@@ -111,7 +112,7 @@ class HeifBuilder(private val items: List<HeifTestItem>) {
         return fullBox("ipma", 0, 0, u32(entries.size.toLong()), *entries.toTypedArray())
     }
 
-    private fun HeifTestItem.storedInMediaData(): Boolean = constructionMethod == 0 && mediaOffset == null
+    private fun HeifTestItem.storedInMediaData(): Boolean = constructionMethod == 0 && mediaOffset == null && isLocated
 
     // endregion Methods
 }

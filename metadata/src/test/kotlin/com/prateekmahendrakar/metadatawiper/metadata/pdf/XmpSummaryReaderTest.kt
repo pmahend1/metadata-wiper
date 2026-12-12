@@ -81,9 +81,48 @@ class XmpSummaryReaderTest {
     }
 
     @Test
+    fun readsDefaultNamespacesAndUnprefixedNames() {
+        val packet = """<!-- comment --></stray><![CDATA[outside]]><x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="tool">""" +
+                     """<RDF xmlns="${XmpSummaryReader.RDF_NAMESPACE}"><Description xmlns:a="urn:a" xml:lang="en" plain="p" a:spaced = 'q'>""" +
+                     """<z:unknown>u</z:unknown><a:empty/><a:tagged a:attr="t"/></Description></RDF></x:xmpmeta>tail"""
+        val properties = XmpSummaryReader.read(packet.toByteArray())
+        assertEquals(listOf("" to "plain", "urn:a" to "spaced", "" to "unknown", "urn:a" to "empty", "urn:a" to "tagged"),
+                     properties.map { it.namespace to it.name })
+        assertEquals(listOf(listOf("p"), listOf("q"), listOf("u"), emptyList(), listOf("t")), properties.map { it.values })
+    }
+
+    // Only an rdf:li of a container directly inside a property counts as one of its items.
+    @Test
+    fun countsOnlyTheItemsOfAPropertysOwnContainer() {
+        val packet = """<rdf:li xmlns:rdf="${XmpSummaryReader.RDF_NAMESPACE}">0</rdf:li>""" +
+                     """<rdf:RDF xmlns:rdf="${XmpSummaryReader.RDF_NAMESPACE}"><rdf:Description xmlns:a="urn:a">""" +
+                     """<a:direct><rdf:li>1</rdf:li></a:direct>""" +
+                     """<a:other><rdf:Description><rdf:li>2</rdf:li></rdf:Description></a:other>""" +
+                     """<a:nested><rdf:Bag><rdf:Seq><rdf:li>3</rdf:li></rdf:Seq></rdf:Bag></a:nested>""" +
+                     """<rdf:Seq><rdf:li>4</rdf:li></rdf:Seq>""" +
+                     """<a:counted><rdf:Alt><rdf:li>5</rdf:li></rdf:Alt></a:counted></rdf:Description></rdf:RDF>"""
+        val counts = XmpSummaryReader.read(packet.toByteArray()).associate { it.name to it.itemCount }
+        assertEquals(mapOf("direct" to 0, "other" to 0, "nested" to 0, "Seq" to 0, "counted" to 1), counts)
+    }
+
+    @Test
+    fun keepsReferencesItCantDecode() {
+        val packet = """<rdf:RDF xmlns:rdf="${XmpSummaryReader.RDF_NAMESPACE}"><rdf:Description xmlns:a="urn:a">""" +
+                     """<a:one>&#99999999999;&#xFFFFFFFFFF;&nope;&lt;</a:one></rdf:Description></rdf:RDF>"""
+        assertEquals(listOf("&#99999999999;&#xFFFFFFFFFF;&nope;<"), XmpSummaryReader.read(packet.toByteArray()).single().values)
+    }
+
+    @Test
+    fun readsNothingFromPacketsTooShortForAByteOrderMark() {
+        for (packet in listOf(byteArrayOf(0x3C), byteArrayOf(0xFE.toByte(), 0x3C), byteArrayOf(0xFF.toByte(), 0x3C))) {
+            assertEquals(emptyList<XmpProperty>(), XmpSummaryReader.read(packet))
+        }
+    }
+
+    @Test
     fun stopsAtEachKindOfDamagedTag() {
         val start = """<rdf:RDF xmlns:rdf="${XmpSummaryReader.RDF_NAMESPACE}"><rdf:Description xmlns:a="urn:a"><a:one>1</a:one>"""
-        for (damage in listOf("<>", "<a:two ", "<a:two flag>", "<a:two b=c>", "<a:two b=\"c\"", "<![CDATA[cut")) {
+        for (damage in listOf("<>", "<a:two", "<a:two ", "<a:two b=", "<a:two flag>", "<a:two b=c>", "<a:two b=\"c\"", "<![CDATA[cut", "<!-- cut")) {
             assertEquals(damage, listOf("one"), XmpSummaryReader.read((start + damage).toByteArray()).map { it.name })
         }
     }

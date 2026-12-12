@@ -69,6 +69,19 @@ class MovieSyntheticFileTest {
         assertArrayEquals(output, harness.strip(output).first)
     }
 
+    // QuickTime puts a data handler in `minf`; its name is zeroed like the media handler's, and one too short for a name is kept.
+    @Test
+    fun zeroesDataHandlerNames() {
+        val named = fullBox("hdlr", 0, 0, u32(0), ascii("alis"), ByteArray(12), secret)
+        val short = fullBox("hdlr", 0, 0, u32(0), ascii("alis"))
+        val input = MovieBuilder(listOf(video(minfExtras = listOf(named, short)))).build().bytes
+
+        val output = harness.strip(input).first
+        assertEquals(input.size, output.size)
+        assertEquals(-1, output.indexOf(secret))
+        assertTrue(output.indexOf(short) >= 0)
+    }
+
     @Test
     fun zeroesStalePaddingButKeepsTheBox() {
         val movie = MovieBuilder(listOf(video()))

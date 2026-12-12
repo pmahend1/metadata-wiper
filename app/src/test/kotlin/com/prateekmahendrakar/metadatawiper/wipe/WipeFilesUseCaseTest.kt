@@ -3,6 +3,7 @@ package com.prateekmahendrakar.metadatawiper.wipe
 import android.app.Application
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.exifinterface.media.ExifInterface
 import com.prateekmahendrakar.metadatawiper.FakeDocumentsProvider
 import com.prateekmahendrakar.metadatawiper.Fixtures
 import com.prateekmahendrakar.metadatawiper.ShadowStreamingDescriptor
@@ -110,6 +111,21 @@ class WipeFilesUseCaseTest {
         assertTrue(file.hasRemovableMetadata(StripOptions()))
         assertTrue(file.metadataGroups.isNotEmpty())
         assertNull(localCopy)
+    }
+
+    // ExifInterface throws NumberFormatException for this file, which must only cost the detail table.
+    @Test
+    fun aPhotoExifInterfaceCantReadIsStillInspected() {
+        val photo = Fixtures.copy("jpeg-camera.jpg", documents, "two-compressions.jpg")
+        ExifInterface(photo).apply {
+            setAttribute(ExifInterface.TAG_COMPRESSION, "1,2")
+            saveAttributes()
+        }
+        val [file, _] = useCase().inspect(FakeDocumentsProvider.uriFor("two-compressions.jpg"), id = 0)
+
+        assertEquals(FileFormat.Jpeg, file.format)
+        assertTrue(file.canBeCleaned)
+        assertTrue(file.hasRemovableMetadata(StripOptions()))
     }
 
     @Test
@@ -223,6 +239,17 @@ class WipeFilesUseCaseTest {
         assertFalse((result as CleanedResult).decodeCheckSkipped)
         assertTrue(result.report.removed.any { it.category == MetadataCategory.Location })
         assertEquals(listOf(WipePhase.Stripping, WipePhase.Verifying), phases.distinct())
+        assertTrue(remainingItems(output).none { it.category == MetadataCategory.Location })
+        assertTrue(tempFiles.isEmpty())
+    }
+
+    // A rename can't create the folder it moves into, so the cleaned file is copied there instead.
+    @Test
+    fun aCleanedFileItCantMoveIsCopied() {
+        val output = File(work, "shared/clean.jpg")
+        val result = wipe(inspected("jpeg-camera.jpg"), LocalFileDestination(output))
+
+        assertTrue("$result", result is CleanedResult)
         assertTrue(remainingItems(output).none { it.category == MetadataCategory.Location })
         assertTrue(tempFiles.isEmpty())
     }

@@ -114,7 +114,16 @@ class FormatDetectorTest {
                            // One plausible MPEG audio header, with no matching one where the frame ends.
                            AudioFrames.mp3() + Random(3).nextBytes(400),
                            AudioFrames.mp3() + byteArrayOf(0xFF.toByte(), 0xFB.toByte(), 0x94.toByte(), 0x64),
-                           AudioFrames.adts() + ByteArray(64))
+                           AudioFrames.adts() + ByteArray(64),
+                           // A single frame, and an ADTS frame followed by one at another sample rate.
+                           AudioFrames.mp3(),
+                           AudioFrames.adts() + AudioFrames.adts().also { it[2] = 0x54 },
+                           // An ftyp too short for a brand, and an Ogg page cut before its header ends.
+                           bytes(0, 0, 0, 8) + ascii("ftyp"),
+                           ascii("OggS") + bytes(0x00, 0x02),
+                           // EBML children whose ID or size isn't a valid number.
+                           bytes(0x1A, 0x45, 0xDF, 0xA3, 0x82, 0x00, 0x00),
+                           bytes(0x1A, 0x45, 0xDF, 0xA3, 0x84, 0x42, 0x82, 0x00, 0x00))
 
         for (header in cases) {
             assertEquals(FileFormat.Unknown, FormatDetector.detect(header))

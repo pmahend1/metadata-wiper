@@ -189,8 +189,8 @@ private fun formattedValue(exif: ExifInterface, tag: String): String {
         }
 
         ExifInterface.TAG_COMPONENTS_CONFIGURATION -> {
-            val bytes = exif.getAttributeBytes(tag)
-            val result = bytes?.take(4)?.joinToString(" ") {
+            val bytes = exif.getAttributeBytes(tag) ?: return ""
+            return bytes.take(4).joinToString(" ") {
                 when (it.toInt()) {
                     1 -> "Y"
                     2 -> "Cb"
@@ -201,7 +201,6 @@ private fun formattedValue(exif: ExifInterface, tag: String): String {
                     else -> "-"
                 }
             }
-            return result ?: ""
         }
 
         ExifInterface.TAG_APERTURE_VALUE -> {
@@ -335,16 +334,13 @@ private fun formattedValue(exif: ExifInterface, tag: String): String {
         ExifInterface.TAG_MAX_APERTURE_VALUE -> exif.getAttributeDouble(tag, 0.0).formatted()
 
         ExifInterface.TAG_GPS_VERSION_ID -> {
-            val bytes = exif.getAttributeBytes(tag)
-
-            val result = bytes?.toList()?.mapNotNull { byte ->
+            val bytes = exif.getAttributeBytes(tag) ?: return ""
+            return bytes.toList().mapNotNull { byte ->
                 when (val intVal = byte.toInt()) {
                     0 -> null
                     else -> intVal.toString()
                 }
-            }?.joinToString(".")
-            return result ?: ""
-
+            }.joinToString(".")
         }
 
         else -> value
