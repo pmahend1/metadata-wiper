@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.2.1] - 14-Dec-2026
+
+### Improvements
+
+- **Interrupted Replacements Finished**: If the app is closed while it replaces a file, for example by Android or a restart, it finishes the replacement the next time it opens and tells you. If it can't, it keeps the cleaned copy so you can save it somewhere else.
+- **No Half-Saved Files**: A save that's interrupted the same way no longer leaves an empty or partial file behind.
+- **Faster Cloud Files**: A file from Google Drive or another cloud app is usually downloaded once, when you select it, instead of again when it's cleaned. Before replacing it, the app downloads it again if it may have changed in the meantime.
+- **Skip Reasons**: The review and results screens say why files are skipped, such as "1 encrypted file, 2 damaged files".
+- **Less Free Space for Small Files**: The free space the app asks for now depends on the file size, so a few small files no longer need an extra 64 MB.
+- **Google Photos Tip**: After you replace photos or videos, the results explain that Google Photos may already have backed up the original with its metadata.
+- **Smoother Review Screen**: Removing a file no longer reloads the previews of the files after it.
+- **Fixed**: Some JPEG photos with unusual camera details were shown as unreadable instead of being cleaned.
+
 ## [2.2.0] - 04-Dec-2026
 
 ### New

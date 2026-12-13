@@ -1,0 +1,6 @@
+• If the app closes while replacing a file, it finishes the replacement when it opens again. An interrupted save no longer leaves an empty file.
+• Files from Google Drive and other cloud apps download once instead of twice.
+• The review and results screens say why files are skipped.
+• Small files need less free space.
+• After you replace photos and videos, a tip explains that Google Photos may have backed up the original.
+• Fixed: some JPEG photos shown as unreadable.
