@@ -2,15 +2,15 @@ Las fotos, los vídeos, el audio y los PDF pueden registrar más de lo que ves. 
 
 MIRA QUÉ CONTIENE
 • Los datos se agrupan por riesgo: Ubicación, Personas, Dispositivo, Fecha y hora, Miniatura y Contenido incrustado
-• Valores legibles en lugar de etiquetas técnicas, como fechas en tu propio formato y la orientación en palabras sencillas
+• Valores legibles en lugar de etiquetas técnicas, como fechas en tu formato y la orientación en palabras sencillas
 • Revisa un archivo, o selecciona varios y mira un resumen de lo que contienen
 
 ELIMÍNALO EN UN PASO
 • Limpiar y guardar: conserva el original y guarda una copia limpia, o guarda varios archivos en una carpeta
-• Limpiar y compartir: comparte directamente con cualquier aplicación, ya limpio
+• Limpiar y compartir: comparte directamente con cualquier app, ya limpio
 • Limpiar y reemplazar: sobrescribe el original, si activas esta opción en Ajustes
 • Añade más archivos, o quita uno, antes de limpiar
-• Comparte fotos, vídeos, audio y PDF con la aplicación desde tu galería o cualquier otra aplicación
+• Comparte archivos con la app desde tu galería o cualquier otra app
 
 TAMBIÉN VÍDEOS
 • Elimina la ubicación, la marca y el modelo de la cámara, las fechas de grabación, títulos, etiquetas, portadas, pistas de telemetría que pueden contener GPS, el código de tiempo, y la fecha y la ubicación que algunas videocámaras guardan dentro de la secuencia de vídeo
@@ -19,21 +19,21 @@ TAMBIÉN VÍDEOS
 
 AUDIO Y PDF
 • Notas de voz, grabaciones y música: elimina las fechas y lugares de grabación, comentarios, el codificador y los datos del propietario y del comprador
-• PDF: elimina el autor, el título, la aplicación que lo creó, las fechas, las miniaturas de las páginas, los autores de los comentarios y el GPS de las fotos en las páginas, también de las versiones anteriores guardadas en el archivo
+• PDF: elimina el autor, el título, la app que lo creó, las fechas, las miniaturas de las páginas, los autores de los comentarios y el GPS de las fotos en las páginas, también de las versiones anteriores guardadas en el archivo
 • La limpieza de un PDF elimina las propiedades del documento, no el texto ni las imágenes de las páginas
-• Los PDF firmados o cifrados se omiten, y la aplicación explica por qué
+• Los PDF firmados o cifrados se omiten, y la app explica por qué
 
 SABE QUÉ CAMBIÓ
 • Después de limpiar, ves qué se eliminó y qué se conservó en cada archivo
-• Si no reconoce alguna parte de un archivo, la aplicación te lo dice en lugar de darlo por limpio
-• Si un vídeo no se puede limpiar, como un MPEG program stream (.mpg) o un vídeo cifrado, se omite y la aplicación explica por qué
+• Si no reconoce alguna parte de un archivo, la app te lo dice en lugar de darlo por limpio
+• Si un vídeo no se puede limpiar, como un MPEG program stream (.mpg) o un vídeo cifrado, se omite y la app explica por qué
 
 FORMATOS COMPATIBLES
 Imágenes: JPEG, PNG, WebP, HEIC/HEIF, AVIF, GIF y BMP.
 Vídeos: MP4, MOV, 3GP, M4V, MKV, WebM, AVI y MPEG-TS (.ts, .mts, .m2ts).
 Audio: MP3, AAC, M4A, FLAC, WAV, Ogg Vorbis, Opus y AMR.
 Documentos: PDF.
-Las imágenes no se vuelven a comprimir y los vídeos y el audio no se recodifican, así que la calidad de imagen y sonido no cambia.
+Nada se vuelve a comprimir ni a codificar, así que la calidad de imagen y sonido no cambia.
 
 TÚ ELIGES QUÉ SE QUEDA
 • Conservar perfil de color (activado por defecto), para que los colores se vean bien
@@ -42,10 +42,11 @@ TÚ ELIGES QUÉ SE QUEDA
 • Nombres de archivo aleatorios (desactivado por defecto), para que el nombre tampoco revele nada
 
 PRIVADA POR DISEÑO
-• Funciona totalmente sin conexión. La aplicación no tiene permiso de internet, así que tus archivos nunca salen de tu teléfono
+• Funciona totalmente sin conexión. La app no tiene permiso de internet, así que tus archivos nunca salen de tu teléfono
 • No pide ningún permiso. Tú eliges cada archivo con el selector de Android
 • Sin anuncios, sin analíticas, sin rastreo, sin cuenta
-• Las copias temporales se eliminan en cuanto termina la limpieza
+• Las copias temporales se eliminan cuando ya no hacen falta. Un archivo de la nube se guarda mientras está en pantalla, para no descargarlo dos veces
+• Al reemplazar un archivo, se guarda una copia limpia hasta terminar, por si la app se cierra a medias
 • De código abierto, con licencia MIT
 
 Temas claro y oscuro, colores de Material You, y disponible en inglés y español.
