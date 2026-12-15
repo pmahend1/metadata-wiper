@@ -45,7 +45,8 @@ PRIVATE BY DESIGN
 • Works entirely offline. The app has no internet permission, so your files never leave your phone
 • Asks for no permissions at all. You choose each file through Android's own picker
 • No ads, no analytics, no tracking, no account
-• Temporary copies are deleted as soon as cleaning finishes
+• Temporary copies are deleted as soon as the app no longer needs them. A file from Google Drive or another cloud app is kept while it's on screen, so it isn't downloaded twice
+• When you replace a file, its cleaned copy is kept until the replacement is done, so the app can finish it even if it's closed midway
 • Open source under the MIT license
 
 Light and dark themes, Material You dynamic color, and available in English and Spanish.
