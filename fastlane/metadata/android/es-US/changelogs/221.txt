@@ -1,0 +1,6 @@
+• Si la app se cierra al reemplazar un archivo, termina el reemplazo al volver a abrirse. Un guardado interrumpido ya no deja un archivo vacío.
+• Los archivos de Google Drive y otras apps en la nube se descargan una vez.
+• La revisión y los resultados dicen por qué se omiten archivos.
+• Los archivos pequeños necesitan menos espacio libre.
+• Tras reemplazar fotos y videos, un consejo avisa de que Google Fotos puede tener ya el original.
+• Corregido: algunas fotos JPEG aparecían como ilegibles.
