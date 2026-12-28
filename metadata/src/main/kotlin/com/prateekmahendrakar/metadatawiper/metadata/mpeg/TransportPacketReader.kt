@@ -17,18 +17,19 @@ class TransportPacketReader(private val reader: BinaryReader) {
 
     private val packet = TransportPacket()
 
-    private companion object {
-        const val SYNC_BYTE = 0x47
+    companion object {
         const val TS_PACKET_SIZE = 188
-        const val HEADER_SIZE = 4
-        const val PACKETS_PER_BLOCK = 2048
-        const val SYNC_CHECKS = 3
 
-        const val PID_MASK = 0x1FFF
-        const val UNIT_START = 0x40
-        const val SCRAMBLING_MASK = 0xC0
-        const val ADAPTATION_FIELD = 0x20
-        const val PAYLOAD = 0x10
+        private const val SYNC_BYTE = 0x47
+        private const val HEADER_SIZE = 4
+        private const val PACKETS_PER_BLOCK = 2048
+        private const val SYNC_CHECKS = 3
+
+        private const val PID_MASK = 0x1FFF
+        private const val UNIT_START = 0x40
+        private const val SCRAMBLING_MASK = 0xC0
+        private const val ADAPTATION_FIELD = 0x20
+        private const val PAYLOAD = 0x10
     }
 
     // endregion State
@@ -92,6 +93,7 @@ class TransportPacketReader(private val reader: BinaryReader) {
         packet.isScrambled = control and SCRAMBLING_MASK != 0
         packet.payloadStart = payloadStart
         packet.payloadEnd = if (control and PAYLOAD != 0) sync + TS_PACKET_SIZE else payloadStart
+        packet.fileOffset = syncFileOffset
         packet.payloadFileOffset = syncFileOffset + (payloadStart - sync)
     }
 

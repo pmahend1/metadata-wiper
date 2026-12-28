@@ -5,8 +5,7 @@ import java.util.UUID
 
 /*
  * Verified cleaned copies waiting to replace an original. In filesDir, not the cache: Android can
- * clear the cache while the app isn't running, which is exactly when a copy has to survive. Not
- * under filesDir/files either, because MWDocumentsProvider exports that directory.
+ * clear the cache while the app isn't running, which is exactly when a copy has to survive.
  */
 class RecoveryStore(filesDir: File) {
 

@@ -27,8 +27,11 @@ class AnnexBNalSplitter(private val codec: VideoCodec,
     var isCollecting = false
         private set
 
-    private companion object {
-        const val START_CODE_END: Byte = 0x01
+    companion object {
+        private const val START_CODE_END: Byte = 0x01
+
+        // Finding user data behind start codes means reading every byte. Cameras write it from the first frame, so a scan that has read this much without any can stop.
+        const val USER_DATA_SAMPLE_SIZE = 4L * 1024 * 1024
     }
 
     // endregion State

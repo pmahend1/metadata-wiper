@@ -11,8 +11,9 @@ import java.io.OutputStream
 import java.nio.channels.SeekableByteChannel
 
 /*
- * Strips MPEG transport streams (.ts, .m2ts, .mts). Only SEI user data inside the video stream
- * is overwritten, in place, so every packet stays where it was and the output is the same size.
+ * Strips MPEG transport streams (.ts, .m2ts, .mts). SEI user data inside the video stream and
+ * packets of broadcast tables are overwritten in place, so every other packet stays where it was
+ * and the output is the same size.
  * See TransportStreamPlanner for what is read and kept.
  */
 class TransportStreamHandler : FormatHandler {

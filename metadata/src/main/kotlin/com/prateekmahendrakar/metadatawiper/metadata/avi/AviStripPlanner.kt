@@ -23,7 +23,8 @@ import java.nio.ByteOrder
  * exception is data after the last RIFF, which is cut off.
  *
  * Header lists have allowlists, and everything else in them is blanked. `movi` and `idx1` are
- * kept whole, because that's where the media and its index live.
+ * kept, because that's where the media and its index live; only SEI user data inside H.264 and
+ * HEVC frames is overwritten there (see AviVideoScanner).
  *
  * Song and movie info is the one kind of metadata [options] can keep: the first top-level
  * `LIST INFO` is rebuilt in place with only its title, artist, album, genre and track (see
@@ -37,6 +38,7 @@ class AviStripPlanner(private val reader: BinaryReader,
 
     private val riff = RiffChunkReader(reader)
     private val infoList = RiffInfoList(reader, riff)
+    private val video = AviVideoScanner(reader, riff)
 
     private val items = mutableListOf<MetadataItem>()
     private val warnings = linkedSetOf<MetadataWarning>()
@@ -47,7 +49,7 @@ class AviStripPlanner(private val reader: BinaryReader,
     private val dates = MetadataCategory.DateTime
     private val other = MetadataCategory.Other
 
-    private val keptStreamChunks = setOf("strh", "strf", "indx", "vprp")
+    private val keptStreamChunks = setOf(STRH, STRF, "indx", "vprp")
 
     // Camera vendor lists: Nikon, Pentax (two), Canon, and the `exif` list some cameras write with make, model and date.
     private val vendorLists = setOf("ncdt", "hydt", "pntx", "CNTH", "exif")
@@ -66,6 +68,7 @@ class AviStripPlanner(private val reader: BinaryReader,
         const val JUNK = "JUNK"
         const val AVIH = "avih"
         const val STRH = "strh"
+        const val STRF = "strf"
         const val STRD = "strd"
         const val STRN = "strn"
         const val DMLH = "dmlh"
@@ -104,9 +107,11 @@ class AviStripPlanner(private val reader: BinaryReader,
         for (form in forms) {
             planForm(form, headers)
         }
+        items += video.items()
+        warnings += video.warnings
         planTrailing(forms.last().end)
 
-        val changed = blanked.filter { it.isAlreadyBlank(reader) == false }.sortedBy { it.span.start }
+        val changed = (blanked.filter { it.isAlreadyBlank(reader) == false } + video.blanked).sortedBy { it.span.start }
         return AviStripPlan(items, warnings.toList(), changed, outputLength)
     }
 
@@ -114,7 +119,8 @@ class AviStripPlanner(private val reader: BinaryReader,
                          headers: RiffChunk) {
         for (chunk in riff.children(form)) {
             when {
-                chunk == headers || riff.isList(chunk, MOVI) || chunk.fourCc == IDX1 -> Unit
+                chunk == headers || chunk.fourCc == IDX1 -> Unit
+                riff.isList(chunk, MOVI) -> video.scan(chunk)
                 else -> planOther(chunk)
             }
         }
@@ -138,9 +144,14 @@ class AviStripPlanner(private val reader: BinaryReader,
     }
 
     private fun planStream(stream: RiffChunk) {
-        for (child in riff.children(stream)) {
+        val children = riff.children(stream)
+        val streamType = children.firstOrNull { it.fourCc == STRH }?.let { streamType(it) } ?: ""
+        if (streamType == SUBTITLE_STREAM_TYPE) {
+            warnings += MetadataWarning(MetadataWarningKind.SubtitleTracksKept)
+        }
+        video.addStream(streamType, children.firstOrNull { it.fourCc == STRF })
+        for (child in children) {
             when (child.fourCc) {
-                STRH -> warnIfSubtitles(child)
                 in keptStreamChunks -> Unit
                 STRD -> planStreamData(child)
                 STRN -> blank(child, other, MetadataLabel.TRACK_NAME, text(child))
@@ -149,10 +160,8 @@ class AviStripPlanner(private val reader: BinaryReader,
         }
     }
 
-    private fun warnIfSubtitles(header: RiffChunk) {
-        if (header.dataLength >= RiffChunkReader.FOURCC_SIZE && fourCcAt(header.dataStart) == SUBTITLE_STREAM_TYPE) {
-            warnings += MetadataWarning(MetadataWarningKind.SubtitleTracksKept)
-        }
+    private fun streamType(header: RiffChunk): String {
+        return if (header.dataLength < RiffChunkReader.FOURCC_SIZE) "" else fourCcAt(header.dataStart)
     }
 
     private fun planStreamData(data: RiffChunk) {

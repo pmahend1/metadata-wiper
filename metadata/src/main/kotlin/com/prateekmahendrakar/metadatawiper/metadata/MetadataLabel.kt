@@ -125,6 +125,7 @@ object MetadataLabel {
     const val ORIGINATOR_REFERENCE = "Originator reference"
     const val UMID = "UMID"
     const val CUE_LABELS = "Cue labels"
+    const val BROADCAST_INFO = "Broadcast information"
 
     val all = listOf(EXIF_BLOCK,
                      XMP,
@@ -240,7 +241,8 @@ object MetadataLabel {
                      ORIGINATOR,
                      ORIGINATOR_REFERENCE,
                      UMID,
-                     CUE_LABELS)
+                     CUE_LABELS,
+                     BROADCAST_INFO)
 
     // endregion State
 }

@@ -34,7 +34,7 @@ class AviSyntheticFileTest {
 
     private val mainHeader = chunk("avih", ByteArray(56))
     private val videoHeader = chunk("strh", ascii("vidsMJPG") + ByteArray(48))
-    private val videoFormat = chunk("strf", ByteArray(40) { 3 })
+    private val videoFormat = chunk("strf", ByteArray(16) + ascii("MJPG") + ByteArray(20))
     private val codecData = chunk("strd", ascii("CODEC CONFIG"))
     private val movie = list("movi", chunk("00dc", byteArrayOf(1, 2, 3, 4, 5)), chunk("00dc", ByteArray(8) { 9 }))
     private val index = chunk("idx1", ByteArray(32) { 7 })
@@ -104,7 +104,9 @@ class AviSyntheticFileTest {
         // The camera's JUNK and the continuation's; the empty index placeholder isn't one.
         assertEquals(2, items.count { it.label == MetadataLabel.LEFTOVER_DATA })
         assertFalse("An empty INFO entry isn't listed", items.any { it.label == MetadataLabel.COMMENT })
-        assertEquals(listOf(MetadataWarning(MetadataWarningKind.SubtitleTracksKept)), result.warnings)
+        assertEquals(listOf(MetadataWarning(MetadataWarningKind.SubtitleTracksKept),
+                            MetadataWarning(MetadataWarningKind.VideoStreamNotChecked, listOf("MJPG"))),
+                     result.warnings)
     }
 
     @Test

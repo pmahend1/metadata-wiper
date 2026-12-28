@@ -12,11 +12,13 @@ import com.prateekmahendrakar.metadatawiper.metadata.nal.VideoCodec
 import java.util.Locale
 
 /*
- * Works out what a transport stream (TS, M2TS, AVCHD .MTS) holds. The container has no metadata
- * worth the name; camcorders write the recording date, time and GPS into SEI user data in the
- * H.264 or HEVC stream, every group of pictures. That data is blanked where it is, so nothing
- * moves. Finding it means reading the whole video stream, so the scan samples the first few
- * megabytes and only goes on through the file when they hold user data.
+ * Works out what a transport stream (TS, M2TS, AVCHD .MTS) holds. The container's own metadata is
+ * the broadcast tables, which name the channel and its programs (see BroadcastTables). Camcorders
+ * write the recording date, time and GPS into SEI user data in the H.264 or HEVC stream, every
+ * group of pictures. Both are blanked where they are, so nothing moves. Finding user data means
+ * reading the whole video stream, so the scan samples the first few megabytes and only goes on
+ * through it when they hold some. Both repeat from the start of a file, so one whose sample has
+ * neither isn't read on.
  *
  * Other video codecs carry their own user data this doesn't read (MPEG-2 `user_data`), so a
  * stream of one fails the file. Audio and subtitles are kept. Streams of a type this doesn't
@@ -39,7 +41,6 @@ class TransportStreamPlanner(private val reader: BinaryReader) {
                                   0x85, 0x86, 0x87, 0x90, 0x91, 0x92, 0xA1, 0xA2)
 
     private companion object {
-        const val SAMPLE_SIZE = 4L * 1024 * 1024
         const val KLV = "KLV"
     }
 
@@ -49,7 +50,8 @@ class TransportStreamPlanner(private val reader: BinaryReader) {
 
     fun plan(): TransportStreamPlan {
         val packets = TransportPacketReader(reader)
-        val streams = ProgramMapReader(packets).read()
+        val programMaps = ProgramMapReader(packets)
+        val streams = programMaps.read()
 
         val unparsed = streams.firstOrNull { it.streamType in unparsedVideo }
         if (unparsed != null) {
@@ -59,31 +61,36 @@ class TransportStreamPlanner(private val reader: BinaryReader) {
             val codec = parsedVideo.getValue(stream.streamType)
             stream.pid to VideoPesStream(stream.pid, AnnexBNalSplitter(codec) { blanker.blank(codec, it) })
         }
-        scan(packets, video)
+        val tables = BroadcastTables(programMaps.programPids)
+        scan(packets, video, tables)
 
         val warnings = mutableListOf<MetadataWarning>()
         val unknown = streams.filter { it.isKlv || (it.streamType !in keptTypes && it.streamType !in parsedVideo) }
         if (unknown.isNotEmpty()) {
             warnings += MetadataWarning(MetadataWarningKind.UnknownTracksKept, unknown.map { if (it.isKlv) KLV else hex(it.streamType) }.distinct())
         }
-        return TransportStreamPlan(userData.items(), warnings, blanker.blanked.sortedBy { it.span.start })
+        return TransportStreamPlan(userData.items() + tables.items(), warnings, (blanker.blanked + tables.blanked).sortedBy { it.span.start })
     }
 
     private fun scan(packets: TransportPacketReader,
-                     video: Map<Int, VideoPesStream>) {
-        var stoppedEarly = false
+                     video: Map<Int, VideoPesStream>,
+                     tables: BroadcastTables) {
+        var readsVideo = true
         packets.read { packet ->
-            val stream = video[packet.pid]
+            tables.visit(packet)
+            val stream = if (readsVideo) video[packet.pid] else null
             if (stream != null && packet.hasPayload) {
                 if (packet.isScrambled) {
                     throw UnsupportedFileException(UnsupportedReason.Encrypted, "Video PID ${packet.pid} is scrambled")
                 }
                 stream.feed(packet)
             }
-            stoppedEarly = packet.payloadFileOffset >= SAMPLE_SIZE && userData.hasMessages == false && video.values.none { it.isCollecting }
-            stoppedEarly == false
+            if (packet.fileOffset >= AnnexBNalSplitter.USER_DATA_SAMPLE_SIZE && userData.hasMessages == false && video.values.none { it.isCollecting }) {
+                readsVideo = false
+            }
+            readsVideo || tables.blanked.isNotEmpty()
         }
-        if (stoppedEarly == false) {
+        if (readsVideo) {
             video.values.forEach { it.finish() }
         }
     }

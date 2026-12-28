@@ -220,6 +220,7 @@
     <string name="label_originator_reference">Referencia de la grabación</string>
     <string name="label_umid">ID de la grabación (puede incluir el número de serie de la grabadora)</string>
     <string name="label_cue_labels">Nombres y notas de los puntos de referencia</string>
+    <string name="label_broadcast_info">Información de la emisión (canal, programas, hora)</string>
     <string name="warning_damaged_exif">Un bloque EXIF está dañado, así que no se puede mostrar su contenido. Se elimina igualmente.</string>
     <string name="warning_damaged_tag">Una etiqueta de este archivo está dañada, así que no se puede mostrar todo su contenido. Se elimina igualmente.</string>
     <string name="warning_thumbnail_kept">Se conservó la miniatura de vista previa, porque quitarla puede impedir que la imagen se abra.</string>
@@ -233,6 +234,7 @@
     <string name="warning_unknown_tracks">Se dejaron sin cambios pistas de un tipo que esta app no reconoce (%s).</string>
     <string name="warning_fonts_kept">Se conservaron las fuentes adjuntas para los subtítulos, para que los subtítulos con estilo se sigan viendo. Se quitaron sus nombres de archivo.</string>
     <string name="warning_unknown_elements">Se dejaron sin cambios datos que esta app no reconoce (%s).</string>
+    <string name="warning_video_stream_not_checked">Esta app no pudo revisar toda la secuencia de vídeo (%s), así que cualquier metadato que la cámara o el codificador guardaran en ella se dejó sin cambios.</string>
     <string name="warning_xfa_form_kept">Este PDF tiene un formulario XFA, que se conservó. Los formularios XFA pueden guardar cuándo se crearon y otros identificadores.</string>
     <string name="warning_image_metadata_not_checked">Algunas imágenes de este PDF (%s) están en un formato que esta app no puede revisar, así que cualquier metadato que contengan se dejó sin cambios.</string>
     <string name="warning_attachments_kept">Se conservaron los archivos adjuntos a este PDF, porque forman parte del documento. No se revisaron ni se quitaron los metadatos que contengan.</string>

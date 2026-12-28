@@ -20,6 +20,11 @@ class ProgramMapReader(private val packets: TransportPacketReader) {
     private var mapPids: Set<Int>? = null
     private val streams = mutableMapOf<Int, ElementaryStream>()
     private val readMaps = mutableSetOf<Int>()
+    private val clockPids = mutableSetOf<Int>()
+
+    // Every PID the programs use, once they've been read: their maps, streams and clocks.
+    val programPids: Set<Int>
+        get() = readMaps + streams.keys + clockPids
 
     private companion object {
         const val PAT_PID = 0
@@ -35,6 +40,7 @@ class ProgramMapReader(private val packets: TransportPacketReader) {
         const val LAST_SECTION_NUMBER_OFFSET = 7
         const val PAT_ENTRIES_OFFSET = 8
         const val PAT_ENTRY_SIZE = 4
+        const val CLOCK_PID_OFFSET = 8
         const val PROGRAM_INFO_LENGTH_OFFSET = 10
         const val PMT_DESCRIPTORS_OFFSET = 12
         const val STREAM_ENTRY_SIZE = 5
@@ -140,6 +146,7 @@ class ProgramMapReader(private val packets: TransportPacketReader) {
             streams.putIfAbsent(streamPid, ElementaryStream(streamPid, streamType, hasKlvRegistration(section, descriptors, descriptors + infoLength)))
             offset = descriptors + infoLength
         }
+        clockPids += u16(section, CLOCK_PID_OFFSET) and PID_MASK
         readMaps += pid
     }
 

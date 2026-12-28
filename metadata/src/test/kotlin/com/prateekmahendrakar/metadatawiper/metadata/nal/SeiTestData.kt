@@ -105,16 +105,26 @@ object SeiTestData {
 
     fun annexB(vararg units: ByteArray): ByteArray = concat(*units.map { bytes(0, 0, 0, 1) + it }.toTypedArray())
 
+    // What an `avcC` or `hvcC` box holds, which is also a Matroska track's codec data. No parameter sets.
+    fun decoderConfiguration(codec: VideoCodec,
+                             lengthSize: Int): ByteArray {
+        return when (codec) {
+            VideoCodec.H264 -> bytes(0x01, 0x64, 0x00, 0x1F, 0xFC or (lengthSize - 1), 0xE0, 0x00)
+            VideoCodec.Hevc -> bytes(0x01, 0x01, 0x60, 0, 0, 0, 0x90, 0, 0, 0, 0, 0, 0x5D, 0xF0, 0x00, 0xFC,
+                                     0xFD, 0xF8, 0xF8, 0x00, 0x00, 0x0C or (lengthSize - 1), 0x00)
+        }
+    }
+
     // A visual sample entry's fields after the data reference index, then the decoder configuration.
     fun visualEntryExtras(codec: VideoCodec,
                           lengthSize: Int): ByteArray {
-        val config = when (codec) {
-            VideoCodec.H264 -> box("avcC", bytes(0x01, 0x64, 0x00, 0x1F, 0xFC or (lengthSize - 1), 0xE0, 0x00))
-            VideoCodec.Hevc -> box("hvcC", bytes(0x01, 0x01, 0x60, 0, 0, 0, 0x90, 0, 0, 0, 0, 0, 0x5D, 0xF0, 0x00, 0xFC,
-                                                 0xFD, 0xF8, 0xF8, 0x00, 0x00, 0x0C or (lengthSize - 1), 0x00))
-        }
-        return ByteArray(70) + config
+        val type = if (codec == VideoCodec.H264) "avcC" else "hvcC"
+        return ByteArray(70) + box(type, decoderConfiguration(codec, lengthSize))
     }
+
+    // A BITMAPINFOHEADER with only its compression set, then [codecData].
+    fun bitmapInfo(fourCc: String,
+                   codecData: ByteArray = ByteArray(0)): ByteArray = ByteArray(16) + fourCc.toByteArray(Charsets.ISO_8859_1) + ByteArray(20) + codecData
 
     fun ByteArray.indexOf(pattern: ByteArray): Int {
         return (0..size - pattern.size).firstOrNull { start -> pattern.indices.all { this[start + it] == pattern[it] } } ?: -1

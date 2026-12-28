@@ -9,7 +9,12 @@ import com.prateekmahendrakar.metadatawiper.metadata.MetadataItem
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataLabel
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.StripReport
+import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedFileException
+import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedReason
 import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
+import com.prateekmahendrakar.metadatawiper.metadata.io.BlankedCopy
+import com.prateekmahendrakar.metadatawiper.metadata.io.BlankedRange
+import com.prateekmahendrakar.metadatawiper.metadata.io.FileSpan
 import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -17,10 +22,11 @@ import java.nio.channels.SeekableByteChannel
 import kotlin.math.abs
 
 /*
- * BMP has no metadata segment. The one thing worth removing is a V5 header's color profile:
- * a linked profile is a file path that can name the user (C:\Users\<name>\…), and an embedded
- * one goes when the options say so. Either way the profile bytes are zeroed in place and the
- * color space set to sRGB, so the file keeps its size and no offset moves.
+ * BMP has no metadata segment. What's worth removing is a V5 header's color profile and data
+ * after the image. A linked profile is a file path that can name the user (C:\Users\<name>\…),
+ * and an embedded one goes when the options say so. Either way the profile bytes are zeroed in
+ * place and the color space set to sRGB, so no offset moves. Data after the image is cut off and
+ * the header's file size corrected, unless it's all zeros: some editors pad the end.
  */
 class BmpHandler : FormatHandler {
 
@@ -39,6 +45,7 @@ class BmpHandler : FormatHandler {
         const val CORE_HEADER_SIZE = 12L
         const val V5_HEADER_SIZE = 124L
         const val MIN_FILE_SIZE = FILE_HEADER_SIZE + 4
+        const val FILE_SIZE_POSITION = 2L
         const val PIXEL_OFFSET_POSITION = 10L
         const val IMAGE_FIELDS_POSITION = FILE_HEADER_SIZE + 4
         const val PLANES_FIELD = 2L
@@ -55,7 +62,6 @@ class BmpHandler : FormatHandler {
         const val BI_ALPHABITFIELDS = 6L
 
         const val MAX_PATH_LENGTH = 260
-        const val ZERO_CHUNK_SIZE = 64 * 1024
     }
 
     // endregion State
@@ -64,49 +70,63 @@ class BmpHandler : FormatHandler {
 
     override fun inspect(input: SeekableByteChannel): InspectionResult {
         val reader = BinaryReader(input)
-        return InspectionResult(format, findItems(reader, readProfile(reader)))
+        return InspectionResult(format, findItems(reader, readLayout(reader)))
     }
 
     override fun strip(input: SeekableByteChannel,
                        output: OutputStream,
                        options: StripOptions): StripReport {
         val reader = BinaryReader(input)
-        val profile = readProfile(reader)
-        val items = findItems(reader, profile)
+        val layout = readLayout(reader)
+        val items = findItems(reader, layout)
+        val outputLength = layout.trailing?.start ?: reader.size
 
-        if (profile == null || (profile.isLinked == false && options.keepColorProfile)) {
-            reader.copyTo(output, 0, reader.size)
-        } else {
-            reader.copyTo(output, 0, CS_TYPE_POSITION)
-            output.write(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(LCS_SRGB.toInt()).array())
-            reader.copyTo(output, CS_TYPE_POSITION + 4, profile.start)
-            writeZeros(output, profile.length)
-            reader.copyTo(output, profile.start + profile.length, reader.size)
+        val blanked = mutableListOf<BlankedRange>()
+        if (layout.trailing != null) {
+            blanked += field(FILE_SIZE_POSITION, outputLength)
         }
+        val profile = layout.profile
+        if (profile != null && (profile.isLinked || options.keepColorProfile == false)) {
+            blanked += field(CS_TYPE_POSITION, LCS_SRGB)
+            blanked += BlankedRange(FileSpan(profile.start, profile.start + profile.length))
+        }
+        BlankedCopy.write(reader, output, blanked, outputLength)
 
         return StripReport.of(items, emptyList(), options, orientationWritten = false)
     }
 
+    // A little-endian 32-bit header field with a new value.
+    private fun field(position: Long,
+                      value: Long): BlankedRange {
+        val bytes = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(value.toInt()).array()
+        return BlankedRange(FileSpan(position, position + bytes.size), bytes)
+    }
+
     private fun findItems(reader: BinaryReader,
-                          profile: BmpProfile?): List<MetadataItem> {
-        if (profile == null) {
-            return emptyList()
-        }
+                          layout: BmpLayout): List<MetadataItem> {
+        val items = mutableListOf<MetadataItem>()
+        layout.profile?.let { items += profileItem(reader, it) }
+        layout.trailing?.let { items += MetadataItem(MetadataCategory.EmbeddedMedia, MetadataLabel.TRAILING_DATA, byteSize = it.length) }
+        return items
+    }
+
+    private fun profileItem(reader: BinaryReader,
+                            profile: BmpProfile): MetadataItem {
         if (profile.isLinked) {
-            return listOf(MetadataItem(MetadataCategory.People,
-                                       MetadataLabel.LINKED_PROFILE_PATH,
-                                       readPath(reader, profile),
-                                       profile.length))
+            return MetadataItem(MetadataCategory.People,
+                                MetadataLabel.LINKED_PROFILE_PATH,
+                                readPath(reader, profile),
+                                profile.length)
         }
-        return listOf(MetadataItem(MetadataCategory.ColorProfile, MetadataLabel.ICC_PROFILE, byteSize = profile.length))
+        return MetadataItem(MetadataCategory.ColorProfile, MetadataLabel.ICC_PROFILE, byteSize = profile.length)
     }
 
     /*
-     * Checks the headers and that the pixel data is all there, then returns the V5 profile if
-     * there is one. The size check is what turns a truncated BMP into MalformedFileException
-     * instead of a "clean" copy of half a picture.
+     * Checks the headers and that the pixel data is all there, then finds the V5 profile and
+     * what follows the image. The size check is what turns a truncated BMP into
+     * MalformedFileException instead of a "clean" copy of half a picture.
      */
-    private fun readProfile(reader: BinaryReader): BmpProfile? {
+    private fun readLayout(reader: BinaryReader): BmpLayout {
         reader.byteOrder = ByteOrder.LITTLE_ENDIAN
         reader.seek(0)
         if (reader.size < MIN_FILE_SIZE || reader.readAscii(2) != "BM") {
@@ -122,10 +142,20 @@ class BmpHandler : FormatHandler {
         if (pixelOffset < FILE_HEADER_SIZE + headerSize) {
             throw MalformedFileException("BMP pixel data starts inside its headers")
         }
-        if (pixelOffset + pixelDataSize(reader, headerSize) > reader.size) {
+        val pixelEnd = pixelOffset + pixelDataSize(reader, headerSize)
+        if (pixelEnd > reader.size) {
             throw MalformedFileException("BMP pixel data is truncated")
         }
 
+        // A profile can sit on either side of the pixels.
+        val profile = readProfile(reader, headerSize)
+        val imageEnd = maxOf(pixelEnd, profile?.let { it.start + it.length } ?: 0L)
+        val trailing = FileSpan(imageEnd, reader.size)
+        return BmpLayout(profile, if (BlankedRange(trailing).isAlreadyBlank(reader)) null else trailing)
+    }
+
+    private fun readProfile(reader: BinaryReader,
+                            headerSize: Long): BmpProfile? {
         if (headerSize < V5_HEADER_SIZE) {
             return null
         }
@@ -170,9 +200,12 @@ class BmpHandler : FormatHandler {
         }
 
         if (compression !in uncompressedCompressions) {
+            if (imageSize == 0L) {
+                throw UnsupportedFileException(UnsupportedReason.NotYetSupported, "BMP doesn't say where its compressed pixel data ends")
+            }
             return imageSize
         }
-        if (width <= 0 || bitsPerPixel == 0) {
+        if (width <= 0 || height == 0L || bitsPerPixel == 0) {
             throw MalformedFileException("BMP has invalid dimensions or bit depth")
         }
         val rowSize = (bitsPerPixel * width + 31) / 32 * 4
@@ -185,17 +218,6 @@ class BmpHandler : FormatHandler {
         val bytes = reader.readBytes(minOf(profile.length, MAX_PATH_LENGTH.toLong()).toInt())
         val terminator = bytes.indexOf(0).let { if (it == -1) bytes.size else it }
         return String(bytes, 0, terminator, Charsets.ISO_8859_1)
-    }
-
-    private fun writeZeros(output: OutputStream,
-                           count: Long) {
-        val zeros = ByteArray(minOf(count, ZERO_CHUNK_SIZE.toLong()).toInt())
-        var left = count
-        while (left > 0) {
-            val chunk = minOf(left, zeros.size.toLong()).toInt()
-            output.write(zeros, 0, chunk)
-            left -= chunk
-        }
     }
 
     // endregion Methods

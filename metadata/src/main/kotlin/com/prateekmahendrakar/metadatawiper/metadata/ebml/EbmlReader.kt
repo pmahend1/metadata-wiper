@@ -88,6 +88,13 @@ class EbmlReader(private val reader: BinaryReader) {
         return EbmlHeader(id, position, reader.position, size)
     }
 
+    // A number stored the way element sizes are, as a block's track number is. The reader is left just after it.
+    fun readVint(position: Long,
+                 containerEnd: Long): Long? {
+        reader.seek(position)
+        return readSize(containerEnd)
+    }
+
     // A level-1 ID can't appear inside a Cluster, so the first one marks where the Cluster ends.
     private fun clusterEnd(dataStart: Long,
                            containerEnd: Long): Long {

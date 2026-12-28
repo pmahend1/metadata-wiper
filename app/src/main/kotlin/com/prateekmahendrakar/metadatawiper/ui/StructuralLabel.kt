@@ -130,7 +130,8 @@ object StructuralLabel {
                                                        MetadataLabel.ORIGINATOR to R.string.label_originator,
                                                        MetadataLabel.ORIGINATOR_REFERENCE to R.string.label_originator_reference,
                                                        MetadataLabel.UMID to R.string.label_umid,
-                                                       MetadataLabel.CUE_LABELS to R.string.label_cue_labels)
+                                                       MetadataLabel.CUE_LABELS to R.string.label_cue_labels,
+                                                       MetadataLabel.BROADCAST_INFO to R.string.label_broadcast_info)
 
     private val notes = mapOf(MetadataLabel.LINKED_PROFILE_PATH to R.string.note_linked_profile)
 

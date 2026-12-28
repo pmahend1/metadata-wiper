@@ -29,7 +29,8 @@ import java.util.zip.CheckedOutputStream
  *
  * Info and Attachments have allowlists, and everything else in them is voided, as are Tags.
  * Inside Tracks and Cluster, unknown elements are kept and reported, because those are
- * where the media lives. A changed element's CRC-32 is recomputed over its new bytes.
+ * where the media lives. Blocks change only where H.264 or HEVC frames hold SEI user data (see
+ * MatroskaVideoScanner). A changed element's CRC-32 is recomputed over its new bytes.
  *
  * Song and movie info is the one kind of metadata [options] can keep: the Segment title, the
  * first Tags rebuilt with only its whole-file song info (see MediaInfoTags), and cover
@@ -45,6 +46,7 @@ class MatroskaStripPlanner(private val reader: BinaryReader,
     private val tagReader = MatroskaTagReader(ebml)
     private val mediaInfoTags = MediaInfoTags(ebml, tagReader)
     private val coverAttachment = CoverAttachment(ebml)
+    private val video = MatroskaVideoScanner(reader, ebml)
 
     private val items = mutableListOf<MetadataItem>()
     private val warnings = linkedSetOf<MetadataWarning>()
@@ -102,12 +104,14 @@ class MatroskaStripPlanner(private val reader: BinaryReader,
         }
         val segment = findSegment(header.end)
         planSegment(segment)
+        items += video.items()
+        warnings += video.warnings
         planTrailing(segment)
         if (unknownElements.isEmpty() == false) {
             warnings += MetadataWarning(MetadataWarningKind.UnknownElementsKept, unknownElements.toList())
         }
 
-        val changed = blanked.filter { it.isAlreadyBlank(reader) == false }.sortedBy { it.span.start }
+        val changed = (blanked.filter { it.isAlreadyBlank(reader) == false } + video.blanked).sortedBy { it.span.start }
         return MatroskaStripPlan(items, warnings.toList(), withRecomputedCrcs(changed), outputLength)
     }
 
@@ -129,6 +133,9 @@ class MatroskaStripPlanner(private val reader: BinaryReader,
     private fun planSegment(segment: EbmlElement) {
         val children = ebml.children(segment)
         registerCrc(segment, children)
+
+        // First, because a cluster's blocks can't be read without them, and nothing says they come before it.
+        children.filter { it.id == EbmlId.TRACKS }.forEach { video.addTracks(it) }
         for (child in children) {
             when (child.id) {
                 EbmlId.SEEK_HEAD, EbmlId.CUES, EbmlId.CRC32 -> Unit
@@ -241,6 +248,7 @@ class MatroskaStripPlanner(private val reader: BinaryReader,
     private fun planCluster(cluster: EbmlElement) {
         val children = ebml.children(cluster)
         registerCrc(cluster, children)
+        video.scan(children)
         for (child in children) {
             when (child.id) {
                 in keptClusterIds -> Unit
@@ -463,21 +471,37 @@ class MatroskaStripPlanner(private val reader: BinaryReader,
     /*
      * A CRC-32 covers the rest of its parent's data, so a parent with changed bytes needs a new
      * one. Innermost parents go first: a nested CRC-32 is itself part of what its ancestor covers.
-     * Only kept elements register a CRC-32, so none of these sits inside a voided element.
+     * Parents at one depth never overlap, so they share a pass; a long video has thousands of
+     * clusters and changed frames. Only kept elements register a CRC-32, so none of these sits
+     * inside a voided element.
      */
     private fun withRecomputedCrcs(changed: List<BlankedRange>): List<BlankedRange> {
         var ranges = changed
-        for ([owner, crc] in crcByOwner.entries.sortedByDescending { it.key.depth }) {
-            val covered = FileSpan(crc.end, owner.end)
-            val inside = ranges.filter { covered.contains(it.span) }
-            if (inside.isEmpty()) {
-                continue
-            }
-            val value = crcOf(covered, inside)
-            val bytes = ByteArray(CRC_SIZE.toInt()) { (value shr (8 * it)).toByte() }
-            ranges = (ranges + BlankedRange(crc.dataSpan, bytes)).sortedBy { it.span.start }
+        val ownersByDepth = crcByOwner.entries.groupBy { it.key.depth }.toSortedMap(reverseOrder())
+        for (owners in ownersByDepth.values) {
+            val recomputed = owners.mapNotNull { [owner, crc] -> recomputedCrc(owner, crc, ranges) }
+            ranges = (ranges + recomputed).sortedBy { it.span.start }
         }
         return ranges
+    }
+
+    // Null when none of [ranges] (sorted) changes what [crc] covers.
+    private fun recomputedCrc(owner: EbmlElement,
+                              crc: EbmlElement,
+                              ranges: List<BlankedRange>): BlankedRange? {
+        val covered = FileSpan(crc.end, owner.end)
+        val inside = ranges.subList(firstAtOrAfter(ranges, covered.start), firstAtOrAfter(ranges, covered.end))
+        if (inside.isEmpty()) {
+            return null
+        }
+        val value = crcOf(covered, inside)
+        return BlankedRange(crc.dataSpan, ByteArray(CRC_SIZE.toInt()) { (value shr (8 * it)).toByte() })
+    }
+
+    private fun firstAtOrAfter(ranges: List<BlankedRange>,
+                               offset: Long): Int {
+        val index = ranges.binarySearch { it.span.start.compareTo(offset) }
+        return if (index < 0) -index - 1 else index
     }
 
     // The CRC of what the output will hold there: the input's bytes with [ranges] written over them.
