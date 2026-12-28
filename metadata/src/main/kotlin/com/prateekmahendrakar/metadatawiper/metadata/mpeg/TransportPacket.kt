@@ -12,6 +12,10 @@ class TransportPacket {
     var bytes = ByteArray(0)
         internal set
 
+    // Where the packet's sync byte is in the file.
+    var fileOffset = 0L
+        internal set
+
     // Where the payload's first byte is in the file.
     var payloadFileOffset = 0L
         internal set

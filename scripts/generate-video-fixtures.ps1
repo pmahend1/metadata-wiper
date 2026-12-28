@@ -205,6 +205,10 @@ try {
     # Sony XAVC S: the same MDPM, in length-prefixed MP4 samples.
     New-Video (Fixture 'mp4-xavc.mp4') ($h264Mdpm + @('-c:a', 'aac', '-b:a', '16k', '-brand', 'XAVC') + $bitExact)
 
+    # A camcorder clip remuxed or re-encoded for playback: MKV samples are length-prefixed too, AVI's keep their start codes.
+    New-Video (Fixture 'mkv-camcorder.mkv') ($h264Mdpm + @('-c:a', 'aac', '-b:a', '16k'))
+    New-Video (Fixture 'avi-camcorder.avi') ($h264Mdpm + @('-c:a', 'pcm_s16le'))
+
     # HEVC in 188-byte TS packets, with the encoder settings x265 writes as SEI user data.
     New-Video (Fixture 'ts-hevc.ts') @(
         '-c:v', 'libx265', '-preset', 'ultrafast', '-crf', '40', '-pix_fmt', 'yuv420p', '-x265-params', 'log-level=none',

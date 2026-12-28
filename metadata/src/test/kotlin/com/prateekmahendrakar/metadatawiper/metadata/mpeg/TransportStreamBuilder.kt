@@ -6,7 +6,8 @@ import com.prateekmahendrakar.metadatawiper.metadata.isobmff.TestBoxes.concat
  * Builds small transport streams: a PAT, one program map, then each access unit as one video
  * PES split over as many packets as it takes, the last one stuffed to size. [extraStreams] are
  * listed in the map (stream type and descriptors) but carry no packets. Null packets can be
- * placed after an access unit, to push the next one past the planner's sample.
+ * placed after an access unit, to push the next one past the planner's sample. Each of
+ * [tablePids] gets one packet of text before the first access unit and one after the last.
  */
 class TransportStreamBuilder(private val layout: PacketLayout = PacketLayout.Ts) {
 
@@ -16,6 +17,9 @@ class TransportStreamBuilder(private val layout: PacketLayout = PacketLayout.Ts)
     var extraStreams = listOf<Pair<Int, ByteArray>>()
     var scrambleVideo = false
     var nullPacketsAfter = mapOf<Int, Int>()
+    var tablePids = listOf<Int>()
+    var videoPid = VIDEO_PID
+    var clockPid = VIDEO_PID
 
     // For damaged tables: the program map's body in place of the built one, the pointer field, or no program map at all.
     var programMapBody: ByteArray? = null
@@ -29,6 +33,7 @@ class TransportStreamBuilder(private val layout: PacketLayout = PacketLayout.Ts)
         const val PMT_PID = 0x1000
         const val NULL_PID = 0x1FFF
         const val PAYLOAD_SIZE = 184
+        val TABLE_TEXT = "Jane's channel".toByteArray()
 
         fun registration(format: String): ByteArray = byteArrayOf(0x05, format.length.toByte()) + format.toByteArray()
     }
@@ -42,12 +47,18 @@ class TransportStreamBuilder(private val layout: PacketLayout = PacketLayout.Ts)
         if (includesProgramMap) {
             packets += section(PMT_PID, programMap())
         }
+        packets += tables()
         for ([index, unit] in accessUnits.withIndex()) {
             packets += pes(unit)
             repeat(nullPacketsAfter[index] ?: 0) { packets += packet(NULL_PID, ByteArray(PAYLOAD_SIZE) { 0xFF.toByte() }, false) }
         }
+        packets += tables()
         val prefix = ByteArray(layout.syncOffset)
         return concat(*packets.map { prefix + it }.toTypedArray())
+    }
+
+    private fun tables(): List<ByteArray> {
+        return tablePids.map { packet(it, byteArrayOf(0) + TABLE_TEXT + ByteArray(PAYLOAD_SIZE - 1 - TABLE_TEXT.size) { 0xFF.toByte() }, true) }
     }
 
     private fun programAssociation(): ByteArray {
@@ -57,9 +68,9 @@ class TransportStreamBuilder(private val layout: PacketLayout = PacketLayout.Ts)
 
     private fun programMap(): ByteArray {
         programMapBody?.let { return table(0x02, it) }
-        val video = stream(videoStreamType, VIDEO_PID, ByteArray(0))
+        val video = stream(videoStreamType, videoPid, ByteArray(0))
         val extras = extraStreams.mapIndexed { index, [type, descriptors] -> stream(type, VIDEO_PID + 1 + index, descriptors) }
-        val body = concat(u16(1), byteArrayOf(0xC1.toByte(), 0, 0), u16(0xE000 or VIDEO_PID), u16(0xF000), video, *extras.toTypedArray())
+        val body = concat(u16(1), byteArrayOf(0xC1.toByte(), 0, 0), u16(0xE000 or clockPid), u16(0xF000), video, *extras.toTypedArray())
         return table(0x02, body)
     }
 
@@ -91,7 +102,7 @@ class TransportStreamBuilder(private val layout: PacketLayout = PacketLayout.Ts)
         val data = header + unit
         return (data.indices step PAYLOAD_SIZE).map { start ->
             val chunk = data.copyOfRange(start, minOf(start + PAYLOAD_SIZE, data.size))
-            packet(VIDEO_PID, chunk, start == 0, scrambleVideo)
+            packet(videoPid, chunk, start == 0, scrambleVideo)
         }
     }
 

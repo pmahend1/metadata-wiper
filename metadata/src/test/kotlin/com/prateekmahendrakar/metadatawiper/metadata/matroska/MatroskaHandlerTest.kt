@@ -93,7 +93,7 @@ class MatroskaHandlerTest {
             val kept = segmentChildren(input).filter { it.id == EbmlId.CLUSTER || it.id == EbmlId.CUES }
             assertTrue(name, kept.any { it.id == EbmlId.CLUSTER })
             for (element in kept) {
-                assertArrayEquals(name, slice(input, element), slice(output, element))
+                assertOnlyUserDataChanged(name, input, output, element)
             }
             assertEquals(name, segmentChildren(input).map { it.start to it.end }, segmentChildren(output).map { it.start to it.end })
 
@@ -184,6 +184,18 @@ class MatroskaHandlerTest {
         harness.assertRejectsEveryTruncation("webm-browser.webm", input, input.size)
     }
 
+    // Blanked SEI user data is 0xFF, with at most a run of escaped zeros. The element's CRC-32, checked in its own test, changes with it.
+    private fun assertOnlyUserDataChanged(name: String,
+                                          input: ByteArray,
+                                          output: ByteArray,
+                                          element: EbmlElement) {
+        val written = setOf(0xFF.toByte(), 0x00.toByte(), 0x03.toByte())
+        val first = reader(input).children(element).first()
+        val start = if (first.id == EbmlId.CRC32) first.end else element.start
+        val changed = (start.toInt() until element.end.toInt()).filter { input[it] != output[it] }
+        assertTrue(name, changed.all { output[it] in written })
+    }
+
     private fun firstChildIsCrc(bytes: ByteArray,
                                 element: EbmlElement): Boolean {
         return element.id in masters && reader(bytes).children(element).firstOrNull()?.id == EbmlId.CRC32
@@ -210,7 +222,7 @@ class MatroskaHandlerTest {
         return found
     }
 
-    // Encoders write their name into the audio and video streams too, which this handler doesn't parse.
+    // Encoders write their name into the audio stream too, which this handler doesn't parse.
     private fun withoutClusters(bytes: ByteArray): ByteArray {
         val clusters = segmentChildren(bytes).filter { it.id == EbmlId.CLUSTER }
         return bytes.copyOf().also { copy -> clusters.forEach { copy.fill(0, it.start.toInt(), it.end.toInt()) } }

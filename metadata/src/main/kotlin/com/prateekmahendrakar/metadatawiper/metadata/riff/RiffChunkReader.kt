@@ -82,17 +82,22 @@ class RiffChunkReader(private val reader: BinaryReader) {
                listType: String): Boolean = chunk.fourCc == LIST && listType(chunk) == listType
 
     fun children(list: RiffChunk): List<RiffChunk> {
-        listType(list)
-        reader.byteOrder = ByteOrder.LITTLE_ENDIAN
-        val end = list.dataStart + list.dataLength
         val chunks = mutableListOf<RiffChunk>()
+        forEachChild(list) { chunks += it }
+        return chunks
+    }
+
+    // One chunk at a time, because `movi` can hold a million of them. [visit] may move the reader.
+    fun forEachChild(list: RiffChunk,
+                     visit: (RiffChunk) -> Unit) {
+        listType(list)
+        val end = list.dataStart + list.dataLength
         var position = list.dataStart + FOURCC_SIZE
         while (position < end) {
             val chunk = readChunk(position, end)
-            chunks += chunk
+            visit(chunk)
             position = chunk.end
         }
-        return chunks
     }
 
     private fun readChunk(start: Long,
@@ -101,6 +106,7 @@ class RiffChunkReader(private val reader: BinaryReader) {
             throw MalformedFileException("RIFF chunk header at offset $start runs past the end of its parent")
         }
         reader.seek(start)
+        reader.byteOrder = ByteOrder.LITTLE_ENDIAN
         val fourCc = reader.readAscii(FOURCC_SIZE)
         val dataLength = reader.readU32()
         val dataStart = reader.position

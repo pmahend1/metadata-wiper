@@ -73,12 +73,15 @@ class TransportStreamHandlerTest {
     @Test
     fun cleansTheHevcFixture() {
         val input = harness.fixture("ts-hevc.ts")
-        val encoder = harness.inspect(input).items.single()
-        assertEquals(MetadataLabel.ENCODER_SETTINGS, encoder.label)
-        assertTrue(encoder.detail, encoder.detail.startsWith("x265 (build "))
+        val items = harness.inspect(input).items
+        assertEquals(listOf(MetadataLabel.ENCODER_SETTINGS, MetadataLabel.BROADCAST_INFO), items.map { it.label })
+        assertTrue(items.first().detail, items.first().detail.startsWith("x265 (build "))
+        assertEquals("Service01, FFmpeg", items.last().detail)
 
         val output = assertCleaned("ts-hevc.ts", input)
-        assertEquals(-1, output.indexOf("x265".toByteArray()))
+        for (text in listOf("x265", "Service01", "FFmpeg")) {
+            assertEquals(text, -1, output.indexOf(text.toByteArray()))
+        }
     }
 
     @Test
@@ -127,6 +130,35 @@ class TransportStreamHandlerTest {
         builder.nullPacketsAfter = mapOf(0 to pastTheSample)
         val input = builder.build(listOf(plainUnit(0x41), cameraUnit(0x42)))
         assertEquals(emptyList<MetadataItem>(), harness.inspect(input).items)
+    }
+
+    // Broadcast tables carry on past the sample, where the video is no longer read.
+    @Test
+    fun replacesBroadcastTablesInTheWholeFile() {
+        for (layout in PacketLayout.entries) {
+            val builder = TransportStreamBuilder(layout)
+            builder.nullPacketsAfter = mapOf(0 to pastTheSample)
+            builder.tablePids = listOf(0x10, 0x11, 0x12, 0x14)
+            val input = builder.build(listOf(plainUnit(0x41), cameraUnit(0x42)))
+
+            val item = harness.inspect(input).items.single()
+            assertEquals(MetadataLabel.BROADCAST_INFO, item.label)
+            assertEquals(188L * 8, item.byteSize)
+            val output = assertCleaned(layout.name, input)
+            assertEquals(layout.name, -1, output.indexOf(TransportStreamBuilder.TABLE_TEXT))
+        }
+    }
+
+    // Outside DVB nothing reserves these PIDs, so a program's own streams and clock there aren't tables.
+    @Test
+    fun keepsAProgramsOwnPacketsOnBroadcastPids() {
+        val builder = TransportStreamBuilder()
+        builder.videoPid = 0x11
+        builder.clockPid = 0x12
+        builder.tablePids = listOf(0x12)
+        val input = builder.build(listOf(plainUnit(0x41)))
+        assertEquals(emptyList<MetadataItem>(), harness.inspect(input).items)
+        assertArrayEquals(input, harness.strip(input).first)
     }
 
     @Test
@@ -240,8 +272,11 @@ class TransportStreamHandlerTest {
         harness.assertOnlyKeptCategoriesRemain(name, output)
         assertArrayEquals(name, output, harness.strip(output).first)
 
+        // Apart from the bytes blanked user data is made of, only a null packet's header is new.
         val written = setOf(0xFF.toByte(), 0x00.toByte(), 0x03.toByte())
-        assertTrue(name, input.indices.all { input[it] == output[it] || output[it] in written })
+        val nullHeader = byteArrayOf(0x47, 0x1F, 0xFF.toByte(), 0x10)
+        val changed = input.indices.filter { input[it] != output[it] && output[it] !in written }
+        assertTrue(name, changed.all { index -> (index - 3..index).any { it >= 0 && output.copyOfRange(it, it + 4).contentEquals(nullHeader) } })
         return output
     }
 

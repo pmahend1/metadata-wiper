@@ -28,6 +28,9 @@ enum class MetadataWarningKind {
     UnknownTracksKept,
     UnknownElementsKept,
 
+    // Video in MKV or AVI that can hold a date, position or device in its frames, but couldn't be read for it. Its types are the codecs.
+    VideoStreamNotChecked,
+
     // An XFA form in a PDF, whose packets can hold creation times and IDs.
     XfaFormKept,
 

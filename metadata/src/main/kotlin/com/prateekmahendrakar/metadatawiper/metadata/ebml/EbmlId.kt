@@ -38,7 +38,10 @@ object EbmlId {
     const val NEXT_FILENAME = 0x3E83BBL
 
     const val TRACK_ENTRY = 0xAEL
+    const val TRACK_NUMBER = 0xD7L
     const val TRACK_TYPE = 0x83L
+    const val CODEC_ID = 0x86L
+    const val CODEC_PRIVATE = 0x63A2L
     const val NAME = 0x536EL
     const val CODEC_NAME = 0x258688L
     const val CONTENT_ENCODINGS = 0x6D80L
@@ -47,6 +50,7 @@ object EbmlId {
 
     const val SIMPLE_BLOCK = 0xA3L
     const val BLOCK_GROUP = 0xA0L
+    const val BLOCK = 0xA1L
     const val ENCRYPTED_BLOCK = 0xAFL
 
     const val EDITION_ENTRY = 0x45B9L

@@ -3,6 +3,8 @@ package com.prateekmahendrakar.metadatawiper.metadata.avi
 import com.prateekmahendrakar.metadatawiper.metadata.HandlerHarness
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataLabel
+import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarning
+import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarningKind
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
 import com.prateekmahendrakar.metadatawiper.metadata.io.ByteArrayChannel
@@ -40,7 +42,9 @@ class AviHandlerTest {
         harness.assertHas(items, MetadataCategory.DateTime, MetadataLabel.CREATION_TIME, "2026-09-12")
         harness.assertHas(items, MetadataCategory.Software, MetadataLabel.SOFTWARE, "Lavf63.1.102")
         assertEquals(6, items.size)
-        assertEquals(emptyList<Any>(), result.warnings)
+
+        // Motion JPEG frames can hold metadata of their own, which isn't read.
+        assertEquals(listOf(MetadataWarning(MetadataWarningKind.VideoStreamNotChecked, listOf("MJPG"))), result.warnings)
     }
 
     @Test

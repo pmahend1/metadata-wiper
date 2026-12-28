@@ -42,10 +42,6 @@ class MovieStreamScanner(private val reader: BinaryReader) {
         // A visual sample entry's fixed fields (ISO 14496-12) come before its child boxes.
         const val VISUAL_ENTRY_FIELDS_SIZE = 78L
         const val BOX_HEADER_SIZE = 8L
-
-        // lengthSizeMinusOne is the low two bits of this byte of each record.
-        const val AVC_LENGTH_SIZE_OFFSET = 4L
-        const val HEVC_LENGTH_SIZE_OFFSET = 21L
     }
 
     // endregion State
@@ -89,7 +85,6 @@ class MovieStreamScanner(private val reader: BinaryReader) {
     private fun readFormat(entry: Box,
                            codec: VideoCodec): VideoStreamFormat? {
         val configType = if (codec == VideoCodec.H264) AVC_CONFIG else HEVC_CONFIG
-        val lengthOffset = if (codec == VideoCodec.H264) AVC_LENGTH_SIZE_OFFSET else HEVC_LENGTH_SIZE_OFFSET
         reader.byteOrder = ByteOrder.BIG_ENDIAN
         var position = entry.dataStart + VISUAL_ENTRY_FIELDS_SIZE
         while (position + BOX_HEADER_SIZE <= entry.end) {
@@ -100,10 +95,10 @@ class MovieStreamScanner(private val reader: BinaryReader) {
                 return null
             }
             if (type == configType) {
-                if (size <= BOX_HEADER_SIZE + lengthOffset) {
+                if (size <= BOX_HEADER_SIZE + codec.lengthSizeOffset) {
                     throw MalformedFileException("'$configType' box at offset $position is too short")
                 }
-                reader.seek(position + BOX_HEADER_SIZE + lengthOffset)
+                reader.seek(position + BOX_HEADER_SIZE + codec.lengthSizeOffset)
                 val lengthSize = (reader.readU8() and 0x03) + 1
                 if (lengthSize !in LengthPrefixedNalScanner.lengthSizes) {
                     throw MalformedFileException("'$configType' box at offset $position gives NAL lengths of $lengthSize bytes")

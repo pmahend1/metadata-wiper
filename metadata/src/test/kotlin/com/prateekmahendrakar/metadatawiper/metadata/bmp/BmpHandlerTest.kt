@@ -4,8 +4,11 @@ import com.prateekmahendrakar.metadatawiper.metadata.HandlerHarness
 import com.prateekmahendrakar.metadatawiper.metadata.MalformedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataItem
+import com.prateekmahendrakar.metadatawiper.metadata.MetadataLabel
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.StripReport
+import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedFileException
+import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedReason
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -124,10 +127,45 @@ class BmpHandlerTest {
     }
 
     @Test
+    fun cutsDataAfterTheImage() {
+        val images = mapOf("plain" to harness.fixture("bmp-plain.bmp"),
+                           "linked profile" to harness.fixture("bmp-linked-profile.bmp"),
+                           "core header" to bmp(core(width = 2, height = 2, bitsPerPixel = 24), pixels = 16),
+                           "run-length encoded" to bmp(info(width = 2, height = 2, bitsPerPixel = 8, compression = 1, imageSize = 6), pixels = 6))
+        val trailer = "sixteen bytes ok".toByteArray()
+        for ([name, image] in images) {
+            // As a tool that also updates the header's file size would leave it.
+            val input = image + trailer
+            littleEndian(input.size).copyInto(input, 2)
+
+            val [output, report] = harness.strip(input)
+            assertTrue(name, MetadataItem(MetadataCategory.EmbeddedMedia, MetadataLabel.TRAILING_DATA, byteSize = 16) in report.removed)
+            assertArrayEquals(name, harness.strip(image).first, output)
+            assertArrayEquals(name, output, harness.strip(output).first)
+        }
+    }
+
+    // Photoshop ends BMP files with two zero bytes.
+    @Test
+    fun leavesZeroPaddingAfterTheImage() {
+        val input = harness.fixture("bmp-plain.bmp") + ByteArray(2)
+        assertEquals(emptyList<MetadataItem>(), harness.inspect(input).items)
+        assertArrayEquals(input, harness.strip(input).first)
+    }
+
+    @Test
+    fun refusesCompressedPixelsOfUnknownLength() {
+        val input = bmp(info(width = 2, height = 2, bitsPerPixel = 8, compression = 1, imageSize = 0), pixels = 6)
+        val error = assertThrows(UnsupportedFileException::class.java) { harness.inspect(input) }
+        assertEquals(UnsupportedReason.NotYetSupported, error.reason)
+    }
+
+    @Test
     fun rejectsDamagedHeaders() {
         val cases = mapOf("unknown info header size" to bmp(littleEndian(20) + ByteArray(16), pixels = 0),
                           "starts inside its headers" to bmp(info(width = 2, height = 2, bitsPerPixel = 24), pixels = 16, pixelOffset = 20),
-                          "invalid dimensions" to bmp(info(width = 0, height = 2, bitsPerPixel = 24), pixels = 16))
+                          "invalid dimensions" to bmp(info(width = 0, height = 2, bitsPerPixel = 24), pixels = 16),
+                          "BMP has invalid dimensions" to bmp(info(width = 2, height = 0, bitsPerPixel = 24), pixels = 16))
         for ([message, input] in cases) {
             val failure = assertThrows(message, MalformedFileException::class.java) { harness.inspect(input) }
             assertTrue("$message: ${failure.message}", failure.message!!.contains(message))
