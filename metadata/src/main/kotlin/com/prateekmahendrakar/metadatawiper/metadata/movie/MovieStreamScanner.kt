@@ -39,9 +39,10 @@ class MovieStreamScanner(private val reader: BinaryReader,
                                 "hvc1" to VideoCodec.Hevc, "hev1" to VideoCodec.Hevc, "dvh1" to VideoCodec.Hevc,
                                 "dvhe" to VideoCodec.Hevc)
 
-    // Raw pixels, and codecs whose frames have no place for text or tags.
+    // Raw pixels, and codecs whose frames have no place for text or tags. ProRes names its encoder, in 4 letters.
     private val formatsWithoutUserData = setOf("vp08", "vp09", "av01", "FFV1", "raw ", "rle ", "2vuy", "yuv2", "yuvs", "v210", "v216",
-                                               "v308", "v408", "v410", "b16g", "b48r", "b64a")
+                                               "v308", "v408", "v410", "b16g", "b48r", "b64a",
+                                               "apco", "apcs", "apcn", "apch", "ap4h", "ap4x")
 
     val blanked: List<BlankedRange>
         get() = blanker.blanked

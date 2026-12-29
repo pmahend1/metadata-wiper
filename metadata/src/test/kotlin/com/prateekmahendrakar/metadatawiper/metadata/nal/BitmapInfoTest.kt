@@ -35,6 +35,7 @@ class BitmapInfoTest {
     fun knowsWhichCodecsHoldNoUserData() {
         assertTrue(BitmapInfo(ByteArray(40)).holdsNoUserData)
         assertTrue(BitmapInfo(bitmapInfo("yuy2")).holdsNoUserData)
+        assertTrue(BitmapInfo(bitmapInfo("apch")).holdsNoUserData)
         assertFalse(BitmapInfo(bitmapInfo("XVID")).holdsNoUserData)
         assertFalse("Cut short, so the codec isn't known", BitmapInfo(ByteArray(19)).holdsNoUserData)
     }

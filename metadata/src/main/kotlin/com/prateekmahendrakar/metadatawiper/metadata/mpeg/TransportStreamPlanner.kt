@@ -22,8 +22,8 @@ import java.util.Locale
  *
  * Other video codecs carry their own user data this doesn't read (MPEG-2 `user_data`), so a
  * stream of one fails the file. Audio and subtitles are kept. Streams of a type this doesn't
- * know are kept with a warning, and so are KLV, which drones use for telemetry, and packets no
- * program lists.
+ * know are kept with a warning. So are KLV, which drones use for telemetry, private streams whose
+ * descriptors don't name a known codec, and packets no program lists.
  */
 class TransportStreamPlanner(private val reader: BinaryReader) {
 
@@ -37,12 +37,15 @@ class TransportStreamPlanner(private val reader: BinaryReader) {
     // MPEG-1/2 and MPEG-4 Part 2 video, VC-1, AVS, Dirac, VVC and auxiliary or SVC video.
     private val unparsedVideo = setOf(0x01, 0x02, 0x10, 0x1E, 0x1F, 0x33, 0x42, 0xD1, 0xEA)
 
-    // Audio (MPEG, AAC, LPCM, AC-3, DTS, TrueHD), subtitles and Blu-ray graphics, private PES and SCTE-35 cues.
-    private val keptTypes = setOf(0x03, 0x04, 0x06, 0x0F, 0x11, 0x1C, 0x2D, 0x2E, 0x80, 0x81, 0x82, 0x83, 0x84,
+    // Audio (MPEG, AAC, LPCM, AC-3, DTS, TrueHD), subtitles and Blu-ray graphics, and SCTE-35 cues.
+    private val keptTypes = setOf(0x03, 0x04, 0x0F, 0x11, 0x1C, 0x2D, 0x2E, 0x80, 0x81, 0x82, 0x83, 0x84,
                                   0x85, 0x86, 0x87, 0x90, 0x91, 0x92, 0xA1, 0xA2)
 
     private companion object {
         const val KLV = "KLV"
+
+        // The type for anything the standard has no type for: often sound or subtitles, but telemetry too.
+        const val PRIVATE_DATA = 0x06
     }
 
     // endregion State
@@ -66,9 +69,9 @@ class TransportStreamPlanner(private val reader: BinaryReader) {
         scan(packets, video, tables)
 
         val warnings = mutableListOf<MetadataWarning>()
-        val unknown = streams.filter { it.isKlv || (it.streamType !in keptTypes && it.streamType !in parsedVideo) }
+        val unknown = streams.filterNot { isKnown(it) }
         if (unknown.isNotEmpty()) {
-            warnings += MetadataWarning(MetadataWarningKind.UnknownTracksKept, unknown.map { if (it.isKlv) KLV else hex(it.streamType) }.distinct())
+            warnings += MetadataWarning(MetadataWarningKind.UnknownTracksKept, unknown.map { if (it.label == StreamLabel.Klv) KLV else hex(it.streamType) }.distinct())
         }
         if (tables.unlistedBytes > 0) {
             warnings += MetadataWarning(MetadataWarningKind.UnreferencedDataKept, listOf(tables.unlistedBytes.toString()))
@@ -96,6 +99,14 @@ class TransportStreamPlanner(private val reader: BinaryReader) {
         }
         if (readsVideo) {
             video.values.forEach { it.finish() }
+        }
+    }
+
+    private fun isKnown(stream: ElementaryStream): Boolean {
+        return when {
+            stream.label == StreamLabel.Klv -> false
+            stream.streamType == PRIVATE_DATA -> stream.label == StreamLabel.KnownMedia
+            else -> stream.streamType in keptTypes || stream.streamType in parsedVideo
         }
     }
 

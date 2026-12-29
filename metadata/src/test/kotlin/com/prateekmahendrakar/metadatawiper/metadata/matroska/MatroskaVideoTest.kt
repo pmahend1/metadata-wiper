@@ -119,7 +119,7 @@ class MatroskaVideoTest {
     @Test
     fun saysNothingAboutVideoThatHoldsNoUserData() {
         val audio = EbmlBuilder.master(EbmlId.TRACK_ENTRY, EbmlBuilder.unsigned(EbmlId.TRACK_NUMBER, 2), EbmlBuilder.unsigned(EbmlId.TRACK_TYPE, 2), EbmlBuilder.text(EbmlId.CODEC_ID, "A_AAC"))
-        for (video in listOf(track("V_VP9"), track("V_MS/VFW/FOURCC", bitmapInfo("YUY2")))) {
+        for (video in listOf(track("V_VP9"), track("V_PRORES"), track("V_MS/VFW/FOURCC", bitmapInfo("YUY2")))) {
             val result = harness.inspect(file(tracks(video, audio), cluster(simpleBlock(avcFrame))))
             assertEquals(emptyList<MetadataWarning>(), result.warnings)
             assertTrue(result.items.isEmpty())

@@ -36,8 +36,8 @@ class MatroskaVideoScanner(private val reader: BinaryReader,
 
     private val nalCodecs = mapOf("V_MPEG4/ISO/AVC" to VideoCodec.H264, "V_MPEGH/ISO/HEVC" to VideoCodec.Hevc)
 
-    // Raw pixels, and codecs whose frames have no place for text or tags.
-    private val codecsWithoutUserData = setOf("V_VP8", "V_VP9", "V_AV1", "V_FFV1", "V_UNCOMPRESSED")
+    // Raw pixels, and codecs whose frames have no place for text or tags. ProRes names its encoder, in 4 letters.
+    private val codecsWithoutUserData = setOf("V_VP8", "V_VP9", "V_AV1", "V_FFV1", "V_PRORES", "V_UNCOMPRESSED")
 
     private companion object {
         const val VIDEO_TRACK_TYPE = 0x01L

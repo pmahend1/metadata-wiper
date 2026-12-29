@@ -98,7 +98,7 @@ class VideoMarkerTest {
     @Test
     fun saysWhichMovieStreamWasntChecked() {
         val harness = MarkerHarness(IsoMediaHandler(FileFormat.Mp4))
-        val names = mapOf("mp4v" to "mp4v", "jpeg" to "jpeg", "apch" to "apch", "dvc " to "dvc", "avc1" to "H.264", "hvc1" to "HEVC")
+        val names = mapOf("mp4v" to "mp4v", "jpeg" to "jpeg", "dvc " to "dvc", "avc1" to "H.264", "hvc1" to "HEVC")
         for ([format, name] in names) {
             val track = MovieTestTrack("vide", format, listOf(listOf(marker)), sampleEntryExtras = ByteArray(70))
             harness.assertWarned(mapOf(format to MovieBuilder(listOf(track)).build().bytes),

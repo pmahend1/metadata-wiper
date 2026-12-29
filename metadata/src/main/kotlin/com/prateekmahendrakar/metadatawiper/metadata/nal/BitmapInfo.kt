@@ -42,9 +42,9 @@ class BitmapInfo(bytes: ByteArray) {
                                       "DAVC" to VideoCodec.H264, "HEVC" to VideoCodec.Hevc, "H265" to VideoCodec.Hevc,
                                       "X265" to VideoCodec.Hevc, "HEV1" to VideoCodec.Hevc, "HVC1" to VideoCodec.Hevc)
 
-        // Raw pixels, and codecs whose frames have no place for text or tags.
+        // Raw pixels, and codecs whose frames have no place for text or tags. ProRes names its encoder, in 4 letters.
         private val codecsWithoutUserData = setOf("DIB ", "RGB ", "YUY2", "YUYV", "UYVY", "I420", "IYUV", "YV12", "NV12",
-                                                  "FFV1", "VP80", "VP90", "AV01")
+                                                  "FFV1", "VP80", "VP90", "AV01", "APCO", "APCS", "APCN", "APCH", "AP4H", "AP4X")
     }
 
     // endregion State

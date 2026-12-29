@@ -45,10 +45,10 @@ class ProgramMapReaderTest {
                            packet(mapPid, start(table(0xC0, header()))),
                            packet(mapPid, start(programMap)))
 
-        assertEquals(listOf(ElementaryStream(0x100, 0x1B, false),
-                            ElementaryStream(0x101, 0x15, false),
-                            ElementaryStream(0x102, 0x15, false),
-                            ElementaryStream(0x103, 0x15, true)),
+        assertEquals(listOf(ElementaryStream(0x100, 0x1B, StreamLabel.None),
+                            ElementaryStream(0x101, 0x15, StreamLabel.None),
+                            ElementaryStream(0x102, 0x15, StreamLabel.None),
+                            ElementaryStream(0x103, 0x15, StreamLabel.Klv)),
                      read(input))
     }
 

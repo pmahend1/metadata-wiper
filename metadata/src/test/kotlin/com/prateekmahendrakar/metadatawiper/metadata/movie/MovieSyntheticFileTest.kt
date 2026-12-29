@@ -236,6 +236,13 @@ class MovieSyntheticFileTest {
     }
 
     @Test
+    fun saysNothingAboutVideoThatHoldsNoUserData() {
+        for (format in listOf("av01", "vp09", "apch", "ap4h")) {
+            assertEquals(format, emptyList<MetadataWarning>(), harness.inspect(MovieBuilder(listOf(video(format = format))).build().bytes).warnings)
+        }
+    }
+
+    @Test
     fun zeroesVersionOneTimestamps() {
         val time = ByteArray(8) { 0x11 }
         val header = fullBox("mvhd", 1, 0, time, time, u32(1000), ByteArray(8), ByteArray(80))
