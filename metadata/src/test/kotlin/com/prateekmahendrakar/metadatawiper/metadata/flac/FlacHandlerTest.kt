@@ -233,6 +233,21 @@ class FlacHandlerTest {
     }
 
     @Test
+    fun cutsDataAfterTheLastFrame() {
+        val content = Random(7).nextBytes(100)
+        val lastFrames = mapOf("fixed sizes" to FlacBuilder.frame(3, content),
+                               "1-byte sizes" to FlacBuilder.frame(3, content, sizeCodes = 0x6C, sizes = byteArrayOf(99, 44)),
+                               "2-byte sizes" to FlacBuilder.frame(3, content, sizeCodes = 0x7D, sizes = byteArrayOf(9, 9, 9, 9)))
+        for ([name, last] in lastFrames) {
+            val clean = FlacBuilder.flac(listOf(FlacBlockReader.STREAMINFO to FlacBuilder.streamInfo()), frames + last)
+            assertArrayEquals(name, clean, harness.strip(clean).first)
+            val [output, report] = harness.strip(clean + "left over".toByteArray())
+            assertArrayEquals(name, clean, output)
+            harness.assertHas(report.removed, MetadataCategory.EmbeddedMedia, MetadataLabel.AFTER_AUDIO)
+        }
+    }
+
+    @Test
     fun cutsADamagedCommentWhole() {
         val damaged = comment("vendor", "TITLE=Song").copyOf(20)
         val input = flac(listOf(streamInfoType to info, commentType to damaged))

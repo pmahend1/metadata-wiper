@@ -24,6 +24,7 @@ class FrameStreamScanner(private val reader: BinaryReader) {
 
     private val userData = StreamUserData()
     private val blanker = SeiBlanker(userData)
+    private val configurations = DecoderConfigurationScanner(reader, blanker)
     private val uncheckedCodecs = linkedSetOf<String>()
     private var startCodeBytesRead = 0L
 
@@ -49,6 +50,16 @@ class FrameStreamScanner(private val reader: BinaryReader) {
 
     fun noteUnchecked(codecName: String) {
         uncheckedCodecs += codecName
+    }
+
+    // The codec data stored beside the frames.
+    fun scanConfiguration(codec: VideoCodec,
+                          record: FileSpan) {
+        try {
+            configurations.scan(codec, record)
+        } catch (_: MalformedFileException) {
+            noteUnchecked(codec.displayName)
+        }
     }
 
     fun scan(format: FrameFormat,

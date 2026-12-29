@@ -4,6 +4,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataItem
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataLabel
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarning
+import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarningKind
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.audiotag.AudioTagPlanner
 import com.prateekmahendrakar.metadatawiper.metadata.audiotag.Id3v2Reader
@@ -66,8 +67,20 @@ class FlacStripPlanner(private val input: SeekableByteChannel,
                 else -> cut(block, MetadataItem(MetadataCategory.Other, MetadataLabel.UNKNOWN_CHUNK, block.type.toString(), block.dataLength))
             }
         }
-        val splices = tags.splices + blockSplices(outcomes)
+        val audioSplices = planAudioEnd(FileSpan(blocks.last().span.end, trailing.minOfOrNull { it.span.start } ?: reader.size))
+        val splices = tags.splices + blockSplices(outcomes) + audioSplices
         return FlacStripPlan(items, warnings.toList(), splices.sortedBy { it.span.start })
+    }
+
+    private fun planAudioEnd(audio: FileSpan): List<Splice> {
+        val end = FlacAudioEnd(reader).apply { find(audio) }
+        val extra = end.extra ?: return emptyList()
+        if (end.isCertain == false) {
+            warnings += MetadataWarning(MetadataWarningKind.UnreferencedDataKept, listOf(extra.length.toString()))
+            return emptyList()
+        }
+        items += MetadataItem(MetadataCategory.EmbeddedMedia, MetadataLabel.AFTER_AUDIO, byteSize = extra.length)
+        return listOf(Splice(extra))
     }
 
     // Kept and rewritten blocks keep their order. Only the last of them may carry the last-block flag.

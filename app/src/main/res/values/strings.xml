@@ -227,6 +227,7 @@
     <string name="warning_fonts_kept">Fonts attached for subtitles were kept, so styled subtitles still show. Their file names were removed.</string>
     <string name="warning_unknown_elements">Data this app doesn\'t recognize (%s) was left in place.</string>
     <string name="warning_video_stream_not_checked">This app couldn\'t check all of the video stream (%s), so any metadata the camera or encoder put inside it was left in place.</string>
+    <string name="warning_picture_data_not_checked">This app couldn\'t check all of the picture data (%s), so any metadata the camera or encoder put inside it was left in place.</string>
     <string name="warning_xfa_form_kept">This PDF has an XFA form, which was kept. XFA forms can hold when they were made and other identifiers.</string>
     <string name="warning_image_metadata_not_checked">Some images in this PDF (%s) are in a form this app can\'t check, so any metadata inside them was left in place.</string>
     <string name="warning_attachments_kept">Files attached to this PDF were kept, because they\'re part of the document. Metadata inside them wasn\'t checked or removed.</string>

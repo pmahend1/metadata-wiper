@@ -42,6 +42,9 @@ class AviVideoScanner(private val reader: BinaryReader,
         const val RECORD_LIST = "rec "
         const val STREAM_NUMBER_SIZE = 2
 
+        // An OpenDML index for one stream ("ix00").
+        const val INDEX_PREFIX = "ix"
+
         // Everything read from codec data is in its first few dozen bytes.
         const val MAX_FORMAT_SIZE = 256L
     }
@@ -66,32 +69,43 @@ class AviVideoScanner(private val reader: BinaryReader,
         when {
             bitmapInfo.holdsNoUserData -> Unit
             frameFormat == null -> frames.noteUnchecked(bitmapInfo.codecName)
-            else -> formats[number] = frameFormat
-        }
-    }
-
-    // Players skip over damage in `movi`, so it's reported as unchecked video rather than refusing the file.
-    fun scan(movie: RiffChunk) {
-        if (formats.isEmpty()) {
-            return
-        }
-        try {
-            scanChunks(movie)
-        } catch (_: MalformedFileException) {
-            formats.values.forEach { frames.noteUnchecked(it.codec.displayName) }
-        }
-    }
-
-    private fun scanChunks(list: RiffChunk) {
-        riff.forEachChild(list) { chunk ->
-            if (riff.isList(chunk, RECORD_LIST)) {
-                scanChunks(chunk)
-            } else {
-                formats[chunk.fourCc.take(STREAM_NUMBER_SIZE).toIntOrNull()]?.let {
-                    frames.scan(it, FileSpan(chunk.dataStart, chunk.dataStart + chunk.dataLength))
-                }
+            else -> {
+                formats[number] = frameFormat
+                format?.let { frames.scanConfiguration(frameFormat.codec, FileSpan(it.dataStart + BitmapInfo.HEADER_SIZE, it.dataStart + it.dataLength)) }
             }
         }
+    }
+
+    /*
+     * [onOther] gets each chunk that isn't a stream's or an index. Returns false when the list is
+     * damaged. Players skip over that, so it's for the caller to report, not to refuse the file.
+     */
+    fun scan(movie: RiffChunk,
+             onOther: (RiffChunk) -> Unit): Boolean {
+        return try {
+            scanChunks(movie, onOther)
+            true
+        } catch (_: MalformedFileException) {
+            formats.values.forEach { frames.noteUnchecked(it.codec.displayName) }
+            false
+        }
+    }
+
+    private fun scanChunks(list: RiffChunk,
+                           onOther: (RiffChunk) -> Unit) {
+        riff.forEachChild(list) { chunk ->
+            when {
+                riff.isList(chunk, RECORD_LIST) -> scanChunks(chunk, onOther)
+                chunk.fourCc.startsWith(INDEX_PREFIX) -> Unit
+                chunk.fourCc.take(STREAM_NUMBER_SIZE).all { it.isDigit() } -> scanFrame(chunk)
+                else -> onOther(chunk)
+            }
+        }
+    }
+
+    private fun scanFrame(chunk: RiffChunk) {
+        val format = formats[chunk.fourCc.take(STREAM_NUMBER_SIZE).toInt()] ?: return
+        frames.scan(format, FileSpan(chunk.dataStart, chunk.dataStart + chunk.dataLength))
     }
 
     private fun start(format: RiffChunk): ByteArray {

@@ -15,9 +15,12 @@ class PdfObjectCleaner(private val catalogNumber: Int,
         // Stands for the minimal PDF/A XMP the writer adds. No object in a file has a negative number.
         val MINIMAL_XMP = PdfReference(-1, 0)
 
-        // XMP, Illustrator and Photoshop private data, page thumbnails, and dates (attachments' /Params, comments).
-        private val removedKeys = setOf("Metadata", "PieceInfo", "LastModified", "Thumb", "CreationDate", "ModDate").map(PdfName::of)
-                                                                                                                    .toSet()
+        /*
+         * XMP, Illustrator and Photoshop private data, page thumbnails, dates (attachments' /Params,
+         * comments), the addresses and times of captured web pages, and the app that made a layer.
+         */
+        private val removedKeys = setOf("Metadata", "PieceInfo", "LastModified", "Thumb", "CreationDate", "ModDate", "SpiderInfo",
+                                        "CreatorInfo").map(PdfName::of).toSet()
 
         // A comment's author, modification date and name; its text stays.
         private val markupKeys = setOf("T", "M", "NM").map(PdfName::of).toSet()

@@ -30,6 +30,10 @@ class HeifBuilder(private val items: List<HeifTestItem>) {
     var references = listOf<ByteArray>()
     var extraMetaBoxes = listOf<ByteArray>()
     var trailingBoxes = listOf<ByteArray>()
+    var handlerName = ""
+
+    // Goes in `mdat` after the items, where no `iloc` entry points.
+    var unreferencedMedia = ByteArray(0)
 
     // endregion State
 
@@ -40,14 +44,14 @@ class HeifBuilder(private val items: List<HeifTestItem>) {
         // The meta box's size doesn't depend on the offsets it holds, so a first pass finds where mdat's data starts.
         val mediaHeaderSize = if (largeMediaData) 16 else 8
         val mediaDataStart = ftyp.size + meta(0).size + mediaHeaderSize.toLong()
-        val mediaPayload = concat(*items.filter { it.storedInMediaData() }.map { it.data }.toTypedArray())
+        val mediaPayload = concat(*items.filter { it.storedInMediaData() }.map { it.data }.toTypedArray(), unreferencedMedia)
         val mdat = if (largeMediaData) largeBox("mdat", mediaPayload) else box("mdat", mediaPayload)
         return concat(ftyp, meta(mediaDataStart), mdat, *trailingBoxes.toTypedArray())
     }
 
     private fun meta(mediaDataStart: Long): ByteArray {
         val idatPayload = concat(*items.filter { it.constructionMethod == 1 }.map { it.data }.toTypedArray())
-        val children = mutableListOf(fullBox("hdlr", 0, 0, u32(0), ascii("pict"), ByteArray(12), cString("")),
+        val children = mutableListOf(fullBox("hdlr", 0, 0, u32(0), ascii("pict"), ByteArray(12), cString(handlerName)),
                                      fullBox("pitm", 0, 0, u16(items.first().id)),
                                      iloc(mediaDataStart),
                                      iinf())

@@ -22,7 +22,8 @@ import java.util.Locale
  *
  * Other video codecs carry their own user data this doesn't read (MPEG-2 `user_data`), so a
  * stream of one fails the file. Audio and subtitles are kept. Streams of a type this doesn't
- * know are kept with a warning, and so is KLV, which drones use for telemetry.
+ * know are kept with a warning, and so are KLV, which drones use for telemetry, and packets no
+ * program lists.
  */
 class TransportStreamPlanner(private val reader: BinaryReader) {
 
@@ -69,6 +70,9 @@ class TransportStreamPlanner(private val reader: BinaryReader) {
         if (unknown.isNotEmpty()) {
             warnings += MetadataWarning(MetadataWarningKind.UnknownTracksKept, unknown.map { if (it.isKlv) KLV else hex(it.streamType) }.distinct())
         }
+        if (tables.unlistedBytes > 0) {
+            warnings += MetadataWarning(MetadataWarningKind.UnreferencedDataKept, listOf(tables.unlistedBytes.toString()))
+        }
         return TransportStreamPlan(userData.items() + tables.items(), warnings, (blanker.blanked + tables.blanked).sortedBy { it.span.start })
     }
 
@@ -88,7 +92,7 @@ class TransportStreamPlanner(private val reader: BinaryReader) {
             if (packet.fileOffset >= AnnexBNalSplitter.USER_DATA_SAMPLE_SIZE && userData.hasMessages == false && video.values.none { it.isCollecting }) {
                 readsVideo = false
             }
-            readsVideo || tables.blanked.isNotEmpty()
+            readsVideo || tables.hasFindings
         }
         if (readsVideo) {
             video.values.forEach { it.finish() }

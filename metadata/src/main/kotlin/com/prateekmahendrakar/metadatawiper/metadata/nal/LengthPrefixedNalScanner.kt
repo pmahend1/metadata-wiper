@@ -3,13 +3,13 @@ package com.prateekmahendrakar.metadatawiper.metadata.nal
 import com.prateekmahendrakar.metadatawiper.metadata.MalformedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
 import com.prateekmahendrakar.metadatawiper.metadata.io.FileSpan
-import java.nio.ByteOrder
 
 /*
  * Walks the NAL units of MP4 video samples, where each unit is preceded by its length in
  * [lengthSize] bytes (from `avcC`/`hvcC`). A chunk's samples are contiguous, so a chunk is one
  * run of units that must end exactly at the chunk's end. Only SEI units are read whole; for the
  * rest just the length and header are, so the pass costs a few bytes per unit, not per sample.
+ * A HEIF picture can be split into several pieces, which are walked as one run.
  */
 class LengthPrefixedNalScanner(private val reader: BinaryReader,
                                private val codec: VideoCodec,
@@ -33,44 +33,49 @@ class LengthPrefixedNalScanner(private val reader: BinaryReader,
 
     // region Methods
 
-    fun scan(chunk: FileSpan) {
-        reader.byteOrder = ByteOrder.BIG_ENDIAN
-        var position = chunk.start
-        while (position < chunk.end) {
-            if (chunk.end - position < lengthSize) {
-                throw MalformedFileException("NAL unit length at offset $position runs past its sample")
+    fun scan(chunk: FileSpan) = scan(listOf(chunk))
+
+    // Positions count from the start of the first piece.
+    fun scan(pieces: List<FileSpan>) {
+        val end = pieces.sumOf { it.length }
+        var position = 0L
+        while (position < end) {
+            if (end - position < lengthSize) {
+                throw MalformedFileException("NAL unit length runs past its sample at offset ${pieces.first().start}")
             }
-            reader.seek(position)
-            val length = readLength()
+            val length = read(pieces, position, lengthSize).fold(0L) { value, byte -> (value shl 8) or (byte.toLong() and 0xFF) }
             position += lengthSize
-            if (length > chunk.end - position) {
-                throw MalformedFileException("NAL unit of $length bytes at offset $position runs past its sample")
+            if (length > end - position) {
+                throw MalformedFileException("NAL unit of $length bytes runs past its sample at offset ${pieces.first().start}")
             }
             if (length >= codec.headerSize) {
-                scanUnit(position, length)
+                scanUnit(pieces, position, length)
             }
             position += length
         }
     }
 
-    private fun readLength(): Long {
-        return when (lengthSize) {
-            1 -> reader.readU8().toLong()
-            2 -> reader.readU16().toLong()
-            else -> reader.readU32()
-        }
-    }
-
-    private fun scanUnit(start: Long,
+    private fun scanUnit(pieces: List<FileSpan>,
+                         start: Long,
                          length: Long) {
-        if (codec.isSei(reader.readU8()) == false) {
+        if (codec.isSei(read(pieces, start, 1).single().toInt() and 0xFF) == false) {
             return
         }
         if (length > MAX_SEI_SIZE) {
-            throw MalformedFileException("SEI unit of $length bytes at offset $start")
+            throw MalformedFileException("SEI unit of $length bytes in the sample at offset ${pieces.first().start}")
         }
-        reader.seek(start)
-        blanker.blank(codec, NalUnit(reader.readBytes(length.toInt()), listOf(FileSpan(start, start + length))))
+        blanker.blank(codec, NalUnit(read(pieces, start, length.toInt()), FileSpan.slice(pieces, start, start + length)))
+    }
+
+    private fun read(pieces: List<FileSpan>,
+                     start: Long,
+                     count: Int): ByteArray {
+        val spans = FileSpan.slice(pieces, start, start + count)
+        return spans.fold(ByteArray(0)) { all, span ->
+            reader.seek(span.start)
+            val bytes = reader.readBytes(span.length.toInt())
+            if (all.isEmpty()) bytes else all + bytes
+        }
     }
 
     // endregion Methods

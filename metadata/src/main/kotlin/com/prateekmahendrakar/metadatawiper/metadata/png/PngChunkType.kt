@@ -13,7 +13,12 @@ object PngChunkType {
     const val COMPRESSED_TEXT = "zTXt"
     const val INTERNATIONAL_TEXT = "iTXt"
 
-    // Rendering hints and APNG animation control; none of them describe where or by whom.
-    val rendering = setOf("tRNS", "gAMA", "cHRM", "sRGB", "sBIT", "cICP", "mDCV", "cLLI", "pHYs", "bKGD")
-    val animation = setOf("acTL", "fcTL", "fdAT")
+    const val FRAME_DATA = "fdAT"
+
+    /*
+     * Rendering hints and APNG animation control, with the longest each can be. None of them
+     * describe where or by whom, and decoders ignore one that's longer, so it holds something else.
+     */
+    val maxLengths = mapOf("tRNS" to 256L, "gAMA" to 4L, "cHRM" to 32L, "sRGB" to 1L, "sBIT" to 4L, "cICP" to 4L, "mDCV" to 24L,
+                           "cLLI" to 8L, "pHYs" to 9L, "bKGD" to 6L, "acTL" to 8L, "fcTL" to 26L)
 }

@@ -30,6 +30,10 @@ class PdfMetadataReader(private val document: PdfDocument) {
                                    "CreationDate" to (MetadataCategory.DateTime to MetadataLabel.CREATION_TIME),
                                    "ModDate" to (MetadataCategory.DateTime to MetadataLabel.MODIFICATION_TIME))
     private val dateKeys = setOf("CreationDate", "ModDate")
+
+    // Illustrator and Photoshop data, captured web pages' addresses, and the app that made a layer.
+    private val privateDataKeys = setOf("PieceInfo", "SpiderInfo", "CreatorInfo")
+
     private val dctFilters = setOf(listOf("DCTDecode"), listOf("DCT"))
 
     private val jpegHandler = JpegHandler()
@@ -132,7 +136,7 @@ class PdfMetadataReader(private val document: PdfDocument) {
     }
 
     private fun visitDictionary(dictionary: PdfDictionary) {
-        if (dictionary.containsKey("PieceInfo")) {
+        if (privateDataKeys.any { dictionary.containsKey(it) }) {
             privateDataCount++
         }
         text(dictionary["LastModified"])?.let { modificationDates += PdfText.formatDate(it) }

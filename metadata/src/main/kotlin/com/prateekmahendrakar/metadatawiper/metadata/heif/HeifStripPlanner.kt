@@ -34,6 +34,7 @@ class HeifStripPlanner(private val reader: BinaryReader,
     // region State
 
     private val boxReader = BoxReader(reader)
+    private val pictures = HeifPictureScanner(reader)
 
     private val items = mutableListOf<MetadataItem>()
     private val warnings = linkedSetOf<MetadataWarning>()
@@ -43,16 +44,17 @@ class HeifStripPlanner(private val reader: BinaryReader,
     private val removedTopLevel = mutableSetOf<Box>()
     private var hasMovie = false
     private var hasUnlocatedImageData = false
+    private var hasIndirectImageData = false
 
     private val keptTopLevelTypes = setOf(FTYP, META, MDAT, FREE, SKIP)
 
-    private val structuralMetaTypes = setOf("hdlr", "pitm", "iloc", "iinf", "iref", "iprp", "idat", "dinf", "grpl", FREE, SKIP)
+    private val structuralMetaTypes = setOf("pitm", "iloc", "iinf", "iref", "iprp", "idat", "dinf", "grpl", FREE, SKIP)
 
     private val imageItemTypes = setOf("hvc1", "hvt1", "lhv1", "av01", "avc1", "vvc1", "vvi1", "jpeg", "j2k1", "unci",
                                        "grid", "iovl", "iden", "tmap", "mski")
 
     // Properties that only describe how to decode or display the image.
-    private val structuralPropertyTypes = setOf("hvcC", "lhvC", "av1C", "avcC", "vvcC", "vvnC", "jpgC", "j2kH", "ispe",
+    private val structuralPropertyTypes = setOf("lhvC", "av1C", "vvcC", "vvnC", "jpgC", "j2kH", "ispe",
                                                 "pixi", "rloc", "clap", "irot", "imir", "lsel", "a1op", "a1lx", "auxC",
                                                 "pasp", "clli", "mdcv", "cclv", "amve", "reve", "cmin", "cmex", "uncC",
                                                 "cmpd", "cpat", "cloc", "splz", "sbpm", "snuc", "cdef", "iscl", "tols",
@@ -79,6 +81,7 @@ class HeifStripPlanner(private val reader: BinaryReader,
         private const val MOOV = "moov"
         private const val FREE = "free"
         private const val SKIP = "skip"
+        private const val HDLR = "hdlr"
         private const val MINI = "mini"
         private const val MOTION_PHOTO_VIDEO = "mpvd"
         private const val XML = "xml "
@@ -95,6 +98,9 @@ class HeifStripPlanner(private val reader: BinaryReader,
         private const val XMP_CONTENT_TYPE = "application/rdf+xml"
 
         private const val SPACE = 0x20.toByte()
+
+        // After `hdlr`'s version and flags: a reserved field, the handler type, and 12 reserved bytes.
+        private const val HANDLER_NAME_OFFSET = 20L
         private const val TYPE_SIZE = 4L
         private const val TIFF_HEADER_OFFSET_SIZE = 4L
 
@@ -123,6 +129,9 @@ class HeifStripPlanner(private val reader: BinaryReader,
         planItems(meta, mediaData)
         planProperties(meta)
         planReferences(meta)
+        planPictures()
+        planPadding(topLevel, meta)
+        planGaps(mediaData + listOfNotNull(meta.idat).map { FileSpan(it.dataStart, it.end) })
 
         val blankedRanges = checkedBlanked()
         val outputLength = outputLength(topLevel)
@@ -174,6 +183,7 @@ class HeifStripPlanner(private val reader: BinaryReader,
         for (box in meta.children) {
             when (box.type) {
                 in structuralMetaTypes -> continue
+                HDLR -> planHandlerName(box)
                 XML, BINARY_XML -> removeBox(box, MetadataCategory.Other, MetadataLabel.XML_METADATA)
                 else -> unknownTypes += box.type
             }
@@ -181,6 +191,48 @@ class HeifStripPlanner(private val reader: BinaryReader,
         if (unknownTypes.isNotEmpty()) {
             warnings += MetadataWarning(MetadataWarningKind.UnknownBoxesKept, unknownTypes.toList())
         }
+    }
+
+    // Nothing reads it, and it's only ever a writer's own name.
+    private fun planHandlerName(hdlr: Box) {
+        val start = boxReader.fullBoxDataStart(hdlr) + HANDLER_NAME_OFFSET
+        if (start < hdlr.end) {
+            blanked += BlankedRange(FileSpan(start, hdlr.end))
+        }
+    }
+
+    // Editors turn metadata into padding by renaming its box, which leaves its contents behind. An item stored there is still an item.
+    private fun planPadding(topLevel: List<Box>,
+                            meta: HeifMeta) {
+        val boxes = (topLevel + meta.children + meta.properties.map { it.box }).filter { it.type == FREE || it.type == SKIP }
+        for (box in boxes) {
+            val range = BlankedRange(FileSpan(box.headerEnd, box.end))
+            if (imageData.any { it.overlaps(range.span) } || range.isAlreadyBlank(reader)) {
+                continue
+            }
+            blanked += range
+            items += MetadataItem(MetadataCategory.Other, MetadataLabel.LEFTOVER_DATA, byteSize = range.span.length)
+        }
+    }
+
+    /*
+     * Bytes that no item or sequence sample uses are left over from an edit. They're only
+     * blanked when everything that can point at them has been read; otherwise a warning says
+     * they're there.
+     */
+    private fun planGaps(containers: List<FileSpan>) {
+        val referenced = FileSpan.merged(imageData + blanked.map { it.span })
+        val found = containers.flatMap { FileSpan.gaps(it, referenced) }.filter { BlankedRange(it).isAlreadyBlank(reader) == false }
+        if (found.isEmpty()) {
+            return
+        }
+        val size = found.sumOf { it.length }
+        if (hasMovie || hasUnlocatedImageData || hasIndirectImageData) {
+            warnings += MetadataWarning(MetadataWarningKind.UnreferencedDataKept, listOf(size.toString()))
+            return
+        }
+        blanked += found.map { BlankedRange(it) }
+        items += MetadataItem(MetadataCategory.Other, MetadataLabel.UNREFERENCED_DATA, byteSize = size)
     }
 
     private fun removeTopLevelBox(box: Box,
@@ -214,7 +266,7 @@ class HeifStripPlanner(private val reader: BinaryReader,
                 MIME -> planMime(item, metadataSpans(item, meta, mediaData))
                 URI -> planOpaque(metadataSpans(item, meta, mediaData), MetadataCategory.Other, MetadataLabel.LINKED_DATA)
                 REGIONS -> planOpaque(metadataSpans(item, meta, mediaData), MetadataCategory.People, MetadataLabel.REGION_ANNOTATIONS)
-                in imageItemTypes -> imageData += imageSpans(item, meta)
+                in imageItemTypes -> planPicture(item, meta)
                 else -> {
                     unknownTypes += item.type
                     imageData += imageSpans(item, meta)
@@ -236,6 +288,20 @@ class HeifStripPlanner(private val reader: BinaryReader,
         if (unknownTypes.isNotEmpty()) {
             warnings += MetadataWarning(MetadataWarningKind.UnknownItemTypesKept, unknownTypes.toList())
         }
+    }
+
+    private fun planPicture(item: HeifItem,
+                            meta: HeifMeta) {
+        val spans = imageSpans(item, meta)
+        imageData += spans
+        val indices = meta.associations.filter { it.itemId == item.id }.map { it.propertyIndex }.toSet()
+        pictures.scan(item.type, spans, meta.properties.filter { it.index in indices }.map { it.box })
+    }
+
+    private fun planPictures() {
+        items += pictures.items()
+        warnings += pictures.warnings
+        sampleBlanked += pictures.blanked
     }
 
     private fun planExif(spans: List<FileSpan>) {
@@ -338,12 +404,16 @@ class HeifStripPlanner(private val reader: BinaryReader,
                            meta: HeifMeta): List<FileSpan> {
         val location = meta.locations[item.id] ?: return emptyList()
         if (location.dataReferenceIndex != 0) {
+            hasIndirectImageData = true
             return emptyList()
         }
         val container = when (location.constructionMethod) {
             ItemLocation.FILE_OFFSET -> FileSpan(0, reader.size)
             ItemLocation.IDAT_OFFSET -> meta.idat?.let { FileSpan(it.dataStart, it.end) } ?: return emptyList()
-            else -> return emptyList()
+            else -> {
+                hasIndirectImageData = true
+                return emptyList()
+            }
         }
         val spans = resolve(location, container)
         if (spans == null) {
@@ -380,6 +450,7 @@ class HeifStripPlanner(private val reader: BinaryReader,
             when (box.type) {
                 COLR -> planColor(property, meta)
                 in descriptivePropertyItems -> planDescriptive(box)
+                in HeifPictureScanner.configurationTypes -> pictures.scanConfiguration(box)
                 in structuralPropertyTypes -> continue
                 else -> unknownTypes += box.type
             }
@@ -441,8 +512,8 @@ class HeifStripPlanner(private val reader: BinaryReader,
 
     /*
      * Overlapping overwrites would depend on order, and overwriting image data would corrupt the
-     * picture. The movie planner's ranges inside sequence samples are the one exception, and it
-     * has already checked them against its own ranges.
+     * picture. The ranges inside sequence samples and pictures are the one exception, since only
+     * user data is overwritten there.
      */
     private fun checkedBlanked(): List<BlankedRange> {
         val sorted = blanked.filter { it.span.length > 0 }.sortedBy { it.span.start }
@@ -455,7 +526,16 @@ class HeifStripPlanner(private val reader: BinaryReader,
         if (overlapped != null) {
             throw MalformedFileException("HEIF metadata at offset ${overlapped.start} overlaps image data")
         }
-        return (sorted + sampleBlanked).sortedBy { it.span.start }
+        return (sorted + distinctSampleBlanked()).sortedBy { it.span.start }
+    }
+
+    // A sequence often shares its first sample with the still picture, so both find the same user data.
+    private fun distinctSampleBlanked(): List<BlankedRange> {
+        val distinct = sampleBlanked.distinctBy { it.span }.sortedBy { it.span.start }
+        if (distinct.zipWithNext().any { [previous, next] -> previous.span.overlaps(next.span) }) {
+            throw MalformedFileException("HEIF pictures overlap in part")
+        }
+        return distinct
     }
 
     /*

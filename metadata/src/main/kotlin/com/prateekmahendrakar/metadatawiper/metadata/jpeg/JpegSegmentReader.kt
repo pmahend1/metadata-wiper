@@ -36,6 +36,7 @@ class JpegSegmentReader(private val reader: BinaryReader) {
         // "Exif\0" plus the pad byte, then at least a TIFF header.
         const val MIN_EXIF_PAYLOAD = 6L
         const val JFIF_FIXED_PAYLOAD = 14L
+        const val ADOBE_FIXED_PAYLOAD = 12L
     }
 
     // endregion State
@@ -123,7 +124,8 @@ class JpegSegmentReader(private val reader: BinaryReader) {
 
         // Too short to hold the fields the handler reads, so it's treated as an unknown segment and removed.
         val tooShort = (kind == JpegSegmentKind.Exif && payloadLength < MIN_EXIF_PAYLOAD) ||
-            (kind == JpegSegmentKind.Jfif && payloadLength < JFIF_FIXED_PAYLOAD)
+            (kind == JpegSegmentKind.Jfif && payloadLength < JFIF_FIXED_PAYLOAD) ||
+            (kind == JpegSegmentKind.Adobe && payloadLength < ADOBE_FIXED_PAYLOAD)
         return if (tooShort) JpegSegmentKind.OtherApplication else kind
     }
 

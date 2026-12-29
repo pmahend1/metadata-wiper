@@ -37,8 +37,9 @@ class MovieSyntheticFileTest {
     private val samples = listOf(listOf(ByteArray(64) { 7 }), listOf(ByteArray(64) { 9 }))
 
     private fun video(trakExtras: List<ByteArray> = emptyList(),
-                      minfExtras: List<ByteArray> = emptyList()): MovieTestTrack {
-        return MovieTestTrack("vide", "avc1", samples, trakExtras = trakExtras, minfExtras = minfExtras)
+                      minfExtras: List<ByteArray> = emptyList(),
+                      format: String = "avc1"): MovieTestTrack {
+        return MovieTestTrack("vide", format, samples, trakExtras = trakExtras, minfExtras = minfExtras)
     }
 
     private fun track(handler: String,
@@ -226,11 +227,11 @@ class MovieSyntheticFileTest {
 
     @Test
     fun warnsAboutKeptTracks() {
-        assertWarns(MovieBuilder(listOf(video(), track("sbtl", "tx3g"))), MetadataWarning(MetadataWarningKind.SubtitleTracksKept))
-        assertWarns(MovieBuilder(listOf(video(), track("abcd", "abcd"))), MetadataWarning(MetadataWarningKind.UnknownTracksKept, listOf("abcd")))
+        assertWarns(MovieBuilder(listOf(video(format = "av01"), track("sbtl", "tx3g"))), MetadataWarning(MetadataWarningKind.SubtitleTracksKept))
+        assertWarns(MovieBuilder(listOf(video(format = "av01"), track("abcd", "abcd"))), MetadataWarning(MetadataWarningKind.UnknownTracksKept, listOf("abcd")))
 
         val chapters = listOf(box("tref", box("chap", u32(2))))
-        val input = MovieBuilder(listOf(video(trakExtras = chapters), track("text", "text"))).build().bytes
+        val input = MovieBuilder(listOf(video(trakExtras = chapters, format = "av01"), track("text", "text"))).build().bytes
         assertEquals(listOf(MetadataWarning(MetadataWarningKind.ChaptersKept)), harness.inspect(input).warnings)
     }
 

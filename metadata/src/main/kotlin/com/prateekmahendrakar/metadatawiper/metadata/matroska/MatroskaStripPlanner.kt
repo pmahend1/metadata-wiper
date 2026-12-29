@@ -71,7 +71,7 @@ class MatroskaStripPlanner(private val reader: BinaryReader,
                                           0x6624L, 0xE0L, 0xE1L, 0xE2L, 0xC0L, 0xC1L, 0xC6L, 0xC7L, 0xC4L, EbmlId.CRC32)
 
     // Timestamp, SilentTracks, Position, PrevSize, and the blocks themselves.
-    private val keptClusterIds = setOf(0xE7L, 0x5854L, 0xA7L, 0xABL, EbmlId.SIMPLE_BLOCK, EbmlId.BLOCK_GROUP, EbmlId.CRC32)
+    private val keptClusterIds = setOf(0xE7L, 0x5854L, 0xA7L, 0xABL, EbmlId.SIMPLE_BLOCK, EbmlId.CRC32)
 
     private val fontMediaTypes = setOf("application/x-truetype-font", "application/vnd.ms-opentype", "application/x-font-ttf",
                                        "application/x-font-otf", "application/font-sfnt", "application/font-woff")
@@ -103,6 +103,7 @@ class MatroskaStripPlanner(private val reader: BinaryReader,
             throw MalformedFileException("The file doesn't start with an EBML header")
         }
         val segment = findSegment(header.end)
+        planStructure(header)
         planSegment(segment)
         items += video.items()
         warnings += video.warnings
@@ -138,7 +139,8 @@ class MatroskaStripPlanner(private val reader: BinaryReader,
         children.filter { it.id == EbmlId.TRACKS }.forEach { video.addTracks(it) }
         for (child in children) {
             when (child.id) {
-                EbmlId.SEEK_HEAD, EbmlId.CUES, EbmlId.CRC32 -> Unit
+                EbmlId.SEEK_HEAD, EbmlId.CRC32 -> Unit
+                EbmlId.CUES -> planStructure(child)
                 EbmlId.INFO -> planInfo(child)
                 EbmlId.TRACKS -> planTracks(child)
                 EbmlId.CLUSTER -> planCluster(child)
@@ -251,6 +253,7 @@ class MatroskaStripPlanner(private val reader: BinaryReader,
         video.scan(children)
         for (child in children) {
             when (child.id) {
+                EbmlId.BLOCK_GROUP -> planStructure(child)
                 in keptClusterIds -> Unit
                 EbmlId.VOID -> planVoid(child)
                 EbmlId.ENCRYPTED_BLOCK -> throw UnsupportedFileException(UnsupportedReason.Encrypted, "Cluster at offset ${cluster.start} has encrypted blocks")
@@ -277,6 +280,7 @@ class MatroskaStripPlanner(private val reader: BinaryReader,
     }
 
     private fun planChapters(chapters: EbmlElement) {
+        planStructure(chapters)
         if (hasChapterTitle(chapters)) {
             warnings += MetadataWarning(MetadataWarningKind.ChaptersKept)
         }
@@ -288,6 +292,24 @@ class MatroskaStripPlanner(private val reader: BinaryReader,
                 EbmlId.CHAP_STRING -> true
                 EbmlId.EDITION_ENTRY, EbmlId.CHAPTER_ATOM, EbmlId.CHAPTER_DISPLAY -> hasChapterTitle(it)
                 else -> false
+            }
+        }
+    }
+
+    // Padding is zeroed wherever it is, and data the specification doesn't have there is reported.
+    private fun planStructure(master: EbmlElement) {
+        val children = try {
+            ebml.children(master)
+        } catch (_: MalformedFileException) {
+            unknownElements += hex(master.id)
+            return
+        }
+        registerCrc(master, children)
+        for (child in children) {
+            when {
+                child.id == EbmlId.VOID -> planVoid(child)
+                MatroskaStructure.allows(master.id, child.id) == false -> unknownElements += hex(child.id)
+                MatroskaStructure.isMaster(child.id) -> planStructure(child)
             }
         }
     }
@@ -338,6 +360,8 @@ class MatroskaStripPlanner(private val reader: BinaryReader,
                 EbmlId.FILE_NAME -> zeroText(child, MetadataCategory.Other, MetadataLabel.FILE_NAME)
                 EbmlId.FILE_DESCRIPTION -> zeroText(child, MetadataCategory.Other, MetadataLabel.IMAGE_DESCRIPTION_PROPERTY)
                 EbmlId.VOID -> planVoid(child)
+                EbmlId.FILE_MEDIA_TYPE, EbmlId.FILE_DATA, EbmlId.FILE_UID, EbmlId.CRC32 -> Unit
+                else -> voidElement(child, unknown(child))
             }
         }
     }
@@ -378,6 +402,8 @@ class MatroskaStripPlanner(private val reader: BinaryReader,
                     }
                 }
                 EbmlId.VOID -> planVoid(child)
+                EbmlId.CRC32 -> Unit
+                else -> voidElement(child, unknown(child))
             }
         }
     }

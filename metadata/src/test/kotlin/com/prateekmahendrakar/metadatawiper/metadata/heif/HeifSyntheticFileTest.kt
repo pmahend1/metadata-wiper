@@ -183,8 +183,9 @@ class HeifSyntheticFileTest {
         builder.trailingBoxes = listOf(sequence.movieBox())
         val input = builder.build()
 
+        // The track has no decoder configuration, so its frames can't be read.
         val result = harness.inspect(input)
-        assertEquals(emptyList<MetadataWarning>(), result.warnings)
+        assertEquals(listOf(MetadataWarning(MetadataWarningKind.VideoStreamNotChecked, listOf("HEVC"))), result.warnings)
         harness.assertHas(result.items, MetadataCategory.Device, "Model", "Jane")
         harness.assertHas(result.items, MetadataCategory.DateTime, "Track timestamps", "1")
         assertTrue(result.items.any { it.label == "Creation time" })

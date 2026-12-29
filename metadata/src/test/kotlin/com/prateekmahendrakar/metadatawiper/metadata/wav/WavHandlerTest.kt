@@ -126,6 +126,15 @@ class WavHandlerTest {
         assertArrayEquals(riff("WAVE", format, data, cue), harness.strip(input).first)
     }
 
+    // `PEAK` is a version, the time it was measured, then each channel's peak.
+    @Test
+    fun zeroesTheTimePeaksWereMeasured() {
+        val input = riff("WAVE", format, chunk("PEAK", u32(1) + u32(0x6512_3456) + u32(7) + u32(8)), data)
+        val [output, report] = harness.strip(input)
+        harness.assertHas(report.removed, MetadataCategory.DateTime, MetadataLabel.TIMESTAMP)
+        assertArrayEquals(riff("WAVE", format, chunk("PEAK", u32(1) + u32(0) + u32(7) + u32(8)), data), output)
+    }
+
     @Test
     fun rewritesAnId3ChunkWithOnlySongInfo() {
         val id3 = tag(listOf(textFrame("TIT2", "Title"), textFrame("TOWN", "Alice")), padding = 64)

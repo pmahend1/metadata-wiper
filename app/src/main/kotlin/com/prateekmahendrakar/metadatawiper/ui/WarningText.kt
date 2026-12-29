@@ -8,7 +8,7 @@ object WarningText {
 
     // region Methods
 
-    // Strings for the Unknown… kinds take the unrecognized types as their one argument, VideoStreamNotChecked its codecs, UnreferencedDataKept its size, and ImageMetadataNotChecked a count.
+    // Strings for the Unknown… kinds take the unrecognized types as their one argument, VideoStreamNotChecked its codecs, PictureDataNotChecked its item types, UnreferencedDataKept its size, and ImageMetadataNotChecked a count.
     @StringRes
     fun of(kind: MetadataWarningKind): Int {
         return when (kind) {
@@ -26,6 +26,7 @@ object WarningText {
             MetadataWarningKind.UnknownTracksKept -> R.string.warning_unknown_tracks
             MetadataWarningKind.UnknownElementsKept -> R.string.warning_unknown_elements
             MetadataWarningKind.VideoStreamNotChecked -> R.string.warning_video_stream_not_checked
+            MetadataWarningKind.PictureDataNotChecked -> R.string.warning_picture_data_not_checked
             MetadataWarningKind.XfaFormKept -> R.string.warning_xfa_form_kept
             MetadataWarningKind.ImageMetadataNotChecked -> R.string.warning_image_metadata_not_checked
             MetadataWarningKind.AttachmentsKept -> R.string.warning_attachments_kept

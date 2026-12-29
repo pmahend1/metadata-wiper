@@ -91,8 +91,14 @@ class RiffChunkReader(private val reader: BinaryReader) {
     fun forEachChild(list: RiffChunk,
                      visit: (RiffChunk) -> Unit) {
         listType(list)
-        val end = list.dataStart + list.dataLength
-        var position = list.dataStart + FOURCC_SIZE
+        forEachChunk(list.dataStart + FOURCC_SIZE, list.dataStart + list.dataLength, visit)
+    }
+
+    // The chunks that fill a range which isn't a `LIST`, as a WebP animation frame's do.
+    fun forEachChunk(start: Long,
+                     end: Long,
+                     visit: (RiffChunk) -> Unit) {
+        var position = start
         while (position < end) {
             val chunk = readChunk(position, end)
             visit(chunk)

@@ -43,6 +43,7 @@ class AviStripPlanner(private val reader: BinaryReader,
     private val items = mutableListOf<MetadataItem>()
     private val warnings = linkedSetOf<MetadataWarning>()
     private val blanked = mutableListOf<BlankedRange>()
+    private val unknownChunks = linkedSetOf<String>()
     private var outputLength = reader.size
     private var mediaInfoList: RiffChunk? = null
 
@@ -109,6 +110,9 @@ class AviStripPlanner(private val reader: BinaryReader,
         }
         items += video.items()
         warnings += video.warnings
+        if (unknownChunks.isNotEmpty()) {
+            warnings += MetadataWarning(MetadataWarningKind.UnknownElementsKept, unknownChunks.toList())
+        }
         planTrailing(forms.last().end)
 
         val changed = (blanked.filter { it.isAlreadyBlank(reader) == false } + video.blanked).sortedBy { it.span.start }
@@ -120,9 +124,17 @@ class AviStripPlanner(private val reader: BinaryReader,
         for (chunk in riff.children(form)) {
             when {
                 chunk == headers || chunk.fourCc == IDX1 -> Unit
-                riff.isList(chunk, MOVI) -> video.scan(chunk)
+                riff.isList(chunk, MOVI) -> planMovie(chunk)
                 else -> planOther(chunk)
             }
+        }
+    }
+
+    // Muxers pad between frames, and cameras reuse the padding. Anything else there might be a frame, so it's only reported.
+    private fun planMovie(movie: RiffChunk) {
+        val isWhole = video.scan(movie) { if (it.fourCc == JUNK) planJunk(it) else unknownChunks += it.fourCc.trim() }
+        if (isWhole == false && video.warnings.isEmpty()) {
+            unknownChunks += MOVI
         }
     }
 
@@ -171,6 +183,8 @@ class AviStripPlanner(private val reader: BinaryReader,
         val signature = fourCcAt(data.dataStart)
         if (signature in vendorStreamData) {
             blank(data, MetadataCategory.Device, MetadataLabel.VENDOR_DATA, signature.trim())
+        } else if (BlankedRange(FileSpan(data.dataStart, data.end)).isAlreadyBlank(reader) == false) {
+            unknownChunks += STRD
         }
     }
 

@@ -88,11 +88,23 @@ class MatroskaVideoScanner(private val reader: BinaryReader,
         if (bitmapInfo?.holdsNoUserData == true) {
             return
         }
+        scanConfiguration(entry, bitmapInfo, nalCodecs[codecId])
         val format = bitmapInfo?.frameFormat ?: nalCodecs[codecId]?.let { DecoderConfiguration.frameFormat(it, codecData) }
         if (format == null || entry.any { it.id == EbmlId.CONTENT_ENCODINGS }) {
             frames.noteUnchecked(bitmapInfo?.codecName ?: codecId)
         } else {
             formats[number] = format
+        }
+    }
+
+    private fun scanConfiguration(entry: List<EbmlElement>,
+                                  bitmapInfo: BitmapInfo?,
+                                  codec: VideoCodec?) {
+        val record = entry.firstOrNull { it.id == EbmlId.CODEC_PRIVATE }?.dataSpan ?: return
+        val vfwCodec = bitmapInfo?.frameFormat?.codec
+        when {
+            vfwCodec != null -> frames.scanConfiguration(vfwCodec, FileSpan(record.start + BitmapInfo.HEADER_SIZE, record.end))
+            codec != null -> frames.scanConfiguration(codec, record)
         }
     }
 
