@@ -1,0 +1,6 @@
+• Removes camcorder dates and locations stored inside MKV and AVI video.
+• Removes more hidden data, such as encoder settings, leftovers in unused space, and channel and program details in recorded TV.
+• Tells you when a video or HEIC photo couldn't be fully checked.
+• Files with nothing to remove still show their warnings.
+• Fixed: MOV videos with uncompressed sound were refused.
+• Fixed: button text cut off on narrow screens, and an empty "Files" entry in the file picker.

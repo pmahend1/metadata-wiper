@@ -20,7 +20,19 @@
             <h1>Changelog</h1>
             <p>All notable changes to this project will be documented in this file.</p>
 
-            <h2>[2.2.1] - 14-Dec-2026</h2>
+            <h2>2.2.2 - 29-Dec-2026</h2>
+            <h3>Improvements</h3>
+            <ul>
+                <li><strong>Camcorder Data in MKV and AVI</strong>: The recording date, location and other details that some camcorders store inside H.264 and HEVC video are now removed from MKV and AVI files too.</li>
+                <li><strong>More Hidden Data Removed</strong>: Removes x265 encoder settings from videos and HEIC photos, data hidden in padding and leftover space in most formats, data after the end of a BMP image, and the channel, program and time details in recorded TV (.ts) videos.</li>
+                <li><strong>Clearer Warnings</strong>: The app now tells you when it couldn't check all of a video or HEIC photo, so you know some metadata may remain.</li>
+                <li><strong>Warnings No Longer Hidden</strong>: If the app finds nothing to remove but couldn't check everything, it now shows the warning and no longer counts the file as already clean.</li>
+                <li><strong>Fixed</strong>: MOV videos with uncompressed sound were refused after cleaning.</li>
+                <li><strong>Fixed</strong>: The text on the save and share buttons was cut off on narrow screens when several files were selected.</li>
+                <li><strong>Fixed</strong>: The file picker showed an empty "Files" entry from this app.</li>
+            </ul>
+
+            <h2>2.2.1 - 14-Dec-2026</h2>
             <h3>Improvements</h3>
             <ul>
                 <li><strong>Interrupted Replacements Finished</strong>: If the app is closed while it replaces a file, for example by Android or a restart, it finishes the replacement the next time it opens and tells you. If it can't, it keeps the cleaned copy so you can save it somewhere else.</li>
@@ -33,7 +45,7 @@
                 <li><strong>Fixed</strong>: Some JPEG photos with unusual camera details were shown as unreadable instead of being cleaned.</li>
             </ul>
 
-            <h2>[2.2.0] - 04-Dec-2026</h2>
+            <h2>2.2.0 - 04-Dec-2026</h2>
             <h3>New</h3>
             <ul>
                 <li><strong>Audio</strong>: Cleans MP3, AAC, M4A, FLAC, WAV (including RF64 and BW64), Ogg Vorbis, Opus and AMR audio, such as voice notes, recordings and music.</li>
@@ -54,7 +66,7 @@
                 <li><strong>Cancel While Opening</strong>: Cancel now stops a large file while it opens, instead of showing it anyway.</li>
             </ul>
 
-            <h2>[2.1.1] - 29-Nov-2026</h2>
+            <h2>2.1.1 - 29-Nov-2026</h2>
             <h3>Improvements</h3>
             <ul>
                 <li><strong>Faster Cloud Files</strong>: Checking a cleaned video stored in Google Drive or another cloud app is much faster.</li>
@@ -62,7 +74,7 @@
                 <li><strong>Source Code Link</strong>: If the app wasn't installed from Google Play, Settings links to its source code and issue tracker on GitHub instead of to Play ratings.</li>
             </ul>
 
-            <h2>[2.1.0] - 20-Nov-2026</h2>
+            <h2>2.1.0 - 20-Nov-2026</h2>
             <h3>New</h3>
             <ul>
                 <li><strong>Videos</strong>: Cleans MP4, MOV, 3GP, M4V, MKV, WebM, AVI and MPEG-TS (.ts, .mts, .m2ts) videos, as well as images.</li>
@@ -82,7 +94,7 @@
                 <li><strong>Clearer Wording</strong>: Screens say "photos and videos" and "files" instead of "images", in English and Spanish.</li>
             </ul>
 
-            <h2>[2.0.0] - 26-Oct-2026</h2>
+            <h2>2.0.0 - 26-Oct-2026</h2>
             <h3>New</h3>
             <ul>
                 <li><strong>More Formats</strong>: Cleans JPEG, PNG, WebP, HEIC/HEIF, AVIF, GIF and BMP images, not just JPEG.</li>
@@ -102,14 +114,14 @@
                 <li><strong>No Permissions</strong>: The app asks for no permissions at all.</li>
             </ul>
 
-            <h2>[1.4.0] - 22-Mar-2026</h2>
+            <h2>1.4.0 - 22-Mar-2026</h2>
             <ul>
                 <li>Updated Gradle and packages.</li>
                 <li>Switched from OpenJDK 17 to OpenJDK 25 for improved performance and security.</li>
                 <li>App uses minimization to reduce APK size.</li>
             </ul>
 
-            <h2>[1.3.2] - 29-Jan-2026</h2>
+            <h2>1.3.2 - 29-Jan-2026</h2>
             <ul>
                 <li><strong>Detailed Metadata View</strong>: You can see exactly what information is attached to your photos, including file names and detailed EXIF counts.</li>
                 <li><strong>Redesigned UI</strong>: Redesigned the button layout and added intuitive tap gestures to make navigating the app faster and easier.</li>
@@ -117,7 +129,7 @@
                 <li><strong>Technical Updates</strong>: Updated to support the latest Android 15/16 features and improved overall file handling for faster, more reliable performance.</li>
             </ul>
 
-            <h2>[1.1.0] - 13-Dec-2025</h2>
+            <h2>1.1.0 - 13-Dec-2025</h2>
             <h3>New</h3>
             <ul>
                 <li><strong>Multi-Image Selection</strong>: You can now select and process multiple images at once.</li>
@@ -134,7 +146,7 @@
                 <li><strong>Upgraded Icons</strong>: Replaced deprecated Material Icons with modern, downloadable Material Symbols.</li>
             </ul>
 
-            <h2>[1.0.1] - 22-Nov-2025</h2>
+            <h2>1.0.1 - 22-Nov-2025</h2>
             <h3>New</h3>
             <ul>
                 <li>Initial release of the Metadata Wiper application.</li>

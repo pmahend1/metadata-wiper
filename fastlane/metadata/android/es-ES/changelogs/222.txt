@@ -1,0 +1,6 @@
+• Elimina las fechas y ubicaciones que las videocámaras guardan dentro del vídeo MKV y AVI.
+• Elimina más datos ocultos: ajustes del codificador, restos en espacio sin usar y datos de canal y programa en TV grabada.
+• Avisa si no pudo verificar del todo un vídeo o una foto HEIC.
+• Los archivos sin nada que eliminar muestran sus avisos.
+• Corregido: se rechazaban vídeos MOV con sonido sin comprimir.
+• Corregido: botones cortados en pantallas estrechas y una entrada «Files» vacía en el selector.
