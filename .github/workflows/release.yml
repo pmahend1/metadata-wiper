@@ -7,6 +7,14 @@ on:
         description: "Existing tag to build and publish as a GitHub Release, such as v2.1.1. Leave empty to only build."
         required: false
         default: ""
+      play_upload:
+        description: "Upload to Play internal testing, as a draft"
+        type: boolean
+        default: false
+      play_check_only:
+        description: "Only check the Play upload, without publishing anything"
+        type: boolean
+        default: false
   push:
     tags:
       - "v*"
@@ -18,6 +26,9 @@ jobs:
       contents: write
     env:
       RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+    outputs:
+      version-name: ${{ steps.version.outputs.name }}
+      version-code: ${{ steps.version.outputs.code }}
 
     steps:
       - name: Checkout repository
@@ -55,13 +66,20 @@ jobs:
             throw "versionName not found in $buildFile"
           }
 
+          $versionCode = ([regex]'versionCode\s*=\s*(\d+)').Match($content).Groups[1].Value
+
+          if (-not $versionCode) {
+            throw "versionCode not found in $buildFile"
+          }
+
           # F-Droid finds each release by its tag, so the tag must match the version inside the app.
           if ($env:RELEASE_TAG -and $env:RELEASE_TAG -ne "v$versionName") {
             throw "Tag $($env:RELEASE_TAG) doesn't match versionName $versionName (expected v$versionName)"
           }
 
-          Write-Host "Detected version: $versionName"
+          Write-Host "Detected version: $versionName ($versionCode)"
           "name=$versionName" >> $env:GITHUB_OUTPUT
+          "code=$versionCode" >> $env:GITHUB_OUTPUT
 
       - name: Decode keystore
         shell: pwsh
@@ -202,3 +220,43 @@ jobs:
             "release-output/SHA256SUMS" `
             --title "v$versionName" `
             --notes-file "release-notes.md"
+
+  # A separate job, so fastlane and its dependencies never run next to the keystore.
+  play:
+    needs: release
+    if: github.event_name == 'workflow_dispatch' && (inputs.play_upload || inputs.play_check_only)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Download Release Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-artifacts
+          path: release-output
+
+      - name: Set up Ruby and fastlane
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+
+      - name: Upload to Play internal testing
+        env:
+          SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          FASTLANE_OPT_OUT_USAGE: "true"
+          FASTLANE_SKIP_UPDATE_CHECK: "true"
+          VERSION_NAME: ${{ needs.release.outputs.version-name }}
+          VERSION_CODE: ${{ needs.release.outputs.version-code }}
+          CHECK_ONLY: ${{ inputs.play_check_only }}
+        run: |
+          bundle exec fastlane internal \
+            "aab:release-output/MetaDataWiper_${VERSION_NAME}.aab" \
+            "version_code:${VERSION_CODE}" \
+            "check_only:${CHECK_ONLY}"
