@@ -21,7 +21,7 @@ class IsoMediaHandlerTest {
 
     private val harness = HandlerHarness(IsoMediaHandler(FileFormat.Mp4))
 
-    private val fixtures = listOf("mp4-android.mp4", "mov-apple.mov", "3gp-metadata.3gp", "m4v-cover.m4v", "mp4-fragmented.mp4", "mp4-rotated.mp4")
+    private val fixtures = listOf("mp4-android.mp4", "mov-apple.mov", "mov-pcm.mov", "3gp-metadata.3gp", "m4v-cover.m4v", "mp4-fragmented.mp4", "mp4-rotated.mp4")
 
     private val removeAll = StripOptions(keepMediaInfo = false)
     private val identifyingText = listOf("Jane", "Fixture", "FX-100", "Paris", "ISO6709", "48.858", "Lavc", "VideoHandler", "2026")
