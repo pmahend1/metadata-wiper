@@ -57,6 +57,11 @@
         <item quantity="many">Se omitirán %1$d archivos: %2$s.</item>
         <item quantity="other">Se omitirán %1$d archivos: %2$s.</item>
     </plurals>
+    <plurals name="files_with_warnings">
+        <item quantity="one">%d archivo tiene avisos. Tócalo para verlos.</item>
+        <item quantity="many">%d archivos tienen avisos. Toca cada uno para verlos.</item>
+        <item quantity="other">%d archivos tienen avisos. Toca cada uno para verlos.</item>
+    </plurals>
     <plurals name="files_will_be_skipped">
         <item quantity="one">%d archivo no se puede limpiar y se omitirá.</item>
         <item quantity="many">%d archivos no se pueden limpiar y se omitirán.</item>
@@ -262,6 +267,11 @@
         <item quantity="many">%d ya estaban limpios</item>
         <item quantity="other">%d ya estaban limpios</item>
     </plurals>
+    <plurals name="results_left_unchanged">
+        <item quantity="one">%d sin cambios</item>
+        <item quantity="many">%d sin cambios</item>
+        <item quantity="other">%d sin cambios</item>
+    </plurals>
     <plurals name="results_skipped">
         <item quantity="one">%1$d omitido: %2$s</item>
         <item quantity="many">%1$d omitidos: %2$s</item>
@@ -361,6 +371,8 @@
     <string name="report_kept">Conservado</string>
     <string name="report_warnings">Avisos</string>
     <string name="nothing_to_remove_detail">Este archivo no tiene metadatos que haya que eliminar, así que no se ha modificado.</string>
+    <string name="nothing_removable_detail">Esta app no encontró metadatos que pueda eliminar, así que este archivo no se ha modificado.</string>
+    <string name="see_warnings">Ver avisos</string>
     <string name="unsupported_format">Este tipo de archivo aún no es compatible (%s).</string>
     <string name="unknown_format">No se reconoce este tipo de archivo.</string>
     <string name="unsupported_in_stream">Este formato de vídeo puede guardar la fecha y la ubicación de la grabación dentro de la secuencia de vídeo, y Metadata Wiper aún no puede eliminarlas.</string>

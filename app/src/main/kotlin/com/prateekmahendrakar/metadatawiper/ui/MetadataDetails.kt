@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.prateekmahendrakar.metadatawiper.R
 import com.prateekmahendrakar.metadatawiper.metadata.MediaKind
+import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarning
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.wipe.MetadataGroup
 import com.prateekmahendrakar.metadatawiper.wipe.MetadataRow
@@ -52,13 +53,17 @@ fun MetadataDetails(file: SelectedFile,
         return
     }
     val sections = remember(file, options) { MetadataSections.of(file.metadataGroups, options) }
+    val warnings = remember(file, options) { file.warningsWhenUnchanged(options) }
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (file.format.kind == MediaKind.Document) {
             DocumentNote()
         }
         if (sections.isEmpty) {
-            Text(stringResource(id = R.string.no_metadata_found), modifier = Modifier.padding(vertical = 16.dp))
-            return@Column
+            Text(text = stringResource(id = if (warnings.isEmpty()) R.string.no_metadata_found else R.string.no_removable_metadata),
+                 modifier = Modifier.padding(vertical = 16.dp))
+        }
+        if (warnings.isNotEmpty()) {
+            WarningsCard(warnings)
         }
         sections.cards.forEach { GroupCard(it) }
         if (sections.more.isNotEmpty()) {
@@ -84,6 +89,21 @@ private fun DocumentNote() {
         Text(text = stringResource(id = R.string.pdf_page_content_note),
              style = MaterialTheme.typography.bodySmall,
              color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun WarningsCard(warnings: List<MetadataWarning>) {
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        CardHeader(icon = R.drawable.info_24px,
+                   title = stringResource(id = R.string.report_warnings),
+                   reason = null)
+        warnings.forEach { warning ->
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text(text = WarningText.textFor(warning),
+                 style = MaterialTheme.typography.bodyMedium,
+                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
+        }
     }
 }
 

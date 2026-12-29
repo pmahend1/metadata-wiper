@@ -5,6 +5,8 @@ import com.prateekmahendrakar.metadatawiper.metadata.FileFormat
 import com.prateekmahendrakar.metadatawiper.metadata.InspectionResult
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataItem
+import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarning
+import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarningKind
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.StripReport
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedReason
@@ -70,7 +72,7 @@ class WipeUiStateTest {
     fun resultsThatCanBeSharedAgainKeepTheirFilesInUse() {
         val state = WipeUiState(files = listOf(song),
                                 results = listOf(FileWipeResult(photo, cleaned),
-                                                 FileWipeResult(video, NothingToRemoveResult),
+                                                 FileWipeResult(video, NothingToRemoveResult()),
                                                  FileWipeResult(damaged, FailedResult(WipeFailure.Malformed))))
 
         assertTrue(state.hasShareableResults)
@@ -97,6 +99,17 @@ class WipeUiStateTest {
         assertEquals(emptySet<MetadataCategory>(), encrypted.removableCategories(StripOptions()))
         assertNull(photo.pageCount)
         assertEquals(3, file(7, "doc.pdf", FileFormat.Pdf, items = emptyList(), pageCount = 3).pageCount)
+    }
+
+    @Test
+    fun aFileShowsItsWarningsOnlyWhenCleaningWouldLeaveItUnchanged() {
+        val warnings = listOf(MetadataWarning(MetadataWarningKind.ThumbnailKept))
+        val unchanged = colorOnly.copy(inspection = colorOnly.inspection?.copy(warnings = warnings))
+
+        assertEquals(warnings, unchanged.warningsWhenUnchanged(StripOptions()))
+        assertEquals(emptyList<MetadataWarning>(), unchanged.warningsWhenUnchanged(StripOptions(keepColorProfile = false)))
+        assertEquals(emptyList<MetadataWarning>(), colorOnly.warningsWhenUnchanged(StripOptions()))
+        assertEquals(emptyList<MetadataWarning>(), damaged.warningsWhenUnchanged(StripOptions()))
     }
 
     private fun replaced(file: SelectedFile): WipeUiState = WipeUiState(results = listOf(FileWipeResult(file, cleaned)), lastAction = WipeAction.Replaced)

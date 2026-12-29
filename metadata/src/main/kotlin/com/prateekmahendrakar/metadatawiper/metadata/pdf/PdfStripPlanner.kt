@@ -1,9 +1,6 @@
 package com.prateekmahendrakar.metadatawiper.metadata.pdf
 
 import com.prateekmahendrakar.metadatawiper.metadata.MalformedFileException
-import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
-import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarning
-import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarningKind
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedFileException
 
 /*
@@ -26,11 +23,7 @@ class PdfStripPlanner(private val document: PdfDocument) {
     private val jpegLengths = HashMap<Int, Int>()
     private var uncheckedImageCount = 0
 
-    private val dctFilters = setOf(listOf("DCTDecode"), listOf("DCT"))
-    private val imageFilters = setOf("DCTDecode", "DCT", "JPXDecode")
-
-    // The JPEG 2000 signature box. A bare codestream has no boxes, so nowhere to keep metadata.
-    private val jp2Signature = byteArrayOf(0, 0, 0, 0x0C, 0x6A, 0x50, 0x20, 0x20, 0x0D, 0x0A, 0x87.toByte(), 0x0A)
+    private val imageClassifier = PdfImageClassifier(document)
 
     private companion object {
         const val INITIAL_CAPACITY = 1024
@@ -58,14 +51,6 @@ class PdfStripPlanner(private val document: PdfDocument) {
             next++
         }
 
-        val warnings = mutableListOf<MetadataWarning>()
-        val form = document.dictionary(catalog["AcroForm"])
-        if (form != null && form.containsKey("XFA")) {
-            warnings += MetadataWarning(MetadataWarningKind.XfaFormKept)
-        }
-        if (inspection.items.any { it.category == MetadataCategory.Attachment }) {
-            warnings += MetadataWarning(MetadataWarningKind.AttachmentsKept)
-        }
         return PdfStripPlan(document.version,
                             cleaner,
                             sources,
@@ -76,7 +61,7 @@ class PdfStripPlanner(private val document: PdfDocument) {
                             jpegLengths,
                             document.resolver.hasCompressedObjects,
                             inspection.items,
-                            warnings,
+                            inspection.warnings,
                             uncheckedImageCount)
     }
 
@@ -95,7 +80,7 @@ class PdfStripPlanner(private val document: PdfDocument) {
             }
         }
         if (value is PdfStream) {
-            planImage(newNumber, value.dictionary)
+            planImage(newNumber, value)
         }
     }
 
@@ -129,35 +114,14 @@ class PdfStripPlanner(private val document: PdfDocument) {
 
     /*
      * A plain JPEG is cleaned by the writer, whose output length isn't known in advance, so it
-     * gets an indirect /Length numbered right after the image's own references. JPEG 2000
-     * files and filter chains holding a JPEG can carry metadata this app doesn't read.
+     * gets an indirect /Length numbered right after the image's own references.
      */
     private fun planImage(newNumber: Int,
-                          dictionary: PdfDictionary) {
-        if ((document.resolve(dictionary["Subtype"]) as? PdfName)?.value != "Image") {
-            return
-        }
-        val filters = filtersOf(dictionary)
-        when {
-            filters in dctFilters -> jpegLengths[newNumber] = add(PdfStripPlan.JPEG_LENGTH_SOURCE)
-            filters == listOf("JPXDecode") -> if (startsWithJp2Signature(newNumber)) {
-                uncheckedImageCount++
-            }
-            filters.any { it in imageFilters } -> uncheckedImageCount++
-        }
-    }
-
-    private fun startsWithJp2Signature(newNumber: Int): Boolean {
-        val stream = document.resolve(PdfReference(sources[newNumber], 0)) as? PdfStream ?: return false
-        return stream.data.length >= jp2Signature.size &&
-               document.input.readBytes(stream.data.start, jp2Signature.size).contentEquals(jp2Signature)
-    }
-
-    private fun filtersOf(dictionary: PdfDictionary): List<String> {
-        return when (val filter = document.resolve(dictionary["Filter"])) {
-            is PdfName -> listOf(filter.value)
-            is PdfArray -> filter.items.mapNotNull { (document.resolve(it) as? PdfName)?.value }
-            else -> emptyList()
+                          stream: PdfStream) {
+        when (imageClassifier.kindOf(stream)) {
+            PdfImageKind.Jpeg -> jpegLengths[newNumber] = add(PdfStripPlan.JPEG_LENGTH_SOURCE)
+            PdfImageKind.Unchecked -> uncheckedImageCount++
+            PdfImageKind.WithoutMetadata, PdfImageKind.NotAnImage -> Unit
         }
     }
 

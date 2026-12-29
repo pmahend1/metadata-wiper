@@ -52,6 +52,10 @@
         <item quantity="one">%1$d file will be skipped: %2$s.</item>
         <item quantity="other">%1$d files will be skipped: %2$s.</item>
     </plurals>
+    <plurals name="files_with_warnings">
+        <item quantity="one">%d file has warnings. Tap it to see them.</item>
+        <item quantity="other">%d files have warnings. Tap each one to see them.</item>
+    </plurals>
     <plurals name="files_will_be_skipped">
         <item quantity="one">%d file can\'t be cleaned and will be skipped.</item>
         <item quantity="other">%d files can\'t be cleaned and will be skipped.</item>
@@ -251,6 +255,10 @@
         <item quantity="one">%d already clean</item>
         <item quantity="other">%d already clean</item>
     </plurals>
+    <plurals name="results_left_unchanged">
+        <item quantity="one">%d left unchanged</item>
+        <item quantity="other">%d left unchanged</item>
+    </plurals>
     <plurals name="results_skipped">
         <item quantity="one">%1$d skipped: %2$s</item>
         <item quantity="other">%1$d skipped: %2$s</item>
@@ -334,6 +342,8 @@
     <string name="report_kept">Kept</string>
     <string name="report_warnings">Warnings</string>
     <string name="nothing_to_remove_detail">This file has no metadata that needs removing, so it was left unchanged.</string>
+    <string name="nothing_removable_detail">This app found no metadata it can remove, so this file was left unchanged.</string>
+    <string name="see_warnings">See warnings</string>
     <string name="unsupported_format">This file type isn\'t supported yet (%s).</string>
     <string name="unknown_format">This file type isn\'t recognized.</string>
     <string name="unsupported_in_stream">This video format can store the recording date and location inside the video stream, which Metadata Wiper can\'t remove yet.</string>

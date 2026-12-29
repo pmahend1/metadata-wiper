@@ -22,7 +22,7 @@ sealed interface SkipReason {
             return when (result) {
                 is UnsupportedResult -> Unsupported(result.reason)
                 is FailedResult -> if (result.failure == WipeFailure.Malformed) Damaged else Failed(result.failure)
-                is CleanedResult, NothingToRemoveResult -> null
+                is CleanedResult, is NothingToRemoveResult -> null
             }
         }
 

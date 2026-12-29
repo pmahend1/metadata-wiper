@@ -27,10 +27,13 @@ class PdfHandler : FormatHandler {
 
     override fun inspect(input: SeekableByteChannel): InspectionResult {
         val inspection = inspectDocument(input)
-        return InspectionResult(format, inspection.items, pageCount = inspection.pageCount)
+        return InspectionResult(format,
+                                inspection.items,
+                                withImageWarning(inspection.warnings, inspection.uncheckedImageCount),
+                                inspection.pageCount)
     }
 
-    fun inspectDocument(input: SeekableByteChannel): PdfInspection = PdfMetadataReader(PdfDocumentReader(input).read()).read()
+    fun inspectDocument(input: SeekableByteChannel): PdfInspection = PdfMetadataReader(PdfDocumentReader(input).read()).read(checksImageData = true)
 
     // Planning reads every kept object, so a damaged file fails before anything is written.
     override fun strip(input: SeekableByteChannel,
@@ -39,12 +42,16 @@ class PdfHandler : FormatHandler {
         val document = PdfDocumentReader(input).read()
         val plan = PdfStripPlanner(document).plan()
         val uncheckedImages = plan.uncheckedImageCount + PdfWriter(document, plan, options).write(output)
-        val warnings = if (uncheckedImages > 0) {
-            plan.warnings + MetadataWarning(MetadataWarningKind.ImageMetadataNotChecked, listOf(uncheckedImages.toString()))
+        return StripReport.of(plan.items, withImageWarning(plan.warnings, uncheckedImages), options, orientationWritten = false)
+    }
+
+    private fun withImageWarning(warnings: List<MetadataWarning>,
+                                 uncheckedImages: Int): List<MetadataWarning> {
+        return if (uncheckedImages > 0) {
+            warnings + MetadataWarning(MetadataWarningKind.ImageMetadataNotChecked, listOf(uncheckedImages.toString()))
         } else {
-            plan.warnings
+            warnings
         }
-        return StripReport.of(plan.items, warnings, options, orientationWritten = false)
     }
 
     // endregion Methods

@@ -4,9 +4,14 @@ data class WipeSummary(val cleaned: Int,
                        val nothingToRemove: Int,
                        val unsupported: Int,
                        val failed: Int,
+                       val unchangedWithWarnings: Int = 0,
                        val skipReasons: Map<SkipReason, Int> = emptyMap()) {
 
     // region State
+
+    // A file with warnings may still hold metadata, so it's never counted as clean.
+    val alreadyClean: Int
+        get() = nothingToRemove - unchangedWithWarnings
 
     val skipped: Int
         get() = unsupported + failed
@@ -25,6 +30,7 @@ data class WipeSummary(val cleaned: Int,
                                nothingToRemove = results.count { it is NothingToRemoveResult },
                                unsupported = results.count { it is UnsupportedResult },
                                failed = results.count { it is FailedResult },
+                               unchangedWithWarnings = results.count { it is NothingToRemoveResult && it.hasWarnings },
                                skipReasons = SkipReason.counts(results.mapNotNull { SkipReason.of(it) }))
         }
 

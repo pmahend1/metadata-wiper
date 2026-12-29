@@ -31,7 +31,7 @@ class WipeResultTextTest {
     @Test
     fun eachOutcomeHasItsStatus() {
         assertEquals(R.string.status_cleaned, WipeResultText.status(CleanedResult(StripReport(emptyList(), emptyList(), emptyList()))))
-        assertEquals(R.string.status_nothing_to_remove, WipeResultText.status(NothingToRemoveResult))
+        assertEquals(R.string.status_nothing_to_remove, WipeResultText.status(NothingToRemoveResult()))
         assertEquals(R.string.status_unsupported, WipeResultText.status(UnsupportedResult(FileFormat.Unknown, UnsupportedReason.UnknownFormat)))
         assertEquals(R.string.status_failed, WipeResultText.status(FailedResult(WipeFailure.Unreadable)))
         assertEquals(R.string.status_canceled, WipeResultText.status(FailedResult(WipeFailure.Canceled)))

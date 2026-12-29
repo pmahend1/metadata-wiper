@@ -4,6 +4,8 @@ import com.prateekmahendrakar.metadatawiper.metadata.MalformedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataItem
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataLabel
+import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarning
+import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarningKind
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedReason
 import com.prateekmahendrakar.metadatawiper.metadata.jpeg.JpegHandler
@@ -34,8 +36,7 @@ class PdfMetadataReader(private val document: PdfDocument) {
     // Illustrator and Photoshop data, captured web pages' addresses, and the app that made a layer.
     private val privateDataKeys = setOf("PieceInfo", "SpiderInfo", "CreatorInfo")
 
-    private val dctFilters = setOf(listOf("DCTDecode"), listOf("DCT"))
-
+    private val imageClassifier = PdfImageClassifier(document)
     private val jpegHandler = JpegHandler()
 
     private val commentAuthors = LinkedHashSet<String>()
@@ -64,10 +65,12 @@ class PdfMetadataReader(private val document: PdfDocument) {
 
     // region Methods
 
-    fun read(): PdfInspection {
+    // [checksImageData] reads each JPEG to its end, as cleaning does, to count those that can't be cleaned in full.
+    fun read(checksImageData: Boolean = false): PdfInspection {
         val catalog = document.dictionary(document.trailer["Root"]) ?: throw MalformedFileException("No document catalog")
-        refuseIfSigned(document.dictionary(catalog["AcroForm"]))
-        walk(document.trailer["Root"])
+        val form = document.dictionary(catalog["AcroForm"])
+        refuseIfSigned(form)
+        walk(document.trailer["Root"], checksImageData)
 
         val items = mutableListOf<MetadataItem>()
         if (document.revisionCount > 1) {
@@ -99,14 +102,23 @@ class PdfMetadataReader(private val document: PdfDocument) {
         document.trailingData?.let {
             items += MetadataItem(MetadataCategory.EmbeddedMedia, MetadataLabel.END_OF_FILE_DATA, byteSize = it.length)
         }
+        val warnings = mutableListOf<MetadataWarning>()
+        if (form != null && form.containsKey("XFA")) {
+            warnings += MetadataWarning(MetadataWarningKind.XfaFormKept)
+        }
+        if (attachments.isNotEmpty()) {
+            warnings += MetadataWarning(MetadataWarningKind.AttachmentsKept)
+        }
         return PdfInspection(items.distinct(),
+                             warnings,
                              countPages(catalog),
                              document.revisionCount,
                              document.reconstructed,
                              uncheckedImageCount)
     }
 
-    private fun walk(root: PdfObject?) {
+    private fun walk(root: PdfObject?,
+                     checksImageData: Boolean) {
         val visited = BitSet()
         val pending = ArrayDeque<PdfObject>()
         root?.let { pending.addLast(it) }
@@ -126,7 +138,7 @@ class PdfMetadataReader(private val document: PdfDocument) {
                 }
                 is PdfStream -> {
                     visitDictionary(value.dictionary)
-                    visitStream(value)
+                    visitStream(value, checksImageData)
                     pending.addAll(value.dictionary.entries.values)
                 }
                 is PdfArray -> pending.addAll(value.items)
@@ -165,15 +177,23 @@ class PdfMetadataReader(private val document: PdfDocument) {
         }
     }
 
-    private fun visitStream(stream: PdfStream) {
+    private fun visitStream(stream: PdfStream,
+                            checksImageData: Boolean) {
         val dictionary = stream.dictionary
         val subtype = dictionary.nameOf("Subtype")
         val type = dictionary.nameOf("Type")
         if (subtype == "XML" && (type == null || type == "Metadata")) {
             readXmp(stream)
         }
-        if (subtype == "Image" && filters(dictionary) in dctFilters) {
-            readJpeg(stream)
+        when (imageClassifier.kindOf(stream)) {
+            PdfImageKind.Jpeg -> {
+                readJpeg(stream)
+                if (checksImageData && canBeCleanedInFull(stream) == false) {
+                    uncheckedImageCount++
+                }
+            }
+            PdfImageKind.Unchecked -> uncheckedImageCount++
+            PdfImageKind.WithoutMetadata, PdfImageKind.NotAnImage -> Unit
         }
     }
 
@@ -205,7 +225,6 @@ class PdfMetadataReader(private val document: PdfDocument) {
         val found = try {
             jpegHandler.inspectHeaders(document.input.slice(stream.data)).items
         } catch (_: MalformedFileException) {
-            uncheckedImageCount++
             return
         }
         val removable = found.filter { it.category != MetadataCategory.ColorProfile }
@@ -215,6 +234,15 @@ class PdfMetadataReader(private val document: PdfDocument) {
         photoCount++
         photoBytes += removable.sumOf { it.byteSize }
         photoLocations += removable.filter { it.category == MetadataCategory.Location }
+    }
+
+    private fun canBeCleanedInFull(stream: PdfStream): Boolean {
+        return try {
+            jpegHandler.inspect(document.input.slice(stream.data))
+            true
+        } catch (_: MalformedFileException) {
+            false
+        }
     }
 
     // A file specification with an embedded file: its name, and its size from /Params or the stream.
@@ -298,14 +326,6 @@ class PdfMetadataReader(private val document: PdfDocument) {
             }
         }
         return count
-    }
-
-    private fun filters(dictionary: PdfDictionary): List<String> {
-        return when (val filter = document.resolve(dictionary["Filter"])) {
-            is PdfName -> listOf(filter.value)
-            is PdfArray -> filter.items.mapNotNull { (document.resolve(it) as? PdfName)?.value }
-            else -> emptyList()
-        }
     }
 
     private fun text(value: PdfObject?): String? {
