@@ -183,12 +183,12 @@ jobs:
 
           $versionName = $env:VERSION_NAME
           $lines = Get-Content "docs/CHANGELOG.md"
-          $start = [Array]::FindIndex($lines, [Predicate[string]] { param($line) $line.StartsWith("## [$versionName]") })
+          $start = [Array]::FindIndex($lines, [Predicate[string]] { param($line) $line.StartsWith("## $versionName ") })
           if ($start -lt 0) {
-            throw "No '## [$versionName]' section in docs/CHANGELOG.md"
+            throw "No '## $versionName' section in docs/CHANGELOG.md"
           }
 
-          $end = [Array]::FindIndex($lines, $start + 1, [Predicate[string]] { param($line) $line.StartsWith("## [") })
+          $end = [Array]::FindIndex($lines, $start + 1, [Predicate[string]] { param($line) $line.StartsWith("## ") })
           if ($end -lt 0) {
             $end = $lines.Length
           }

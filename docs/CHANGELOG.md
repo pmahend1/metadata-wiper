@@ -2,7 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
-## [2.2.1] - 14-Dec-2026
+## 2.2.2 - 29-Dec-2026
+
+### Improvements
+
+- **Camcorder Data in MKV and AVI**: The recording date, location and other details that some camcorders store inside H.264 and HEVC video are now removed from MKV and AVI files too.
+- **More Hidden Data Removed**: Removes x265 encoder settings from videos and HEIC photos, data hidden in padding and leftover space in most formats, data after the end of a BMP image, and the channel, program and time details in recorded TV (.ts) videos.
+- **Clearer Warnings**: The app now tells you when it couldn't check all of a video or HEIC photo, so you know some metadata may remain.
+- **Warnings No Longer Hidden**: If the app finds nothing to remove but couldn't check everything, it now shows the warning and no longer counts the file as already clean.
+- **Fixed**: MOV videos with uncompressed sound were refused after cleaning.
+- **Fixed**: The text on the save and share buttons was cut off on narrow screens when several files were selected.
+- **Fixed**: The file picker showed an empty "Files" entry from this app.
+
+## 2.2.1 - 14-Dec-2026
 
 ### Improvements
 
@@ -15,7 +27,7 @@ All notable changes to this project will be documented in this file.
 - **Smoother Review Screen**: Removing a file no longer reloads the previews of the files after it.
 - **Fixed**: Some JPEG photos with unusual camera details were shown as unreadable instead of being cleaned.
 
-## [2.2.0] - 04-Dec-2026
+## 2.2.0 - 04-Dec-2026
 
 ### New
 
@@ -35,7 +47,7 @@ All notable changes to this project will be documented in this file.
 - **Older Android Versions**: Cleaning some MKV and WebM videos no longer fails on Android 8 to 12.
 - **Cancel While Opening**: Cancel now stops a large file while it opens, instead of showing it anyway.
 
-## [2.1.1] - 29-Nov-2026
+## 2.1.1 - 29-Nov-2026
 
 ### Improvements
 
@@ -43,7 +55,7 @@ All notable changes to this project will be documented in this file.
 - **File Count**: When several files are selected, the save and share buttons say how many files they will clean, such as "Clean 15 & save".
 - **Source Code Link**: If the app wasn't installed from Google Play, Settings links to its source code and issue tracker on GitHub instead of to Play ratings.
 
-## [2.1.0] - 20-Nov-2026
+## 2.1.0 - 20-Nov-2026
 
 ### New
 
@@ -62,7 +74,7 @@ All notable changes to this project will be documented in this file.
 - **Honest Results**: When something is kept, such as subtitle tracks (some drones write their position into them), chapter titles or subtitle fonts, the results say so.
 - **Clearer Wording**: Screens say "photos and videos" and "files" instead of "images", in English and Spanish.
 
-## [2.0.0] - 26-Oct-2026
+## 2.0.0 - 26-Oct-2026
 
 ### New
 
@@ -81,20 +93,20 @@ All notable changes to this project will be documented in this file.
 - **Clearer Wording**: Says "metadata" instead of "EXIF", shows dates in your own format and orientation in plain words, in English and Spanish.
 - **No Permissions**: The app asks for no permissions at all.
 
-## [1.4.0] - 22-Mar-2026
+## 1.4.0 - 22-Mar-2026
 
 - Updated Gradle and packages.
 - Switched from OpenJDK 17 to OpenJDK 25 for improved performance and security.
 - App uses minimization to reduce APK size.
 
-## [1.3.2] - 29-Jan-2026
+## 1.3.2 - 29-Jan-2026
 
 - **Detailed Metadata View**: You can see exactly what information is attached to your photos, including file names and detailed EXIF counts.
 - **Redesigned UI**: Redesigned the button layout and added intuitive tap gestures to make navigating the app faster and easier.
 - **Improved Localization**: Improved Spanish translations and clearer prompts throughout the app for a better local experience.
 - **Technical Updates**: Updated to support the latest Android 15/16 features and improved overall file handling for faster, more reliable performance.
 
-## [1.1.0] - 13-Dec-2025
+## 1.1.0 - 13-Dec-2025
 
 ### New
 
@@ -110,7 +122,7 @@ All notable changes to this project will be documented in this file.
 - **Redesigned Settings Screen**: The settings view is now organized into sections for a cleaner, more intuitive layout.
 - **Upgraded Icons**: Replaced deprecated Material Icons with modern, downloadable Material Symbols.
 
-## [1.0.1] - 22-Nov-2025
+## 1.0.1 - 22-Nov-2025
 
 ### New
 
