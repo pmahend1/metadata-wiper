@@ -14,6 +14,8 @@ import com.prateekmahendrakar.metadatawiper.metadata.InspectionResult
 import com.prateekmahendrakar.metadatawiper.metadata.MalformedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataItem
+import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarning
+import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarningKind
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.StripReport
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedFileException
@@ -301,8 +303,16 @@ class WipeFilesUseCaseTest {
         val output = File(work, "shared.jpg")
         val result = wipe(inspected("jpeg-clean.jpg"), LocalFileDestination(output))
 
-        assertEquals(NothingToRemoveResult, result)
+        assertEquals(NothingToRemoveResult(), result)
         assertArrayEquals(Fixtures.bytes("jpeg-clean.jpg"), output.readBytes())
+    }
+
+    @Test
+    fun aFileWithNothingToRemoveKeepsItsWarnings() {
+        val warnings = listOf(MetadataWarning(MetadataWarningKind.VideoStreamNotChecked, listOf("jpeg")))
+        val handler = ScriptedHandler(JpegHandler(), inspectOriginal = { InspectionResult(FileFormat.Jpeg, emptyList(), warnings) })
+
+        assertEquals(NothingToRemoveResult(warnings), wipeWith(handler))
     }
 
     @Test
@@ -314,7 +324,7 @@ class WipeFilesUseCaseTest {
 
         val result = wipe(file, LocalFileDestination(output), localCopy = localCopy!!.file)
 
-        assertEquals(NothingToRemoveResult, result)
+        assertEquals(NothingToRemoveResult(), result)
         assertArrayEquals(Fixtures.bytes("jpeg-clean.jpg"), output.readBytes())
     }
 

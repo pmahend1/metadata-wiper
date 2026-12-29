@@ -196,6 +196,39 @@ class TransportStreamHandlerTest {
         assertEquals(listOf(MetadataWarning(MetadataWarningKind.UnknownTracksKept, listOf("0x15", "KLV", "0x99"))), warnings)
     }
 
+    // Private streams are often sound or subtitles, which say so. Anything else could be telemetry.
+    @Test
+    fun warnsAboutPrivateStreamsWithoutAKnownLabel() {
+        fun warnings(descriptors: ByteArray): List<MetadataWarning> {
+            val builder = TransportStreamBuilder()
+            builder.extraStreams = listOf(0x06 to descriptors)
+            return harness.inspect(builder.build(listOf(plainUnit(0x41)))).warnings
+        }
+
+        val language = byteArrayOf(0x0A, 4) + "eng".toByteArray() + 0
+        val known = mapOf("AC-3 registration" to TransportStreamBuilder.registration("AC-3"),
+                          "Opus registration" to TransportStreamBuilder.registration("Opus"),
+                          "subtitles" to language + byteArrayOf(0x59, 0),
+                          "teletext" to byteArrayOf(0x56, 0) + language,
+                          "AC-4 extension" to byteArrayOf(0x7F, 1, 0x15))
+        for ([name, descriptors] in known) {
+            assertEquals(name, emptyList<MetadataWarning>(), warnings(descriptors))
+        }
+
+        val unknown = mapOf("no label" to ByteArray(0),
+                            "only a language" to language,
+                            "unknown registration" to TransportStreamBuilder.registration("GPSD"),
+                            "short registration" to TransportStreamBuilder.registration("AC"),
+                            "unknown extension" to byteArrayOf(0x7F, 1, 0x01),
+                            "empty extension" to byteArrayOf(0x7F, 0))
+        for ([name, descriptors] in unknown) {
+            assertEquals(name, listOf(MetadataWarning(MetadataWarningKind.UnknownTracksKept, listOf("0x06"))), warnings(descriptors))
+        }
+        assertEquals("KLV beside a known label",
+                     listOf(MetadataWarning(MetadataWarningKind.UnknownTracksKept, listOf("KLV"))),
+                     warnings(TransportStreamBuilder.registration("AC-3") + TransportStreamBuilder.registration("KLVA")))
+    }
+
     @Test
     fun readsHevcStreams() {
         val builder = TransportStreamBuilder()

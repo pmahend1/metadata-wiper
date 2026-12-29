@@ -45,8 +45,20 @@ class ProgramMapReader(private val packets: TransportPacketReader) {
         const val PMT_DESCRIPTORS_OFFSET = 12
         const val STREAM_ENTRY_SIZE = 5
 
+        const val DESCRIPTOR_HEADER_SIZE = 2
         const val REGISTRATION_DESCRIPTOR = 0x05
+        const val EXTENSION_DESCRIPTOR = 0x7F
+        const val FORMAT_SIZE = 4
         const val KLV_FORMAT = "KLVA"
+
+        // AC-3, Enhanced AC-3, DTS, Opus, SMPTE 302M sound and AV1, which has no place for text or tags.
+        val mediaFormats = setOf("AC-3", "EAC3", "DTS1", "DTS2", "DTS3", "Opus", "BSSD", "AV01")
+
+        // Teletext, subtitles, AC-3, Enhanced AC-3, DTS, AAC and ATSC AC-3.
+        val mediaDescriptors = setOf(0x46, 0x56, 0x59, 0x6A, 0x7A, 0x7B, 0x7C, 0x81)
+
+        // DTS-HD, AC-4, DTS-UHD and Opus.
+        val mediaExtensions = setOf(0x0E, 0x15, 0x21, 0x80)
     }
 
     // endregion State
@@ -143,7 +155,7 @@ class ProgramMapReader(private val packets: TransportPacketReader) {
             if (descriptors + infoLength > end) {
                 throw MalformedFileException("Program map on PID $pid has stream descriptors past its end")
             }
-            streams.putIfAbsent(streamPid, ElementaryStream(streamPid, streamType, hasKlvRegistration(section, descriptors, descriptors + infoLength)))
+            streams.putIfAbsent(streamPid, ElementaryStream(streamPid, streamType, readLabel(section, descriptors, descriptors + infoLength)))
             offset = descriptors + infoLength
         }
         clockPids += u16(section, CLOCK_PID_OFFSET) and PID_MASK
@@ -159,23 +171,27 @@ class ProgramMapReader(private val packets: TransportPacketReader) {
         }
     }
 
-    private fun hasKlvRegistration(section: ByteArray,
-                                   start: Int,
-                                   end: Int): Boolean {
+    private fun readLabel(section: ByteArray,
+                          start: Int,
+                          end: Int): StreamLabel {
+        var label = StreamLabel.None
         var offset = start
-        while (offset + 2 <= end) {
+        while (offset + DESCRIPTOR_HEADER_SIZE <= end) {
             val tag = section[offset].toInt() and 0xFF
-            val length = section[offset + 1].toInt() and 0xFF
-            val data = offset + 2
-            if (data + length > end) {
+            val data = offset + DESCRIPTOR_HEADER_SIZE
+            val next = data + (section[offset + 1].toInt() and 0xFF)
+            if (next > end) {
                 throw MalformedFileException("Stream descriptor runs past its entry")
             }
-            if (tag == REGISTRATION_DESCRIPTOR && length >= KLV_FORMAT.length && String(section, data, KLV_FORMAT.length, Charsets.ISO_8859_1) == KLV_FORMAT) {
-                return true
+            val format = if (tag == REGISTRATION_DESCRIPTOR) String(section, data, minOf(FORMAT_SIZE, next - data), Charsets.ISO_8859_1) else ""
+            val extension = if (tag == EXTENSION_DESCRIPTOR && next > data) section[data].toInt() and 0xFF else null
+            when {
+                format == KLV_FORMAT -> return StreamLabel.Klv
+                tag in mediaDescriptors || format in mediaFormats || extension in mediaExtensions -> label = StreamLabel.KnownMedia
             }
-            offset = data + length
+            offset = next
         }
-        return false
+        return label
     }
 
     private fun u16(bytes: ByteArray,

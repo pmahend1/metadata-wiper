@@ -40,6 +40,7 @@ class MediaDecodeVerifierTest {
         assertEquals(DecodeCheck.Passed, verifyStripped("mp4-rotated.mp4", FileFormat.Mp4))
         assertEquals(DecodeCheck.Passed, verifyStripped("mp4-fragmented.mp4", FileFormat.Mp4))
         assertEquals(DecodeCheck.Passed, verifyStripped("mov-apple.mov", FileFormat.QuickTime))
+        assertEquals(DecodeCheck.Passed, verifyStripped("mov-pcm.mov", FileFormat.QuickTime))
         assertEquals(DecodeCheck.Passed, verifyStripped("3gp-metadata.3gp", FileFormat.ThreeGpp))
         assertEquals(DecodeCheck.Passed, verifyStripped("mkv-tags.mkv", MatroskaHandler(FileFormat.Matroska)))
         assertEquals(DecodeCheck.Passed, verifyStripped("webm-browser.webm", MatroskaHandler(FileFormat.WebM)))

@@ -39,7 +39,7 @@ class SkipReasonTest {
     @Test
     fun cleanedAndAlreadyCleanFilesWereNotSkipped() {
         assertNull(SkipReason.of(CleanedResult(StripReport(emptyList(), emptyList(), emptyList()))))
-        assertNull(SkipReason.of(NothingToRemoveResult))
+        assertNull(SkipReason.of(NothingToRemoveResult()))
     }
 
     @Test

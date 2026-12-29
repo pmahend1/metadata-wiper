@@ -25,6 +25,40 @@ data class FileSpan(val start: Long,
             return joined
         }
 
+        // What's in [container] but in none of [used], which has to be merged.
+        fun gaps(container: FileSpan,
+                 used: List<FileSpan>): List<FileSpan> {
+            val gaps = mutableListOf<FileSpan>()
+            var position = container.start
+            for (span in used.filter { it.overlaps(container) }) {
+                if (span.start > position) {
+                    gaps += FileSpan(position, span.start)
+                }
+                position = maxOf(position, span.end)
+            }
+            if (position < container.end) {
+                gaps += FileSpan(position, container.end)
+            }
+            return gaps
+        }
+
+        // Bytes [from, to) of a payload stored in [pieces], in order, as spans of the file.
+        fun slice(pieces: List<FileSpan>,
+                  from: Long,
+                  to: Long): List<FileSpan> {
+            val spans = mutableListOf<FileSpan>()
+            var pieceStart = 0L
+            for (piece in pieces) {
+                val start = maxOf(from, pieceStart)
+                val end = minOf(to, pieceStart + piece.length)
+                if (start < end) {
+                    spans += FileSpan(piece.start + start - pieceStart, piece.start + end - pieceStart)
+                }
+                pieceStart += piece.length
+            }
+            return spans
+        }
+
         // The first of [sorted] (by start) that any of [others] overlaps. A sweep, because a long video has a million chunks.
         fun firstOverlap(sorted: List<FileSpan>,
                          others: List<FileSpan>): FileSpan? {

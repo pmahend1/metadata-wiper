@@ -2,46 +2,57 @@ package com.prateekmahendrakar.metadatawiper.metadata.movie
 
 import com.prateekmahendrakar.metadatawiper.metadata.MalformedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataItem
+import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarning
+import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarningKind
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedFileException
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedReason
 import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
 import com.prateekmahendrakar.metadatawiper.metadata.io.BlankedRange
 import com.prateekmahendrakar.metadatawiper.metadata.io.FileSpan
 import com.prateekmahendrakar.metadatawiper.metadata.isobmff.Box
+import com.prateekmahendrakar.metadatawiper.metadata.nal.DecoderConfigurationScanner
 import com.prateekmahendrakar.metadatawiper.metadata.nal.LengthPrefixedNalScanner
 import com.prateekmahendrakar.metadatawiper.metadata.nal.SeiBlanker
 import com.prateekmahendrakar.metadatawiper.metadata.nal.StreamUserData
 import com.prateekmahendrakar.metadatawiper.metadata.nal.VideoCodec
-import java.nio.ByteOrder
 
 /*
  * Finds SEI user data inside the samples of H.264 and HEVC video tracks: Sony XAVC and some
  * Panasonic cameras write the recording date and GPS there, which no box holds. Every sample is
  * walked, which reads only the NAL headers. The blanked ranges are inside kept samples, so they
- * are kept apart from the planner's other ranges, which must never touch a sample.
+ * are kept apart from the planner's other ranges, which must never touch a sample. The decoder
+ * configuration can hold the same user data. A track in any other format that could hold
+ * metadata is noted as unchecked.
  */
-class MovieStreamScanner(private val reader: BinaryReader) {
+class MovieStreamScanner(private val reader: BinaryReader,
+                         private val entryReader: VisualSampleEntryReader) {
 
     // region State
 
     private val userData = StreamUserData()
     private val blanker = SeiBlanker(userData)
+    private val configurations = DecoderConfigurationScanner(reader, blanker)
+    private val unchecked = linkedSetOf<String>()
 
     private val formats = mapOf("avc1" to VideoCodec.H264, "avc2" to VideoCodec.H264, "avc3" to VideoCodec.H264,
                                 "avc4" to VideoCodec.H264, "dva1" to VideoCodec.H264, "dvav" to VideoCodec.H264,
                                 "hvc1" to VideoCodec.Hevc, "hev1" to VideoCodec.Hevc, "dvh1" to VideoCodec.Hevc,
                                 "dvhe" to VideoCodec.Hevc)
 
+    // Raw pixels, and codecs whose frames have no place for text or tags. ProRes names its encoder, in 4 letters.
+    private val formatsWithoutUserData = setOf("vp08", "vp09", "av01", "FFV1", "raw ", "rle ", "2vuy", "yuv2", "yuvs", "v210", "v216",
+                                               "v308", "v408", "v410", "b16g", "b48r", "b64a",
+                                               "apco", "apcs", "apcn", "apch", "ap4h", "ap4x")
+
     val blanked: List<BlankedRange>
         get() = blanker.blanked
+
+    val warnings: List<MetadataWarning>
+        get() = if (unchecked.isEmpty()) emptyList() else listOf(MetadataWarning(MetadataWarningKind.VideoStreamNotChecked, unchecked.toList()))
 
     private companion object {
         const val AVC_CONFIG = "avcC"
         const val HEVC_CONFIG = "hvcC"
-
-        // A visual sample entry's fixed fields (ISO 14496-12) come before its child boxes.
-        const val VISUAL_ENTRY_FIELDS_SIZE = 78L
-        const val BOX_HEADER_SIZE = 8L
     }
 
     // endregion State
@@ -58,13 +69,14 @@ class MovieStreamScanner(private val reader: BinaryReader) {
     fun items(): List<MetadataItem> = userData.items()
 
     /*
-     * Null when the track isn't H.264 or HEVC. It's also null for an H.264 or HEVC entry without its
-     * decoder configuration: without it no decoder can play the track, and its samples can't be
-     * split into NAL units either. A track mixing formats can't be split reliably, so it fails.
+     * Null when the track isn't H.264 or HEVC, or has no decoder configuration to say how its
+     * samples split into NAL units. Unless its codec has no place for metadata, it's noted as
+     * unchecked then. A track mixing formats can't be split reliably, so it fails.
      */
     private fun format(track: MovieTrack): VideoStreamFormat? {
         val entries = track.sampleEntries.filter { it.type in formats }
         if (entries.isEmpty()) {
+            unchecked += track.sampleEntries.map { it.type }.filter { it !in formatsWithoutUserData }.map { it.trim() }
             return null
         }
         if (entries.size != track.sampleEntries.size) {
@@ -72,6 +84,7 @@ class MovieStreamScanner(private val reader: BinaryReader) {
         }
         val found = entries.map { entry -> readFormat(entry, formats.getValue(entry.type)) }
         if (found.any { it == null }) {
+            unchecked += formats.getValue(entries.first().type).displayName
             return null
         }
         val distinct = found.toSet()
@@ -81,33 +94,20 @@ class MovieStreamScanner(private val reader: BinaryReader) {
         return distinct.single()
     }
 
-    // Walked by hand rather than with BoxReader: QuickTime can end a sample entry with a 4-byte terminator that isn't a box.
     private fun readFormat(entry: Box,
                            codec: VideoCodec): VideoStreamFormat? {
         val configType = if (codec == VideoCodec.H264) AVC_CONFIG else HEVC_CONFIG
-        reader.byteOrder = ByteOrder.BIG_ENDIAN
-        var position = entry.dataStart + VISUAL_ENTRY_FIELDS_SIZE
-        while (position + BOX_HEADER_SIZE <= entry.end) {
-            reader.seek(position)
-            val size = reader.readU32()
-            val type = reader.readAscii(4)
-            if (size < BOX_HEADER_SIZE || size > entry.end - position) {
-                return null
-            }
-            if (type == configType) {
-                if (size <= BOX_HEADER_SIZE + codec.lengthSizeOffset) {
-                    throw MalformedFileException("'$configType' box at offset $position is too short")
-                }
-                reader.seek(position + BOX_HEADER_SIZE + codec.lengthSizeOffset)
-                val lengthSize = (reader.readU8() and 0x03) + 1
-                if (lengthSize !in LengthPrefixedNalScanner.lengthSizes) {
-                    throw MalformedFileException("'$configType' box at offset $position gives NAL lengths of $lengthSize bytes")
-                }
-                return VideoStreamFormat(codec, lengthSize)
-            }
-            position += size
+        val config = entryReader.children(entry).firstOrNull { it.type == configType } ?: return null
+        if (config.end - config.dataStart <= codec.lengthSizeOffset) {
+            throw MalformedFileException("'$configType' box at offset ${config.start} is too short")
         }
-        return null
+        reader.seek(config.dataStart + codec.lengthSizeOffset)
+        val lengthSize = (reader.readU8() and 0x03) + 1
+        if (lengthSize !in LengthPrefixedNalScanner.lengthSizes) {
+            throw MalformedFileException("'$configType' box at offset ${config.start} gives NAL lengths of $lengthSize bytes")
+        }
+        configurations.scan(codec, FileSpan(config.dataStart, config.end))
+        return VideoStreamFormat(codec, lengthSize)
     }
 
     // endregion Methods

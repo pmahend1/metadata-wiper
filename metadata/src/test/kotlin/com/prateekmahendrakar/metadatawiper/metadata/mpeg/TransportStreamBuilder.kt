@@ -18,6 +18,7 @@ class TransportStreamBuilder(private val layout: PacketLayout = PacketLayout.Ts)
     var scrambleVideo = false
     var nullPacketsAfter = mapOf<Int, Int>()
     var tablePids = listOf<Int>()
+    var tableText = TABLE_TEXT
     var videoPid = VIDEO_PID
     var clockPid = VIDEO_PID
 
@@ -58,7 +59,7 @@ class TransportStreamBuilder(private val layout: PacketLayout = PacketLayout.Ts)
     }
 
     private fun tables(): List<ByteArray> {
-        return tablePids.map { packet(it, byteArrayOf(0) + TABLE_TEXT + ByteArray(PAYLOAD_SIZE - 1 - TABLE_TEXT.size) { 0xFF.toByte() }, true) }
+        return tablePids.map { packet(it, byteArrayOf(0) + tableText + ByteArray(PAYLOAD_SIZE - 1 - tableText.size) { 0xFF.toByte() }, true) }
     }
 
     private fun programAssociation(): ByteArray {

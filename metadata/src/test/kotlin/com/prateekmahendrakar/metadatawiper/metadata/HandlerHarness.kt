@@ -16,6 +16,9 @@ class HandlerHarness(private val handler: FormatHandler) {
                                        MetadataCategory.MediaInfo,
                                        MetadataCategory.Attachment)
 
+    // What these are about is removed, so the output has nothing left to warn of.
+    private val removedKinds = setOf(MetadataWarningKind.DamagedExif, MetadataWarningKind.DamagedTag)
+
     // endregion State
 
     // region Methods
@@ -28,7 +31,22 @@ class HandlerHarness(private val handler: FormatHandler) {
               options: StripOptions = StripOptions()): Pair<ByteArray, StripReport> {
         val output = ByteArrayOutputStream()
         val report = handler.strip(ByteArrayChannel(bytes), output, options)
-        return output.toByteArray() to report
+        val bytesWritten = output.toByteArray()
+        assertWarningsRemain(report, bytesWritten)
+        return bytesWritten to report
+    }
+
+    // Once a cleaned file has nothing left to remove, its inspection is the only place that can say what was kept.
+    private fun assertWarningsRemain(report: StripReport,
+                                     output: ByteArray) {
+        val kept = report.warnings.filter { it.kind !in removedKinds }
+        if (kept.isEmpty()) {
+            return
+        }
+        val inspection = inspect(output)
+        if (inspection.items.all { it.category in keptCategories }) {
+            assertEquals("Warnings lost after cleaning", emptyList<MetadataWarning>(), kept - inspection.warnings.toSet())
+        }
     }
 
     fun assertOnlyKeptCategoriesRemain(name: String,

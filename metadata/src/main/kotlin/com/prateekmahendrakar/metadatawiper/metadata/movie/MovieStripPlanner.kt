@@ -40,12 +40,14 @@ class MovieStripPlanner(private val reader: BinaryReader,
     private val trackReader = MovieTrackReader(reader, boxReader)
     private val metadataReader = MovieMetadataReader(reader, boxReader)
     private val fragmentReader = MovieFragmentReader(reader, boxReader)
-    private val streamScanner = MovieStreamScanner(reader)
+    private val entryReader = VisualSampleEntryReader(reader, boxReader)
+    private val streamScanner = MovieStreamScanner(reader, entryReader)
     private val mediaInfoUserData = MediaInfoUserData(reader, boxReader, metadataReader)
 
     private val items = mutableListOf<MetadataItem>()
     private val warnings = linkedSetOf<MetadataWarning>()
     private val blanked = mutableListOf<BlankedRange>()
+    private val referenceNames = mutableListOf<BlankedRange>()
     private val removedTopLevel = mutableSetOf<Box>()
     private val unknownHandlers = linkedSetOf<String>()
     private val keptChunks = mutableListOf<FileSpan>()
@@ -59,7 +61,7 @@ class MovieStripPlanner(private val reader: BinaryReader,
 
     private val paddingTypes = setOf(FREE, SKIP, WIDE)
 
-    private val keptTopLevelTypes = setOf(FTYP, MDAT, MOOV, MOOF, "mfra", "sidx", "ssix", "styp", "emsg", "pdin")
+    private val keptTopLevelTypes = setOf(FTYP, MDAT, MOOV, MOOF, "mfra", "sidx", "ssix", "styp", "pdin")
 
     private val keptMovieTypes = setOf(MVHD, TRAK, "mvex", "iods")
 
@@ -72,6 +74,9 @@ class MovieStripPlanner(private val reader: BinaryReader,
     private val keptSampleTableTypes = setOf("stsd", "stts", "ctts", "cslg", "stss", "stps", "stsh", "stdp", "sdtp",
                                              "stsc", "stsz", "stz2", "stco", "co64", "padb", "sbgp", "sgpd", "subs",
                                              "saiz", "saio")
+
+    // Nothing in a sample entry that decoding needs. Its other boxes describe the codec and picture.
+    private val removedEntryTypes = setOf(UDTA, META, UUID)
 
     private val keptFragmentTypes = setOf(TRAF, "mfhd")
 
@@ -102,6 +107,8 @@ class MovieStripPlanner(private val reader: BinaryReader,
         const val HDLR = "hdlr"
         const val MINF = "minf"
         const val STBL = "stbl"
+        const val DINF = "dinf"
+        const val DREF = "dref"
         const val CMOV = "cmov"
         const val PSSH = "pssh"
 
@@ -111,6 +118,7 @@ class MovieStripPlanner(private val reader: BinaryReader,
         const val V0_TIME_SIZE = 4L
         const val V1_TIME_SIZE = 8L
         const val TRACK_ID_SIZE = 4L
+        const val ENTRY_COUNT_SIZE = 4L
         const val NTP_TIME_SIZE = 8L
 
         // After `hdlr`'s version and flags: component type, handler type, and 12 reserved bytes.
@@ -386,7 +394,7 @@ class MovieStripPlanner(private val reader: BinaryReader,
             TrackKind.Chapter -> warnings += MetadataWarning(MetadataWarningKind.ChaptersKept)
             TrackKind.Unknown -> unknownHandlers += track.handlerType
             TrackKind.Video -> {
-                track.sampleEntries.forEach { planCompressorName(it) }
+                track.sampleEntries.forEach { planSampleEntry(it) }
                 streamScanner.scan(track, chunks)
             }
             else -> Unit
@@ -469,7 +477,20 @@ class MovieStripPlanner(private val reader: BinaryReader,
         val children = boxReader.readChildren(minf)
         children.filter { it.type == HDLR }.forEach { planHandlerName(it) }
         children.filter { it.type == STBL }.forEach { planSampleTable(it) }
+        children.filter { it.type == DINF }.forEach { planDataReferences(it) }
         planChildren(children, keptMediaInfoTypes)
+    }
+
+    // Movies with samples in another file are refused, so a path or address here is this file's own, which players ignore.
+    private fun planDataReferences(dinf: Box) {
+        val children = boxReader.readChildren(dinf)
+        for (entry in children.filter { it.type == DREF }.flatMap { boxReader.readFullBoxChildren(it, skip = ENTRY_COUNT_SIZE) }) {
+            val name = BlankedRange(FileSpan(boxReader.fullBoxDataStart(entry), entry.end))
+            if (name.isAlreadyBlank(reader) == false) {
+                referenceNames += name
+            }
+        }
+        planChildren(children, setOf(DREF))
     }
 
     private fun planSampleTable(stbl: Box) {
@@ -487,6 +508,19 @@ class MovieStripPlanner(private val reader: BinaryReader,
         val start = boxReader.fullBoxDataStart(hdlr) + HANDLER_NAME_OFFSET
         if (start < hdlr.end) {
             blanked += BlankedRange(FileSpan(start, hdlr.end))
+        }
+    }
+
+    private fun planSampleEntry(entry: Box) {
+        planCompressorName(entry)
+        for (box in entryReader.children(entry)) {
+            when (box.type) {
+                in paddingTypes -> planPadding(box)
+                in removedEntryTypes -> {
+                    items += MetadataItem(MetadataCategory.Other, MetadataLabel.UNKNOWN_BOX, box.type, box.end - box.start)
+                    blanked += FreedBox.ranges(box)
+                }
+            }
         }
     }
 
@@ -511,6 +545,11 @@ class MovieStripPlanner(private val reader: BinaryReader,
 
     private fun addSummaries() {
         items += streamScanner.items()
+        warnings += streamScanner.warnings
+        blanked += referenceNames
+        if (referenceNames.isNotEmpty()) {
+            items += MetadataItem(MetadataCategory.Other, MetadataLabel.FILE_NAME, byteSize = referenceNames.sumOf { it.span.length })
+        }
         if (timestampedTracks > 0) {
             items += MetadataItem(MetadataCategory.DateTime, MetadataLabel.TRACK_TIMESTAMPS, timestampedTracks.toString(), trackTimestampBytes)
         }

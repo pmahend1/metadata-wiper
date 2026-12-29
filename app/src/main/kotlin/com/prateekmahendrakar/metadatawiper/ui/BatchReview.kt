@@ -117,6 +117,7 @@ private fun BatchSummary(files: List<SelectedFile>,
                          options: StripOptions) {
     val cleanable = files.count { it.canBeCleaned }
     val uncleanable = files.size - cleanable
+    val withWarnings = files.count { it.warningsWhenUnchanged(options).isNotEmpty() }
     val categoryCounts = files.flatMap { it.removableCategories(options) }
                               .groupingBy { it }
                               .eachCount()
@@ -139,18 +140,26 @@ private fun BatchSummary(files: List<SelectedFile>,
                 }
             }
             if (uncleanable > 0) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(painter = painterResource(id = R.drawable.info_24px),
-                         contentDescription = null,
-                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                         modifier = Modifier.size(16.dp))
-                    Text(text = pluralStringResource(id = R.plurals.files_cannot_be_cleaned, count = uncleanable, uncleanable, skipReasonsText(skipReasons)),
-                         style = MaterialTheme.typography.bodySmall,
-                         color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                SummaryNote(pluralStringResource(id = R.plurals.files_cannot_be_cleaned, count = uncleanable, uncleanable, skipReasonsText(skipReasons)))
+            }
+            if (withWarnings > 0) {
+                SummaryNote(pluralStringResource(id = R.plurals.files_with_warnings, count = withWarnings, withWarnings))
             }
         }
+    }
+}
+
+@Composable
+private fun SummaryNote(text: String) {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Icon(painter = painterResource(id = R.drawable.info_24px),
+             contentDescription = null,
+             tint = MaterialTheme.colorScheme.onSurfaceVariant,
+             modifier = Modifier.size(16.dp))
+        Text(text = text,
+             style = MaterialTheme.typography.bodySmall,
+             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

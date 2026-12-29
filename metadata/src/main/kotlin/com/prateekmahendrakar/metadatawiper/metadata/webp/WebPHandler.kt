@@ -11,6 +11,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarning
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.StripReport
 import com.prateekmahendrakar.metadatawiper.metadata.io.BinaryReader
+import com.prateekmahendrakar.metadatawiper.metadata.io.FileSpan
 import com.prateekmahendrakar.metadatawiper.metadata.riff.RiffChunk
 import com.prateekmahendrakar.metadatawiper.metadata.riff.RiffChunkReader
 import com.prateekmahendrakar.metadatawiper.metadata.tiff.ExifBlockInspector
@@ -34,6 +35,8 @@ class WebPHandler : FormatHandler {
 
     private val copiedFourCcs = setOf(VP8X, ANIM, ANMF, ALPH, VP8, VP8L)
 
+    private val frameFourCcs = setOf(ALPH, VP8, VP8L)
+
     private val firstChunkFourCcs = setOf(VP8X, VP8, VP8L)
 
     private companion object {
@@ -54,6 +57,8 @@ class WebPHandler : FormatHandler {
         const val XMP_FLAG = 0x04
 
         const val VP8X_DATA_LENGTH = 10L
+        const val ANIM_DATA_LENGTH = 6L
+        const val FRAME_HEADER_LENGTH = 16L
         const val CHUNK_HEADER_SIZE = 8L
         const val FORM_TYPE_SIZE = 4L
         const val MAX_RIFF_SIZE = 0xFFFFFFFFL
@@ -88,7 +93,7 @@ class WebPHandler : FormatHandler {
 
         val keptChunks = chunks.filter { it.fourCc in copiedFourCcs || (it.fourCc == ICCP && options.keepColorProfile) }
         val exifChunkSize = if (exif == null) 0L else CHUNK_HEADER_SIZE + exif.size
-        val riffSize = FORM_TYPE_SIZE + keptChunks.sumOf { it.end - it.start } + exifChunkSize
+        val riffSize = FORM_TYPE_SIZE + keptChunks.sumOf { writtenSize(reader, it) } + exifChunkSize
         check(riffSize <= MAX_RIFF_SIZE) { "Stripped WebP is too large for RIFF ($riffSize bytes)" }
 
         output.write(RIFF.toByteArray(Charsets.US_ASCII))
@@ -98,7 +103,7 @@ class WebPHandler : FormatHandler {
             if (chunk.fourCc == VP8X) {
                 writeExtendedHeader(reader, chunk, output, options, keepsExif = exif != null)
             } else {
-                reader.copyTo(output, chunk.start, chunk.end)
+                writeChunk(reader, chunk, output)
             }
         }
         // The container spec orders EXIF after the image data.
@@ -123,6 +128,48 @@ class WebPHandler : FormatHandler {
         return chunks
     }
 
+    /*
+     * The parts of a kept chunk's data that are written. The headers have a fixed size, and an
+     * animation frame is a header followed by chunks of its own, which can be unknown ones.
+     */
+    private fun keptData(reader: BinaryReader,
+                         chunk: RiffChunk): List<FileSpan> {
+        val end = chunk.dataStart + chunk.dataLength
+        return when (chunk.fourCc) {
+            VP8X -> listOf(FileSpan(chunk.dataStart, chunk.dataStart + VP8X_DATA_LENGTH))
+            ANIM -> listOf(FileSpan(chunk.dataStart, minOf(chunk.dataStart + ANIM_DATA_LENGTH, end)))
+            ANMF -> listOf(FileSpan(chunk.dataStart, minOf(chunk.dataStart + FRAME_HEADER_LENGTH, end))) +
+                    frameChunks(reader, chunk).filter { it.fourCc in frameFourCcs }.map { FileSpan(it.start, it.end) }
+            else -> listOf(FileSpan(chunk.dataStart, end))
+        }
+    }
+
+    private fun frameChunks(reader: BinaryReader,
+                            frame: RiffChunk): List<RiffChunk> {
+        val chunks = mutableListOf<RiffChunk>()
+        RiffChunkReader(reader).forEachChunk(frame.dataStart + FRAME_HEADER_LENGTH, frame.dataStart + frame.dataLength) { chunks += it }
+        return chunks
+    }
+
+    private fun writtenSize(reader: BinaryReader,
+                            chunk: RiffChunk): Long {
+        val length = keptData(reader, chunk).sumOf { it.length }
+        return CHUNK_HEADER_SIZE + length + (length and 1)
+    }
+
+    private fun writeChunk(reader: BinaryReader,
+                           chunk: RiffChunk,
+                           output: OutputStream) {
+        val kept = keptData(reader, chunk)
+        val length = kept.sumOf { it.length }
+        output.write(chunk.fourCc.toByteArray(Charsets.US_ASCII))
+        output.write(littleEndian(length.toInt()))
+        kept.forEach { reader.copyTo(output, it.start, it.end) }
+        if (length and 1 == 1L) {
+            output.write(0)
+        }
+    }
+
     private fun keptOrientation(reader: BinaryReader,
                                 chunks: List<RiffChunk>,
                                 options: StripOptions): Int? {
@@ -137,7 +184,7 @@ class WebPHandler : FormatHandler {
         val items = mutableListOf<MetadataItem>()
         for (chunk in chunks) {
             when (chunk.fourCc) {
-                in copiedFourCcs -> continue
+                in copiedFourCcs -> items += droppedFromKept(reader, chunk)
                 ICCP -> items += MetadataItem(MetadataCategory.ColorProfile, MetadataLabel.ICC_PROFILE, byteSize = chunk.dataLength)
                 XMP -> items += MetadataItem(MetadataCategory.Other, MetadataLabel.XMP, byteSize = chunk.dataLength)
                 EXIF -> {
@@ -161,6 +208,16 @@ class WebPHandler : FormatHandler {
         return items
     }
 
+    private fun droppedFromKept(reader: BinaryReader,
+                                chunk: RiffChunk): List<MetadataItem> {
+        if (chunk.fourCc == ANMF) {
+            return frameChunks(reader, chunk).filter { it.fourCc !in frameFourCcs }
+                                             .map { MetadataItem(MetadataCategory.Other, MetadataLabel.UNKNOWN_CHUNK, it.fourCc.trim(), it.dataLength) }
+        }
+        val dropped = chunk.dataLength - keptData(reader, chunk).sumOf { it.length }
+        return if (dropped == 0L) emptyList() else listOf(MetadataItem(MetadataCategory.Other, MetadataLabel.LEFTOVER_DATA, byteSize = dropped))
+    }
+
     private fun inspectExif(reader: BinaryReader,
                             chunk: RiffChunk): ExifInspection {
         return ExifBlockInspector.inspect(reader, chunk.dataStart, chunk.dataLength)
@@ -180,9 +237,10 @@ class WebPHandler : FormatHandler {
         if (options.keepColorProfile == false) {
             flags = flags and ICC_FLAG.inv()
         }
-        reader.copyTo(output, chunk.start, chunk.dataStart)
+        output.write(VP8X.toByteArray(Charsets.US_ASCII))
+        output.write(littleEndian(VP8X_DATA_LENGTH.toInt()))
         output.write(flags)
-        reader.copyTo(output, chunk.dataStart + 1, chunk.end)
+        reader.copyTo(output, chunk.dataStart + 1, chunk.dataStart + VP8X_DATA_LENGTH)
     }
 
     private fun littleEndian(value: Int): ByteArray {

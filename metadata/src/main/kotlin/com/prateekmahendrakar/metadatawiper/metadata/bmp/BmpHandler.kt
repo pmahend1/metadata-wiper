@@ -50,6 +50,14 @@ class BmpHandler : FormatHandler {
         const val IMAGE_FIELDS_POSITION = FILE_HEADER_SIZE + 4
         const val PLANES_FIELD = 2L
 
+        const val INFO_HEADER_SIZE = 40L
+        const val CORE_BIT_COUNT_POSITION = FILE_HEADER_SIZE + 10
+        const val BIT_COUNT_POSITION = FILE_HEADER_SIZE + 14
+        const val COLORS_USED_POSITION = FILE_HEADER_SIZE + 32
+        const val CORE_COLOR_SIZE = 3
+        const val COLOR_SIZE = 4
+        const val MAX_PALETTE_BITS = 8
+
         const val CS_TYPE_POSITION = FILE_HEADER_SIZE + 56
         const val PROFILE_DATA_POSITION = FILE_HEADER_SIZE + 112
 
@@ -62,6 +70,9 @@ class BmpHandler : FormatHandler {
         const val BI_ALPHABITFIELDS = 6L
 
         const val MAX_PATH_LENGTH = 260
+
+        // The color masks after a plain info header; later headers have them inside.
+        private val maskSizes = mapOf(BI_BITFIELDS to 12L, BI_ALPHABITFIELDS to 16L)
     }
 
     // endregion State
@@ -81,7 +92,7 @@ class BmpHandler : FormatHandler {
         val items = findItems(reader, layout)
         val outputLength = layout.trailing?.start ?: reader.size
 
-        val blanked = mutableListOf<BlankedRange>()
+        val blanked = layout.gaps.map { BlankedRange(it) }.toMutableList()
         if (layout.trailing != null) {
             blanked += field(FILE_SIZE_POSITION, outputLength)
         }
@@ -90,7 +101,7 @@ class BmpHandler : FormatHandler {
             blanked += field(CS_TYPE_POSITION, LCS_SRGB)
             blanked += BlankedRange(FileSpan(profile.start, profile.start + profile.length))
         }
-        BlankedCopy.write(reader, output, blanked, outputLength)
+        BlankedCopy.write(reader, output, blanked.sortedBy { it.span.start }, outputLength)
 
         return StripReport.of(items, emptyList(), options, orientationWritten = false)
     }
@@ -106,6 +117,9 @@ class BmpHandler : FormatHandler {
                           layout: BmpLayout): List<MetadataItem> {
         val items = mutableListOf<MetadataItem>()
         layout.profile?.let { items += profileItem(reader, it) }
+        if (layout.gaps.isNotEmpty()) {
+            items += MetadataItem(MetadataCategory.Other, MetadataLabel.LEFTOVER_DATA, byteSize = layout.gaps.sumOf { it.length })
+        }
         layout.trailing?.let { items += MetadataItem(MetadataCategory.EmbeddedMedia, MetadataLabel.TRAILING_DATA, byteSize = it.length) }
         return items
     }
@@ -151,8 +165,36 @@ class BmpHandler : FormatHandler {
         val profile = readProfile(reader, headerSize)
         val imageEnd = maxOf(pixelEnd, profile?.let { it.start + it.length } ?: 0L)
         val trailing = FileSpan(imageEnd, reader.size)
-        return BmpLayout(profile, if (BlankedRange(trailing).isAlreadyBlank(reader)) null else trailing)
+        return BmpLayout(profile, gaps(reader, headersEnd(reader, headerSize), FileSpan(pixelOffset, pixelEnd), profile), if (BlankedRange(trailing).isAlreadyBlank(reader)) null else trailing)
     }
+
+    private fun gaps(reader: BinaryReader,
+                     headersEnd: Long,
+                     pixels: FileSpan,
+                     profile: BmpProfile?): List<FileSpan> {
+        val used = listOfNotNull(FileSpan(0, headersEnd), pixels, profile?.let { FileSpan(it.start, it.start + it.length) })
+        return FileSpan.merged(used).zipWithNext { previous, next -> FileSpan(previous.end, next.start) }
+                                    .filter { BlankedRange(it).isAlreadyBlank(reader) == false }
+    }
+
+    // Where the color masks and palette after the info header end. A palette counts as full size, because some headers understate it.
+    private fun headersEnd(reader: BinaryReader,
+                           headerSize: Long): Long {
+        val end = FILE_HEADER_SIZE + headerSize
+        if (headerSize == CORE_HEADER_SIZE) {
+            reader.seek(CORE_BIT_COUNT_POSITION)
+            return end + paletteColors(reader.readU16()) * CORE_COLOR_SIZE
+        }
+        reader.seek(BIT_COUNT_POSITION)
+        val bitsPerPixel = reader.readU16()
+        val compression = reader.readU32()
+        reader.seek(COLORS_USED_POSITION)
+        val colors = maxOf(reader.readU32(), paletteColors(bitsPerPixel))
+        val masks = if (headerSize == INFO_HEADER_SIZE) maskSizes[compression] ?: 0L else 0L
+        return end + masks + colors * COLOR_SIZE
+    }
+
+    private fun paletteColors(bitsPerPixel: Int): Long = if (bitsPerPixel <= MAX_PALETTE_BITS) 1L shl bitsPerPixel else 0L
 
     private fun readProfile(reader: BinaryReader,
                             headerSize: Long): BmpProfile? {

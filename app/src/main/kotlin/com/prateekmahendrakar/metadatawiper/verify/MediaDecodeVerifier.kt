@@ -27,6 +27,9 @@ class MediaDecodeVerifier(private val logsTimings: Boolean = false) {
 
         // Only for a track that doesn't state its largest sample; big enough for a 4K keyframe.
         const val FALLBACK_SAMPLE_BUFFER_SIZE = 8 * 1024 * 1024
+
+        // Android states about 22 bytes for 16-bit PCM in MOV, then reads up to 32 KB at once.
+        const val MIN_SAMPLE_BUFFER_SIZE = 1024 * 1024
     }
 
     // endregion State
@@ -157,7 +160,7 @@ class MediaDecodeVerifier(private val logsTimings: Boolean = false) {
                                   tracks: List<MediaTrack>): Boolean {
         return tracks.all { track ->
             extractor.selectTrack(track.index)
-            val buffer = ByteBuffer.allocate(track.maxSampleSize ?: FALLBACK_SAMPLE_BUFFER_SIZE)
+            val buffer = ByteBuffer.allocate(maxOf(track.maxSampleSize ?: FALLBACK_SAMPLE_BUFFER_SIZE, MIN_SAMPLE_BUFFER_SIZE))
             val sampleSize = extractor.readSampleData(buffer, 0)
             extractor.unselectTrack(track.index)
             sampleSize >= 0

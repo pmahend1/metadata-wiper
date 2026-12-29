@@ -46,8 +46,8 @@ class WavStripPlanner(private val input: SeekableByteChannel,
     private var hasInfo = false
     private var hasId3 = false
 
-    // `PEAK`, `levl` and `chna` are peak levels and spatial audio channel assignments; `cue `, `smpl` and `inst` are playback points.
-    private val keptChunks = setOf("fmt ", "fact", "data", "ds64", "cue ", "smpl", "inst", "PEAK", "levl", "chna")
+    // `PEAK` and `levl` are peak levels and `chna` is spatial audio channel assignments; `cue `, `smpl` and `inst` are playback points.
+    private val keptChunks = setOf("fmt ", "fact", "data", "ds64", "cue ", "inst", "chna")
     private val paddingChunks = setOf("JUNK", "junk", "PAD ", "FLLR")
     private val id3Chunks = setOf("id3 ", "ID3 ")
 
@@ -61,6 +61,19 @@ class WavStripPlanner(private val input: SeekableByteChannel,
         const val UMID = "umid"
         const val CART = "cart"
         const val DISP = "DISP"
+        const val PEAK = "PEAK"
+        const val LEVELS = "levl"
+        const val SAMPLER = "smpl"
+
+        // Where these chunks say when they were made: seconds since 1970, and text followed by reserved bytes.
+        private val peakTime = 4L..<8L
+        private val levelsTime = 32L..<120L
+
+        // The sampler's maker and model, then its loops after the fixed fields, then data of its own.
+        private val samplerName = 0L..<8L
+        const val SAMPLER_LOOP_COUNT_OFFSET = 28L
+        const val SAMPLER_FIXED_SIZE = 36L
+        const val SAMPLER_LOOP_SIZE = 24L
         private val xmlChunks = setOf("iXML", "axml")
 
         // A bext chunk is 602 bytes plus its coding history, which can be long; the report needs only the start of it.
@@ -94,6 +107,9 @@ class WavStripPlanner(private val input: SeekableByteChannel,
     private fun planChunk(chunk: RiffChunk) {
         when (chunk.fourCc) {
             in keptChunks -> Unit
+            PEAK -> zero(chunk, MetadataCategory.DateTime, MetadataLabel.TIMESTAMP, peakTime)
+            LEVELS -> zero(chunk, MetadataCategory.DateTime, MetadataLabel.TIMESTAMP, levelsTime)
+            SAMPLER -> zero(chunk, MetadataCategory.Device, MetadataLabel.VENDOR_DATA, samplerName, samplerData(chunk)..<chunk.dataLength)
             BEXT -> cut(chunk, BroadcastExtensionReader.items(readData(chunk, MAX_BEXT_READ), chunk.dataLength))
             RiffChunkReader.LIST -> planList(chunk)
             in id3Chunks -> planId3(chunk)
@@ -104,6 +120,27 @@ class WavStripPlanner(private val input: SeekableByteChannel,
             DISP -> cut(chunk, MetadataItem(MetadataCategory.EmbeddedMedia, MetadataLabel.EMBEDDED_DATA, DISP, chunk.dataLength))
             in paddingChunks -> planPadding(FileSpan(chunk.start, chunk.end), FileSpan(chunk.dataStart, chunk.end))
             else -> cut(chunk, MetadataItem(MetadataCategory.Other, MetadataLabel.UNKNOWN_CHUNK, chunk.fourCc.trim(), chunk.dataLength))
+        }
+    }
+
+    private fun samplerData(sampler: RiffChunk): Long {
+        if (sampler.dataLength < SAMPLER_FIXED_SIZE) {
+            return sampler.dataLength
+        }
+        reader.seek(sampler.dataStart + SAMPLER_LOOP_COUNT_OFFSET)
+        return minOf(SAMPLER_FIXED_SIZE + reader.readU32() * SAMPLER_LOOP_SIZE, sampler.dataLength)
+    }
+
+    // Zeroes parts of a chunk that's kept, given as offsets into its data.
+    private fun zero(chunk: RiffChunk,
+                     category: MetadataCategory,
+                     label: String,
+                     vararg parts: LongRange) {
+        val found = parts.map { FileSpan(chunk.dataStart + it.first, chunk.dataStart + minOf(it.last + 1, chunk.dataLength)) }
+                         .filter { it.length > 0 && BlankedRange(it).isAlreadyBlank(reader) == false }
+        if (found.isNotEmpty()) {
+            items += MetadataItem(category, label, byteSize = found.sumOf { it.length })
+            splices += found.map { Splice(it, ByteArray(it.length.toInt())) }
         }
     }
 

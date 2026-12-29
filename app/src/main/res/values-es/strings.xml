@@ -57,6 +57,11 @@
         <item quantity="many">Se omitirán %1$d archivos: %2$s.</item>
         <item quantity="other">Se omitirán %1$d archivos: %2$s.</item>
     </plurals>
+    <plurals name="files_with_warnings">
+        <item quantity="one">%d archivo tiene avisos. Tócalo para verlos.</item>
+        <item quantity="many">%d archivos tienen avisos. Toca cada uno para verlos.</item>
+        <item quantity="other">%d archivos tienen avisos. Toca cada uno para verlos.</item>
+    </plurals>
     <plurals name="files_will_be_skipped">
         <item quantity="one">%d archivo no se puede limpiar y se omitirá.</item>
         <item quantity="many">%d archivos no se pueden limpiar y se omitirán.</item>
@@ -234,7 +239,8 @@
     <string name="warning_unknown_tracks">Se dejaron sin cambios pistas de un tipo que esta app no reconoce (%s).</string>
     <string name="warning_fonts_kept">Se conservaron las fuentes adjuntas para los subtítulos, para que los subtítulos con estilo se sigan viendo. Se quitaron sus nombres de archivo.</string>
     <string name="warning_unknown_elements">Se dejaron sin cambios datos que esta app no reconoce (%s).</string>
-    <string name="warning_video_stream_not_checked">Esta app no pudo revisar toda la secuencia de vídeo (%s), así que cualquier metadato que la cámara o el codificador guardaran en ella se dejó sin cambios.</string>
+    <string name="warning_video_stream_not_checked">Esta app no pudo verificar toda la secuencia de vídeo (%s), así que cualquier metadato que la cámara o el codificador guardara en ella se dejó sin cambios.</string>
+    <string name="warning_picture_data_not_checked">Esta app no pudo verificar todos los datos de la imagen (%s), así que cualquier metadato que la cámara o el codificador guardara en ellos se dejó sin cambios.</string>
     <string name="warning_xfa_form_kept">Este PDF tiene un formulario XFA, que se conservó. Los formularios XFA pueden guardar cuándo se crearon y otros identificadores.</string>
     <string name="warning_image_metadata_not_checked">Algunas imágenes de este PDF (%s) están en un formato que esta app no puede revisar, así que cualquier metadato que contengan se dejó sin cambios.</string>
     <string name="warning_attachments_kept">Se conservaron los archivos adjuntos a este PDF, porque forman parte del documento. No se revisaron ni se quitaron los metadatos que contengan.</string>
@@ -260,6 +266,11 @@
         <item quantity="one">%d ya estaba limpio</item>
         <item quantity="many">%d ya estaban limpios</item>
         <item quantity="other">%d ya estaban limpios</item>
+    </plurals>
+    <plurals name="results_left_unchanged">
+        <item quantity="one">%d sin cambios</item>
+        <item quantity="many">%d sin cambios</item>
+        <item quantity="other">%d sin cambios</item>
     </plurals>
     <plurals name="results_skipped">
         <item quantity="one">%1$d omitido: %2$s</item>
@@ -360,6 +371,8 @@
     <string name="report_kept">Conservado</string>
     <string name="report_warnings">Avisos</string>
     <string name="nothing_to_remove_detail">Este archivo no tiene metadatos que haya que eliminar, así que no se ha modificado.</string>
+    <string name="nothing_removable_detail">Esta app no encontró metadatos que pueda eliminar, así que este archivo no se ha modificado.</string>
+    <string name="see_warnings">Ver avisos</string>
     <string name="unsupported_format">Este tipo de archivo aún no es compatible (%s).</string>
     <string name="unknown_format">No se reconoce este tipo de archivo.</string>
     <string name="unsupported_in_stream">Este formato de vídeo puede guardar la fecha y la ubicación de la grabación dentro de la secuencia de vídeo, y Metadata Wiper aún no puede eliminarlas.</string>

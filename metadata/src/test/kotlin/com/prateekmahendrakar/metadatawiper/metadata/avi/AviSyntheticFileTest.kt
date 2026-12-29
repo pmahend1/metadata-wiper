@@ -105,7 +105,8 @@ class AviSyntheticFileTest {
         assertEquals(2, items.count { it.label == MetadataLabel.LEFTOVER_DATA })
         assertFalse("An empty INFO entry isn't listed", items.any { it.label == MetadataLabel.COMMENT })
         assertEquals(listOf(MetadataWarning(MetadataWarningKind.SubtitleTracksKept),
-                            MetadataWarning(MetadataWarningKind.VideoStreamNotChecked, listOf("MJPG"))),
+                            MetadataWarning(MetadataWarningKind.VideoStreamNotChecked, listOf("MJPG")),
+                            MetadataWarning(MetadataWarningKind.UnknownElementsKept, listOf("strd"))),
                      result.warnings)
     }
 

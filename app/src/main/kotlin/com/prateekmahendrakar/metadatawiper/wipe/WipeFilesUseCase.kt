@@ -225,7 +225,7 @@ class WipeFilesUseCase(private val documentStore: DocumentStore,
                       monitor: WipeMonitor): WipeResult {
         val inspection = handler.inspect(input)
         if (inspection.items.all { options.keeps(it) }) {
-            return NothingToRemoveResult
+            return NothingToRemoveResult(inspection.warnings)
         }
         requireFreeSpace(format.kind, input.size())
 

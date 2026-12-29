@@ -18,19 +18,7 @@ class NalUnit(val bytes: ByteArray,
 
     // Where raw bytes [from, to) are in the file, split where the unit is.
     fun spans(from: Int,
-              to: Int): List<FileSpan> {
-        val spans = mutableListOf<FileSpan>()
-        var pieceStart = 0L
-        for (piece in pieces) {
-            val start = maxOf(from.toLong(), pieceStart)
-            val end = minOf(to.toLong(), pieceStart + piece.length)
-            if (start < end) {
-                spans += FileSpan(piece.start + start - pieceStart, piece.start + end - pieceStart)
-            }
-            pieceStart += piece.length
-        }
-        return spans
-    }
+              to: Int): List<FileSpan> = FileSpan.slice(pieces, from.toLong(), to.toLong())
 
     // endregion Methods
 }

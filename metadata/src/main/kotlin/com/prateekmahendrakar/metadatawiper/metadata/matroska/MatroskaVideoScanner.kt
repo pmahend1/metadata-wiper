@@ -36,8 +36,8 @@ class MatroskaVideoScanner(private val reader: BinaryReader,
 
     private val nalCodecs = mapOf("V_MPEG4/ISO/AVC" to VideoCodec.H264, "V_MPEGH/ISO/HEVC" to VideoCodec.Hevc)
 
-    // Raw pixels, and codecs whose frames have no place for text or tags.
-    private val codecsWithoutUserData = setOf("V_VP8", "V_VP9", "V_AV1", "V_FFV1", "V_UNCOMPRESSED")
+    // Raw pixels, and codecs whose frames have no place for text or tags. ProRes names its encoder, in 4 letters.
+    private val codecsWithoutUserData = setOf("V_VP8", "V_VP9", "V_AV1", "V_FFV1", "V_PRORES", "V_UNCOMPRESSED")
 
     private companion object {
         const val VIDEO_TRACK_TYPE = 0x01L
@@ -88,11 +88,23 @@ class MatroskaVideoScanner(private val reader: BinaryReader,
         if (bitmapInfo?.holdsNoUserData == true) {
             return
         }
+        scanConfiguration(entry, bitmapInfo, nalCodecs[codecId])
         val format = bitmapInfo?.frameFormat ?: nalCodecs[codecId]?.let { DecoderConfiguration.frameFormat(it, codecData) }
         if (format == null || entry.any { it.id == EbmlId.CONTENT_ENCODINGS }) {
             frames.noteUnchecked(bitmapInfo?.codecName ?: codecId)
         } else {
             formats[number] = format
+        }
+    }
+
+    private fun scanConfiguration(entry: List<EbmlElement>,
+                                  bitmapInfo: BitmapInfo?,
+                                  codec: VideoCodec?) {
+        val record = entry.firstOrNull { it.id == EbmlId.CODEC_PRIVATE }?.dataSpan ?: return
+        val vfwCodec = bitmapInfo?.frameFormat?.codec
+        when {
+            vfwCodec != null -> frames.scanConfiguration(vfwCodec, FileSpan(record.start + BitmapInfo.HEADER_SIZE, record.end))
+            codec != null -> frames.scanConfiguration(codec, record)
         }
     }
 

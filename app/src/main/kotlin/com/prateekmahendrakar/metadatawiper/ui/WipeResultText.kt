@@ -17,7 +17,7 @@ object WipeResultText {
     fun status(result: WipeResult): Int {
         return when (result) {
             is CleanedResult -> R.string.status_cleaned
-            NothingToRemoveResult -> R.string.status_nothing_to_remove
+            is NothingToRemoveResult -> R.string.status_nothing_to_remove
             is UnsupportedResult -> R.string.status_unsupported
             is FailedResult -> if (result.failure == WipeFailure.Canceled) R.string.status_canceled else R.string.status_failed
         }

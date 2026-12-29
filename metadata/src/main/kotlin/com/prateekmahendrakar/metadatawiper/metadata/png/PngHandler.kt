@@ -31,10 +31,7 @@ class PngHandler : FormatHandler {
 
     override val format = FileFormat.Png
 
-    private val copiedTypes = setOf(PngChunkType.IHDR,
-                                    PngChunkType.PLTE,
-                                    PngChunkType.IDAT,
-                                    PngChunkType.IEND) + PngChunkType.rendering + PngChunkType.animation
+    private val imageTypes = setOf(PngChunkType.IHDR, PngChunkType.PLTE, PngChunkType.IDAT, PngChunkType.FRAME_DATA)
 
     private val textTypes = setOf(PngChunkType.TEXT, PngChunkType.COMPRESSED_TEXT, PngChunkType.INTERNATIONAL_TEXT)
 
@@ -80,15 +77,21 @@ class PngHandler : FormatHandler {
 
         reader.copyTo(output, 0, chunks.first().start)
         for (chunk in chunks) {
-            if (chunk.type in copiedTypes || (chunk.type == PngChunkType.ICCP && options.keepColorProfile)) {
+            if (isCopied(chunk) || (chunk.type == PngChunkType.ICCP && options.keepColorProfile)) {
                 reader.copyTo(output, chunk.start, chunk.end)
             }
             if (chunk.type == PngChunkType.IHDR && orientation != null) {
                 writeChunk(output, PngChunkType.EXIF, MinimalExifWriter.tiff(orientation))
             }
         }
+        writeChunk(output, PngChunkType.IEND, ByteArray(0))
 
         return StripReport.of(items, warnings, options, orientationWritten = orientation != null)
+    }
+
+    private fun isCopied(chunk: PngChunk): Boolean {
+        val maxLength = PngChunkType.maxLengths[chunk.type]
+        return chunk.type in imageTypes || (maxLength != null && chunk.dataLength <= maxLength)
     }
 
     private fun keptOrientation(reader: BinaryReader,
@@ -104,8 +107,10 @@ class PngHandler : FormatHandler {
                           warnings: MutableList<MetadataWarning>): List<MetadataItem> {
         val items = mutableListOf<MetadataItem>()
         for (chunk in chunks) {
+            if (isCopied(chunk) || (chunk.type == PngChunkType.IEND && chunk.dataLength == 0L)) {
+                continue
+            }
             when (chunk.type) {
-                in copiedTypes -> continue
                 in textTypes -> items += textItem(reader, chunk)
                 PngChunkType.ICCP -> items += MetadataItem(MetadataCategory.ColorProfile,
                                                            MetadataLabel.ICC_PROFILE,

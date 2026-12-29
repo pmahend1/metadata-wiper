@@ -95,6 +95,14 @@ try {
         '-Keys:ContentIdentifier=FIXTURE-0042-UUID'
     ))
 
+    # Cameras often record uncompressed sound in MOV. Android understates its largest sample.
+    $pcm = Fixture 'mov-pcm.mov'
+    New-Video $pcm ($h264Aac + $bitExact + @('-c:a', 'pcm_s16le', '-f', 'mov'))
+    Set-Metadata $pcm ($headerDates + @(
+        '-Keys:Make=Fixture Camera Co',
+        '-Keys:Model=FX-100'
+    ))
+
     # 3GPP's own udta boxes: loci (location), auth, titl.
     $threeGpp = Fixture '3gp-metadata.3gp'
     New-Video $threeGpp ($h264Aac + $bitExact + @('-f', '3gp'))

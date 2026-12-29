@@ -5,6 +5,7 @@ import com.prateekmahendrakar.metadatawiper.metadata.FileFormat
 import com.prateekmahendrakar.metadatawiper.metadata.InspectionResult
 import com.prateekmahendrakar.metadatawiper.metadata.MediaKind
 import com.prateekmahendrakar.metadatawiper.metadata.MetadataCategory
+import com.prateekmahendrakar.metadatawiper.metadata.MetadataWarning
 import com.prateekmahendrakar.metadatawiper.metadata.StripOptions
 import com.prateekmahendrakar.metadatawiper.metadata.UnsupportedReason
 
@@ -47,6 +48,11 @@ data class SelectedFile(val id: Long,
     // region Methods
 
     fun hasRemovableMetadata(options: StripOptions): Boolean = removableCategories(options).isNotEmpty()
+
+    // Cleaning reports its own warnings, so these are only for a file it would leave unchanged.
+    fun warningsWhenUnchanged(options: StripOptions): List<MetadataWarning> {
+        return if (hasRemovableMetadata(options)) emptyList() else inspection?.warnings ?: emptyList()
+    }
 
     fun removableCategories(options: StripOptions): Set<MetadataCategory> {
         return inspection?.items?.filter { options.keeps(it) == false }

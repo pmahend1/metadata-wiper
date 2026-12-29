@@ -39,12 +39,15 @@ class JpegHandler : FormatHandler {
                                     JpegSegmentKind.Frame,
                                     JpegSegmentKind.Table,
                                     JpegSegmentKind.Scan,
-                                    JpegSegmentKind.EndOfImage,
-                                    JpegSegmentKind.Adobe)
+                                    JpegSegmentKind.EndOfImage)
 
     private companion object {
         const val ICC_CHUNK_HEADER_SIZE = 14L
         const val JFIF_FIXED_PAYLOAD = 14
+
+        // Adobe's name, version, flags and color transform. Nothing is defined after them.
+        const val ADOBE_FIXED_PAYLOAD = 12
+
         const val JFIF_THUMBNAIL_WIDTH = 12
         const val JFIF_THUMBNAIL_HEIGHT = 13
         const val MAX_COMMENT_LENGTH = 200
@@ -118,6 +121,7 @@ class JpegHandler : FormatHandler {
                 segment.kind == JpegSegmentKind.Jfif -> writeSegment(output,
                                                                      segment.marker,
                                                                      jfifWithoutThumbnail(reader, segment))
+                segment.kind == JpegSegmentKind.Adobe -> writeSegment(output, segment.marker, readPayload(reader, segment, ADOBE_FIXED_PAYLOAD))
                 segment == firstExif && orientation != null -> writeSegment(output,
                                                                             JpegMarker.APP1,
                                                                             MinimalExifWriter.jpegApp1Payload(orientation))
@@ -151,6 +155,12 @@ class JpegHandler : FormatHandler {
                     items += exif.items
                 }
                 JpegSegmentKind.Jfif -> items += jfifThumbnailItems(reader, segment)
+                JpegSegmentKind.Adobe -> if (segment.payloadLength > ADOBE_FIXED_PAYLOAD) {
+                    items += MetadataItem(MetadataCategory.Other,
+                                          MetadataLabel.APPLICATION_SEGMENT,
+                                          applicationName(segment),
+                                          segment.payloadLength - ADOBE_FIXED_PAYLOAD)
+                }
                 JpegSegmentKind.JfifExtension -> items += MetadataItem(MetadataCategory.Thumbnail,
                                                                        MetadataLabel.JFIF_EXTENSION_THUMBNAIL,
                                                                        byteSize = segment.payloadLength)

@@ -126,9 +126,12 @@ private fun ResultsHeader(state: WipeUiState) {
         else -> stringResource(id = action)
     }
     val details = listOfNotNull(actionText,
-                                if (summary.nothingToRemove > 0) pluralStringResource(id = R.plurals.results_already_clean,
-                                                                                     count = summary.nothingToRemove,
-                                                                                     summary.nothingToRemove) else null,
+                                if (summary.alreadyClean > 0) pluralStringResource(id = R.plurals.results_already_clean,
+                                                                                  count = summary.alreadyClean,
+                                                                                  summary.alreadyClean) else null,
+                                if (summary.unchangedWithWarnings > 0) pluralStringResource(id = R.plurals.results_left_unchanged,
+                                                                                           count = summary.unchangedWithWarnings,
+                                                                                           summary.unchangedWithWarnings) else null,
                                 if (skipped > 0) pluralStringResource(id = R.plurals.results_skipped,
                                                                       count = skipped,
                                                                       skipped,
@@ -194,6 +197,11 @@ private fun ResultCard(wiped: FileWipeResult) {
                 Text(text = if (result is NothingToRemoveResult) fileDetailsText(wiped.file) else resultSummary(result),
                      style = MaterialTheme.typography.bodySmall,
                      color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (result.hasWarnings) {
+                    Text(text = stringResource(id = R.string.see_warnings),
+                         style = MaterialTheme.typography.bodySmall,
+                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             StatusPill(result)
         }
@@ -213,15 +221,24 @@ private fun ResultDetails(result: WipeResult) {
             ReportSection(R.string.report_removed, result.report.removed)
             ReportSection(R.string.report_kept, result.report.kept)
             val decodeWarning = stringResource(id = R.string.decode_check_skipped)
-            val reportWarnings = result.report.warnings.map { stringResource(id = WarningText.of(it.kind), it.types.joinToString()) }
-            val warnings = if (result.decodeCheckSkipped) reportWarnings + decodeWarning else reportWarnings
-            if (warnings.isNotEmpty()) {
-                SectionTitle(R.string.report_warnings)
-                warnings.forEach { Text(text = it, style = MaterialTheme.typography.bodyMedium) }
-            }
+            val reportWarnings = result.report.warnings.map { WarningText.textFor(it) }
+            WarningSection(if (result.decodeCheckSkipped) reportWarnings + decodeWarning else reportWarnings)
         }
-        NothingToRemoveResult, is UnsupportedResult, is FailedResult -> Text(text = resultSummary(result), style = MaterialTheme.typography.bodyMedium)
+        is NothingToRemoveResult -> {
+            Text(text = resultSummary(result), style = MaterialTheme.typography.bodyMedium)
+            WarningSection(result.warnings.map { WarningText.textFor(it) })
+        }
+        is UnsupportedResult, is FailedResult -> Text(text = resultSummary(result), style = MaterialTheme.typography.bodyMedium)
     }
+}
+
+@Composable
+private fun WarningSection(warnings: List<String>) {
+    if (warnings.isEmpty()) {
+        return
+    }
+    SectionTitle(R.string.report_warnings)
+    warnings.forEach { Text(text = it, style = MaterialTheme.typography.bodyMedium) }
 }
 
 @Composable
@@ -272,7 +289,7 @@ private fun StatusPill(result: WipeResult) {
     val [container, content] = when (result) {
         is CleanedResult -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
         is FailedResult -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-        NothingToRemoveResult, is UnsupportedResult -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
+        is NothingToRemoveResult, is UnsupportedResult -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
     }
     StatusPill(stringResource(id = WipeResultText.status(result)), container, content)
 }
@@ -292,7 +309,7 @@ private fun StatusPill(text: String,
 private fun resultSummary(result: WipeResult): String {
     return when (result) {
         is CleanedResult -> pluralStringResource(id = R.plurals.removed_count, count = result.report.removed.size, result.report.removed.size)
-        NothingToRemoveResult -> stringResource(id = R.string.nothing_to_remove_detail)
+        is NothingToRemoveResult -> stringResource(id = if (result.hasWarnings) R.string.nothing_removable_detail else R.string.nothing_to_remove_detail)
         is UnsupportedResult -> unsupportedText(result.format, result.reason)
         is FailedResult -> stringResource(id = WipeResultText.failure(result.failure), Formatter.formatShortFileSize(LocalContext.current, result.bytesNeeded))
     }
