@@ -6,6 +6,9 @@
 
 A simple, private, and modern Android application to see and remove metadata from your photos, videos, audio and PDFs, such as where and when they were made, who made them and which phone took them. Built with Jetpack Compose and Material 3.
 
+<a href="https://play.google.com/store/apps/details?id=com.prateekmahendrakar.metadatawiper"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80"></a>
+<a href="https://f-droid.org/packages/com.prateekmahendrakar.metadatawiper/"><img src="https://f-droid.org/badge/get-it-on.svg" alt="Get it on F-Droid" height="80"></a>
+
 ## ✨ Features
 
 * **Privacy-First:** All processing happens 100% offline and locally on your device. The app has no internet permission, and your files are never shared or uploaded.
