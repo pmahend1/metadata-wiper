@@ -9,7 +9,7 @@ A simple, private, and modern Android application to see and remove metadata fro
 <a href="https://play.google.com/store/apps/details?id=com.prateekmahendrakar.metadatawiper"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80"></a>
 <a href="https://f-droid.org/packages/com.prateekmahendrakar.metadatawiper/"><img src="https://f-droid.org/badge/get-it-on.svg" alt="Get it on F-Droid" height="80"></a>
 
-## ✨ Features
+## 📋 Features
 
 * **Privacy-First:** All processing happens 100% offline and locally on your device. The app has no internet permission, and your files are never shared or uploaded.
 * **Photos and Videos:** Cleans JPEG, PNG, WebP, HEIC/HEIF, AVIF, GIF and BMP images, and MP4, MOV, 3GP, M4V, MKV, WebM, AVI and MPEG-TS (.ts, .mts, .m2ts) videos.
